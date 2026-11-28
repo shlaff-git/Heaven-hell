@@ -50,6 +50,8 @@ export interface EnemyDef {
   fireTrail?: boolean;
   /** shatters into projectiles on death */
   shatter?: number;
+  /** boss presentation and rewards */
+  boss?: { title: string; sub: string; relic?: string; final?: boolean };
   /** ally kind it becomes when charmed */
   charmAs?: 'cherub' | 'pup';
 }
@@ -90,11 +92,26 @@ export const ENEMIES: EnemyDef[] = [
   },
   { id: 'hellpup', name: 'Stray Hellpup', realm: 'hell', texture: 'en_pup', radius: 9, hp: 30, speed: 50, damage: 0, xp: 0, behaviour: 'charmable', drops: [['flesh', 1]], weight: none, charmAs: 'pup' },
   { id: 'mimic', name: 'Mimic', realm: 'hell', texture: 'en_mimic', radius: 16, hp: 260, speed: 95, damage: 22, xp: 8, behaviour: 'chaser', drops: [['crystal', 1], ['crystal', 1], ['crystal', 1], ['crystal', 0.6]], weight: none, aggro: 99999, essence: 6 },
-  // ── Run boss ──
+  // ── Bosses ──
   {
-    id: 'gatekeeper', name: 'The Gatekeeper', realm: 'both', texture: 'en_gatekeeper', radius: 36, hp: 3200, speed: 62, damage: 24, xp: 60,
+    id: 'seraphim', name: 'The Seraphim', realm: 'heaven', texture: 'en_seraphim', radius: 30, hp: 1100, speed: 72, damage: 13, xp: 40,
+    behaviour: 'boss', drops: [['crystal', 1], ['crystal', 1], ['golden_apple', 1]], weight: () => 0, aggro: 99999, essence: 15,
+    boss: { title: 'THE SERAPHIM', sub: 'Six-winged guardian of the highest choir', relic: 'seraph_wings' },
+  },
+  {
+    id: 'devourer', name: 'The Devourer', realm: 'hell', texture: 'en_devourer', radius: 34, hp: 1300, speed: 62, damage: 15, xp: 40,
+    behaviour: 'boss', drops: [['crystal', 1], ['crystal', 1], ['heart_marsh', 1]], weight: () => 0, aggro: 99999, essence: 15,
+    boss: { title: 'THE DEVOURER', sub: 'It has eaten a biome. It is still hungry.', relic: 'devourer_gullet' },
+  },
+  {
+    id: 'fallen_king', name: 'The Fallen King', realm: 'both', texture: 'en_fallenking', radius: 36, hp: 2200, speed: 62, damage: 20, xp: 60,
     behaviour: 'boss', drops: [['crystal', 1], ['crystal', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 25,
-    shot: { cooldown: 0, speed: 180, damage: 14, texture: 'pj_holy_enemy', range: 9999 },
+    boss: { title: 'THE FALLEN KING', sub: 'Once crowned in Heaven. Then in Hell. Now in neither.', relic: 'kings_crown' },
+  },
+  {
+    id: 'archfiend', name: 'The Archfiend', realm: 'hell', texture: 'en_archfiend', radius: 40, hp: 4400, speed: 66, damage: 24, xp: 100,
+    behaviour: 'boss', drops: [['crystal', 1]], weight: () => 0, aggro: 99999, essence: 40,
+    boss: { title: 'THE ARCHFIEND', sub: 'The thing at the bottom of everything', final: true },
   },
 ];
 

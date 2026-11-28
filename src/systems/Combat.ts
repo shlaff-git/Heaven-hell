@@ -2,6 +2,7 @@ import { FOOD_MAP } from '../data/foods';
 import type { Enemy } from '../entities/Enemy';
 import type { GameScene } from '../scenes/GameScene';
 import { Sfx } from '../core/Audio';
+import { BOSS_IMMUNE } from './BossAI';
 
 export interface HitOpts {
   raw?: boolean;       // skip the player's damage multipliers (already-scaled ticks)
@@ -27,6 +28,7 @@ export class Combat {
 
   damageEnemy(e: Enemy, amount: number, o: HitOpts = {}) {
     if (!e.active || amount <= 0) return;
+    if (e.def.behaviour === 'boss' && BOSS_IMMUNE.has(e.state)) return;
     const sc = this.sc;
     const p = sc.player;
     const s = p.stats;
@@ -97,7 +99,7 @@ export class Combat {
     const x = e.x, y = e.y;
     sc.evo.each('onKill', (h, l) => h(sc, l, e));
     sc.enemies.despawn(e);
-    if (wasBoss) sc.onBossDefeated(x, y);
+    if (wasBoss) sc.onBossDefeated(def, x, y);
   }
 
   hurtPlayer(amount: number, sx: number, sy: number) {
@@ -109,6 +111,11 @@ export class Combat {
       p.hurtCooldown = 0.6;
       sc.fx.ring(p.x, p.y, 10, 40, 0xfff0a0, 0.35);
       sc.fx.burst(p.x, p.y, 0xfff0a0, 14, true);
+      if (sc.evo.level('sanctified_bastion')) {
+        p.heal(p.stats.maxHp * 0.08);
+        sc.fx.ring(p.x, p.y, 10, 60, 0xffe9a0, 0.35);
+        for (const e of sc.enemies.inRadius(p.x, p.y, 60, []).slice()) sc.combat.damageEnemy(e, 40, { source: 'hook', color: 0xfff0a0 });
+      }
       if (sc.evo.level('gilded_scales') >= 4) for (const e of sc.enemies.inRadius(p.x, p.y, 90, [])) e.slow = Math.max(e.slow, 2);
       Sfx.zap();
       return;

@@ -258,6 +258,52 @@ export function generateTextures(scene: Phaser.Scene) {
     poly(g, star(130, 40, 26, 11, 5), 0xffe27a, 1, 3);
   });
 
+
+  // ── Phase 4 bosses ──
+  make(scene, 'en_seraphim', 230, 210, (g) => {
+    glow(g, 115, 105, 100, 0xfff0a0, 0.035, 12);
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const a = sx * (0.5 + i * 0.55);
+      for (let k = 0; k < 3; k++) poly(g, ell(115 + Math.sin(a) * (50 + k * 14), 100 - Math.cos(a) * (50 + k * 14) * 0.6 + i * 10, 30 - k * 6, 9, a + sx * 1.2), k === 1 ? 0xfff6dc : 0xffffff, 1, 3);
+    }
+    poly(g, ell(115, 108, 28, 36), 0xfff2cc, 1, 4);
+    for (let i = 0; i < 3; i++) { g.fillStyle(OUT); g.fillEllipse(100 + i * 15, 98, 12, 14); g.fillStyle(0x9fe0ff); g.fillEllipse(100 + i * 15, 98, 8, 10); g.fillStyle(0xffffff); g.fillCircle(102 + i * 15, 95, 2); }
+    g.lineStyle(6, 0xffe27a); g.strokeEllipse(115, 50, 64, 18); g.lineStyle(2, 0xffffff); g.strokeEllipse(115, 49, 58, 14);
+    poly(g, [{ x: 115, y: 126 }, { x: 126, y: 140 }, { x: 115, y: 150 }, { x: 104, y: 140 }], 0xffe27a, 1, 2);
+  });
+  make(scene, 'en_devourer', 250, 230, (g) => {
+    glow(g, 125, 120, 110, 0xff3a2a, 0.03, 12);
+    for (let i = 4; i >= 0; i--) poly(g, ell(125 + Math.sin(i) * 16, 150 + i * 14, 70 - i * 8, 40 - i * 4), i % 2 ? 0x5a1418 : 0x6a1a1c, 1, 4);
+    poly(g, ell(125, 105, 92, 84), 0x7a1c20, 1, 5);
+    g.fillStyle(0x1a0004); g.fillCircle(125, 105, 58);
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; poly(g, [{ x: 125 + Math.cos(a - 0.12) * 58, y: 105 + Math.sin(a - 0.12) * 58 }, { x: 125 + Math.cos(a) * 32, y: 105 + Math.sin(a) * 32 }, { x: 125 + Math.cos(a + 0.12) * 58, y: 105 + Math.sin(a + 0.12) * 58 }], 0xf4ead8, 1, 1.5); }
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.3; poly(g, [{ x: 125 + Math.cos(a - 0.15) * 30, y: 105 + Math.sin(a - 0.15) * 30 }, { x: 125 + Math.cos(a) * 14, y: 105 + Math.sin(a) * 14 }, { x: 125 + Math.cos(a + 0.15) * 30, y: 105 + Math.sin(a + 0.15) * 30 }], 0xd8c8b0); }
+    for (const [x, y] of [[60, 60], [190, 60], [48, 120], [202, 120]]) { g.fillStyle(0xffd23a); g.fillCircle(x, y, 8); g.fillStyle(0x1a0000); g.fillEllipse(x, y, 4, 10); }
+  });
+  make(scene, 'en_fallenking', 270, 280, (g) => {
+    glow(g, 135, 150, 128, 0xb080ff, 0.035, 14);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; poly(g, crescent(135 + Math.cos(a) * 70, 150 + Math.sin(a) * 70, 135 + Math.cos(a + 0.4) * 122, 150 + Math.sin(a + 0.4) * 122, 10, 26), i % 2 ? 0xe8c66a : 0xc8323c, 1, 4); }
+    const top: P[] = [], bot: P[] = [];
+    for (let i = 0; i <= 24; i++) { const a = Math.PI + (i / 24) * Math.PI; top.push({ x: 135 + Math.cos(a) * 82, y: 150 + Math.sin(a) * 82 }); bot.push({ x: 135 + Math.cos(a - Math.PI) * 82, y: 150 + Math.sin(a - Math.PI) * 82 }); }
+    poly(g, top, 0xf2dc96, 1, 5); poly(g, bot, 0x7a1420, 1, 5);
+    g.lineStyle(6, 0x8a5cff, 1); g.lineBetween(53, 150, 217, 150);
+    poly(g, ell(135, 150, 40, 30), 0x150a20, 1, 4); poly(g, ell(135, 150, 30, 22), 0xffffff); g.fillStyle(0x8a5cff); g.fillCircle(135, 150, 15); g.fillStyle(0x0a0010); g.fillCircle(135, 150, 7);
+    poly(g, [{ x: 85, y: 66 }, { x: 85, y: 20 }, { x: 105, y: 44 }, { x: 135, y: 4 }, { x: 165, y: 44 }, { x: 185, y: 20 }, { x: 185, y: 66 }], 0xffd23a, 1, 4);
+    g.fillStyle(0xc8323c); g.fillRect(135, 20, 50, 46); g.lineStyle(4, OUT, 0.85); g.strokeRect(135, 20, 50, 46);
+    g.fillStyle(0x9fe0ff); g.fillCircle(110, 50, 6); g.fillStyle(0xff3a1a); g.fillCircle(160, 50, 6);
+  });
+  make(scene, 'en_archfiend', 300, 280, (g) => {
+    glow(g, 150, 150, 140, 0xff2a1a, 0.03, 14);
+    for (const sx of [-1, 1]) poly(g, [{ x: 150 + sx * 40, y: 120 }, { x: 150 + sx * 140, y: 40 }, { x: 150 + sx * 128, y: 110 }, { x: 150 + sx * 146, y: 150 }, { x: 150 + sx * 110, y: 160 }, { x: 150 + sx * 120, y: 210 }, { x: 150 + sx * 60, y: 170 }], 0x2a0810, 1, 4);
+    poly(g, [{ x: 100, y: 260 }, { x: 96, y: 130 }, { x: 120, y: 90 }, { x: 180, y: 90 }, { x: 204, y: 130 }, { x: 200, y: 260 }], 0x5a0c14, 1, 5);
+    poly(g, ell(150, 92, 44, 40), 0x7a1018, 1, 5);
+    poly(g, crescent(124, 70, 84, 6, -16, 22), 0x1a0a0a, 1, 3); poly(g, crescent(176, 70, 216, 6, 16, 22), 0x1a0a0a, 1, 3);
+    g.fillStyle(0xffd23a); g.fillEllipse(132, 90, 16, 10); g.fillEllipse(168, 90, 16, 10); g.fillStyle(0x1a0000); g.fillRect(130, 85, 4, 10); g.fillRect(166, 85, 4, 10);
+    poly(g, [{ x: 128, y: 112 }, { x: 172, y: 112 }, { x: 150, y: 128 }], 0x1a0004, 1, 2);
+    for (let i = 0; i < 5; i++) { g.fillStyle(0xff6a1a); g.fillCircle(120 + i * 15, 170 + (i % 2) * 18, 4); }
+    g.lineStyle(4, 0xff6a1a, 0.9); g.lineBetween(150, 140, 150, 240);
+  });
+
   // ── food ──
   make(scene, 'fd_berry', 40, 40, (g) => {
     glow(g, 20, 22, 18, 0xfff0a0, 0.05, 6);
@@ -635,6 +681,18 @@ export function generateTextures(scene: Phaser.Scene) {
   I('ic_sun', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 16); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.fillTriangle(40 + Math.cos(a - 0.2) * 22, 40 + Math.sin(a - 0.2) * 22, 40 + Math.cos(a) * 36, 40 + Math.sin(a) * 36, 40 + Math.cos(a + 0.2) * 22, 40 + Math.sin(a + 0.2) * 22); } });
   I('ic_moon', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 30); g.fillStyle(OUT); g.fillCircle(54, 30, 26); });
   I('ic_poi', (g) => { poly(g, [{ x: 40, y: 4 }, { x: 70, y: 40 }, { x: 40, y: 76 }, { x: 10, y: 40 }], W, 1, 3); g.fillStyle(OUT, 0.5); g.fillCircle(40, 40, 10); });
+
+
+  // ── Phase 4 icons ──
+  I('ic_thunderhoof', (g) => { poly(g, [{ x: 16, y: 40 }, { x: 52, y: 40 }, { x: 58, y: 76 }, { x: 10, y: 76 }], W, 1, 3); poly(g, [{ x: 56, y: 4 }, { x: 40, y: 26 }, { x: 52, y: 26 }, { x: 42, y: 44 }, { x: 70, y: 18 }, { x: 58, y: 18 }], W, 1, 2); });
+  I('ic_plague', (g) => { poly(g, ell(40, 46, 16, 16), W, 1, 3); g.lineStyle(5, W); g.strokeEllipse(40, 20, 26, 8); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; g.fillStyle(W); g.fillCircle(40 + Math.cos(a) * 30, 46 + Math.sin(a) * 26, 4); } });
+  I('ic_artillery', (g) => { poly(g, ell(28, 48, 18, 16), W, 1, 3); poly(g, crescent(20, 36, 12, 18, -4, 8), W, 1, 2); g.fillStyle(W); g.fillCircle(62, 24, 10); g.fillCircle(48, 34, 5); });
+  I('ic_shadowfang', (g) => { poly(g, ell(40, 40, 34, 26), W, 0.35, 0); poly(g, crescent(26, 14, 34, 72, 6, 20), W, 1, 3); poly(g, crescent(54, 14, 46, 72, -6, 20), W, 1, 3); });
+  I('ic_bastion', (g) => { poly(g, [{ x: 40, y: 4 }, { x: 72, y: 16 }, { x: 66, y: 54 }, { x: 40, y: 76 }, { x: 14, y: 54 }, { x: 8, y: 16 }], W, 1, 3); poly(g, star(40, 38, 16, 7, 4), OUT, 0.5); });
+  I('ic_reach_void', (g) => { g.fillStyle(W); g.fillCircle(24, 56, 14); g.fillStyle(OUT); g.fillCircle(24, 56, 7); g.lineStyle(7, W); g.beginPath(); for (let i = 0; i <= 16; i++) { const t = i / 16; if (i) g.lineTo(24 + t * 48 + Math.sin(t * 8) * 6, 56 - t * 48); else g.moveTo(24, 56); } g.strokePath(); });
+  I('ic_sixwings', (g) => { for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) poly(g, ell(40 + sx * (14 + i * 6), 22 + i * 18, 18 - i * 2, 6, sx * (0.3 + i * 0.3)), W, 1, 2); g.fillStyle(W); g.fillCircle(40, 42, 6); });
+  I('ic_gullet', (g) => { g.lineStyle(7, W); g.strokeCircle(40, 40, 32); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; poly(g, [{ x: 40 + Math.cos(a - 0.15) * 30, y: 40 + Math.sin(a - 0.15) * 30 }, { x: 40 + Math.cos(a) * 18, y: 40 + Math.sin(a) * 18 }, { x: 40 + Math.cos(a + 0.15) * 30, y: 40 + Math.sin(a + 0.15) * 30 }], W); } });
+  I('ic_twocrown', (g) => { poly(g, [{ x: 8, y: 66 }, { x: 8, y: 26 }, { x: 22, y: 44 }, { x: 40, y: 14 }, { x: 58, y: 44 }, { x: 72, y: 26 }, { x: 72, y: 66 }], W, 1, 3); g.fillStyle(OUT, 0.55); g.fillRect(40, 16, 32, 52); });
 
   make(scene, 'ic_lock', 80, 80, (g) => { g.lineStyle(8, W); g.beginPath(); g.arc(40, 34, 16, Math.PI, 0); g.strokePath(); g.fillStyle(W); g.fillRoundedRect(16, 34, 48, 38, 8); });
 }

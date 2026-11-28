@@ -90,6 +90,11 @@ export class WeaponSystem {
     const p = sc.player;
     if (inp.aiming) return Math.atan2(inp.aimY, inp.aimX);
     if (!SaveManager.settings.autoAttack) return null;
+    // focus a boss in range unless something is right on top of you
+    const boss = sc.enemies.boss;
+    if (boss && Math.hypot(boss.x - p.x, boss.y - p.y) < range + boss.r && !sc.enemies.nearest(p.x, p.y, 50, (e) => e !== boss && e.damage > 0)) {
+      return Math.atan2(boss.y - p.y, boss.x - p.x);
+    }
     const t = sc.enemies.nearest(p.x, p.y, range);
     return t ? Math.atan2(t.y - p.y, t.x - p.x) : null;
   }

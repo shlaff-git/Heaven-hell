@@ -12,6 +12,7 @@ export class VoidEye extends BaseWeapon {
   private tick = 0;
   private collapse = 4;
   private tmp: Enemy[] = [];
+  private lash = 0;
   constructor(sc: GameScene) { super('voideye', sc); }
 
   update(dt: number) {
@@ -31,6 +32,10 @@ export class VoidEye extends BaseWeapon {
     this.tick -= dt;
     const doTick = this.tick <= 0;
     if (doTick) this.tick = 0.25;
+    const reach = sc.evo.level('abyssal_reach');
+    this.lash -= dt;
+    const doLash = reach > 0 && this.lash <= 0;
+    if (doLash) this.lash = 0.8;
     this.collapse -= dt;
     const doCollapse = this.level >= 4 && this.collapse <= 0;
     if (doCollapse) this.collapse = 4;
@@ -46,6 +51,14 @@ export class VoidEye extends BaseWeapon {
         if (doTick && d < coreR + e.r) {
           sc.combat.damageEnemy(e, dps * 0.25, { crit: false, color: 0xc9a2ff, source: 'void' });
           if (!e.active && eh >= 2 && Math.random() < 0.5) sc.food.spawn(FOOD_MAP[Math.random() < 0.5 ? 'berry' : 'flesh'], x, y, true);
+        }
+      }
+      if (doLash) {
+        const targets = sc.enemies.inRadius(x, y, 110, this.tmp).slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, reach >= 2 ? 2 : 1);
+        for (const e of targets) {
+          sc.fx.lash(x, y, e.x, e.y, 0x9a6aff);
+          const ddx = x - e.x, ddy = y - e.y, dd = Math.hypot(ddx, ddy) || 1;
+          sc.combat.damageEnemy(e, this.dmg(14 * (reach >= 3 ? 1.5 : 1)), { kx: ddx / dd, ky: ddy / dd, knock: e.def.behaviour === 'boss' ? 0 : 260, color: 0xc9a2ff, source: 'void' });
         }
       }
       if (doCollapse) {

@@ -49,6 +49,16 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   ['legion', (c) => { for (let i = 0; i < 3; i++) { const f = c.v.img('aura', 'feather', -14 + i * 14, -26, 0.9, 0xfff0b0).setRotation((i - 1) * 0.5).setAlpha(0.8); c.v.anim(f, 'bob', 1.5, i); } }],
   ['inferno_form', (c, l) => { const r = c.v.img('aura', 'soft', 0, 0, 1.4 + 0.2 * l, 0xff5a1a).setAlpha(0.5).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.2); }],
   ['starspawn', (c, l) => { for (let i = 0; i < 2 + l; i++) { const s = c.v.img('aura', 'spark', 0, 0, 0.7, 0xc9a2ff).setBlendMode(ADD); c.v.anim(s, 'orbit', 20 + (i % 2) * 6, i * 1.7); } }],
+  ['plague_choir', (c, l) => { for (let i = 0; i < 3 + l; i++) { const d = c.v.img('aura', 'dot', 0, 0, 0.55, 0x7aff4a).setBlendMode(ADD); c.v.anim(d, 'orbit', 22 + (i % 2) * 6, i * 1.6); } }],
+  ['seraph_wings', (c) => {
+    for (let k = 0; k < 3; k++) {
+      const yy = -10 + k * 8, sc = 1.35 - k * 0.3;
+      const lw = c.v.img('aura', 'pt_wing', -6, yy, sc, 0xfff0b0).setOrigin(0.9, 0.85).setRotation(-0.3 + k * 0.35);
+      const rw = c.v.img('aura', 'pt_wing', 6, yy, sc, 0xfff0b0).setOrigin(0.1, 0.85).setFlipX(true).setRotation(0.3 - k * 0.35);
+      c.v.anim(lw, 'flapL', 0.3, k); c.v.anim(rw, 'flapR', 0.3, k);
+    }
+    c.v.img('aura', 'soft', 0, -10, 2, 0xfff0a0).setBlendMode(ADD).setAlpha(0.45);
+  }],
   // ── back ──
   ['feather_wings', (c, l) => {
     const celestial = c.L('celestial_wings'), dive = c.L('hellfire_dive'), eclipse = c.L('eclipse_wings');
@@ -126,6 +136,8 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   }],
   ['toxic_tendrils', (c, l) => { for (let i = 0; i < 2 + l; i++) { const d = c.v.img('decor', 'pt_drop', -9 + i * 4.5, 12 + (i % 2) * 2, 0.3, 0x6ad04a); c.v.anim(d, 'bob', 1.5, i * 0.7); } c.v.img('decor', 'soft', 0, 10, 0.6, 0x5aff3a).setBlendMode(ADD).setAlpha(0.5); }],
   ['crimson_choir', (c, l) => { const r = c.v.img('aura', 'ring', 0, 0, 0.32 + 0.04 * l, 0xc8102a).setAlpha(0.7).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.1); for (let i = 0; i < 3; i++) { const d = c.v.img('aura', 'dot', 0, 0, 0.6, 0xff2a3a).setBlendMode(ADD); c.v.anim(d, 'orbit', 24, i * 2.1); } }],
+  ['sanctified_bastion', (c) => { c.v.img('decor', 'pt_shell', 0, -1, 0.55, 0xffd86a).setAlpha(0.85); c.v.img('decor', 'pt_sigil', 0, -1, 0.25, 0xffffff).setBlendMode(ADD); }],
+  ['devourer_gullet', (c) => { const r = c.v.img('decor', 'ring', 0, 5, 0.17, 0x9a0a1a); c.v.anim(r, 'pulse', 0.1); }],
   ['venom_glands', (c, l) => { for (let i = 0; i < Math.min(3, l); i++) { const d = c.v.img('decor', 'pt_drop', -4 + i * 4, 10, 0.35, 0x7aff4a); c.v.anim(d, 'bob', 1.2, i); } }],
   ['bone_fortress', (c) => { c.v.img('decor', 'pt_plate', 0, -10, 0.7, 0xfff6e0); }],
   // ── face ──
@@ -144,7 +156,7 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     if (c.L('storm_herald')) for (const e of c.v.eyes) c.v.img('face', 'soft', e.x, e.y, 0.25, 0xbfe8ff).setBlendMode(ADD);
   }],
   ['__mouth', (c) => {
-    const maw = c.L('hungry_maw'), vm = c.L('abyssal_hunger');
+    const maw = c.L('hungry_maw') + (c.L('devourer_gullet') ? 4 : 0), vm = c.L('abyssal_hunger');
     if (maw) { const t = c.v.img('face', 'pt_drop', 0, 9 + maw * 0.6, 0.25 + 0.05 * maw, 0xff5a6a); c.v.anim(t, 'bob', 0.8); }
     if (vm) { const gl = c.v.img('face', 'soft', 0, 5, 0.45 + 0.08 * vm, 0x8a5cff).setBlendMode(ADD); c.v.anim(gl, 'pulse', 0.2); for (let i = 0; i < 2 + vm; i++) { const s = c.v.img('face', 'spark', 0, 0, 0.5, 0xc9a2ff).setBlendMode(ADD); c.v.anim(s, 'orbit', 9, i * 2.1); } }
     c.v.mouth = maw || vm ? c.v.img('face', 'pt_maw', 0, 5, 0.42 + 0.06 * Math.max(maw, vm), vm ? 0xd0b0ff : undefined) : c.v.img('face', 'pl_mouth', 0, 4.5, 0.8);
@@ -191,6 +203,13 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     c.headY -= 6;
   }],
   ['inferno_form', (c, l) => { for (let i = -1; i <= 1; i++) { const f = c.v.img('head', 'pt_flame', i * 6, c.headY, 0.3 + 0.05 * l - Math.abs(i) * 0.08).setOrigin(0.5, 1); c.v.anim(f, 'flicker', 0.3, i); } c.headY -= 8; }],
+  ['kings_crown', (c) => {
+    const cr = c.v.img('head', 'pt_crown', 0, c.headY - 3, 0.75, 0xffd23a);
+    c.v.img('head', 'pt_crown', 0, c.headY - 3, 0.75, 0xc8323c).setCrop(0, 0, 27, 30);
+    c.v.anim(cr, 'pulse', 0.05);
+    c.headY -= 8;
+  }],
+  ['imp_artillery', (c) => { c.v.img('head', 'pt_sigil', 10, c.headY + 2, 0.22, 0xff7a2a); }],
   ['mending_glow', (c, l) => {
     const n = c.L('divine_healing') ? 2 : 1;
     for (let k = 0; k < n; k++) {
@@ -211,6 +230,9 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     const lf = c.v.img('front', 'pt_claw', -11, 4, s, ct).setOrigin(0.85, 0.5).setFlipX(true);
     c.v.anim(r, 'sway', br === 'b' ? 0.3 : 0.15, 0); c.v.anim(lf, 'sway', br === 'b' ? 0.3 : 0.15, 2);
   }],
+  ['thunder_hooves', (c) => { for (const sx of [-1, 1]) { const s = c.v.img('front', 'spark', sx * 8, 15, 0.8, 0xdff4ff).setBlendMode(ADD); c.v.anim(s, 'pulse', 0.4, sx); } }],
+  ['shadow_fangs', (c) => { for (const sx of [-1, 1]) c.v.img('front', 'pt_fang', sx * 3, 7, 0.75, 0x2a0a3a).setOrigin(0.5, 0); }],
+  ['abyssal_reach', (c, l) => { for (let i = 0; i < 2 + l; i++) { const t = c.v.img('back', 'pt_tentacle', -12 + i * 8, 0, 0.3, 0x6a3aff).setOrigin(0.5, 0.95).setRotation(-0.8 + i * 0.5).setAlpha(0.85); c.v.anim(t, 'sway', 0.3, i); } }],
   ['shadow_step', (c, l) => { for (let i = 0; i < 2 + l; i++) { const w = c.v.img('front', 'soft', -8 + i * 5, 8 - (i % 2) * 10, 0.3, 0x1a0a2a).setAlpha(0.7); c.v.anim(w, 'bob', 2, i); } }],
 ];
 

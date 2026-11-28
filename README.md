@@ -2,7 +2,8 @@
 
 A mobile-first (portrait) evolution roguelike. You start as a tiny, soft creature on the rift between Heaven and Hell.
 You eat to grow, choose one of three random mutations on each level-up, and watch your creature physically transform.
-Survive 8 minutes and defeat **The Gatekeeper** to ascend.
+Bosses rise at 2:30 (The Seraphim or The Devourer), 5:00 (The Fallen King) and 8:00 (The Archfiend). Slay the Archfiend to ascend.
+Between runs, spend Essence in the Sanctum on new starting creatures, blessings and sealed evolutions, and descend to harder tiers.
 
 **Play it:** https://shlaff-git.github.io/Heaven-hell/ (rebuilt automatically on every push to `main`)
 
@@ -24,6 +25,7 @@ node scripts/balance-bot.mjs 3 0.7    # bot plays full runs (skill 0..1) and pri
 node scripts/screens.mjs              # layout screenshots across 4 phone sizes + desktop
 node scripts/evo-test.mjs             # every evolution & path changes gameplay + visuals; max-build chaos run
 node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
+node scripts/boss-test.mjs            # all four bosses, phases, relics, victory; Sanctum purchases, creatures, Descent
 ```
 
 ## Controls
@@ -45,7 +47,8 @@ src/
   main.ts                 Phaser config, device-pixel sizing, rotate overlay, service worker
   config.ts               world/engine constants, palette
   core/                   Stats model, SaveManager (localStorage), procedural Audio, Layout (safe areas, UI unit)
-  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts  ← add content here
+  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts, meta.ts  ← add content here
+  meta/Progression.ts     Sanctum purchases and achievement unlocks
   entities/               Player, Enemy, Food, Projectile/Hazard (plain pooled objects + sprites)
   systems/
     EvolutionSystem.ts    offers (rarity + build-weighted), prerequisites/exclusions, stats recompute

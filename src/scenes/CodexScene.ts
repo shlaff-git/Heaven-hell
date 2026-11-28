@@ -4,6 +4,7 @@ import { Layout } from '../core/Layout';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTIONS, EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions';
 import { button, panel, realmBackdrop, text } from '../ui/UI';
+import { SEED_COSTS } from '../data/meta';
 
 /** Scrollable encyclopedia of every evolution. Undiscovered entries stay hidden. */
 export class CodexScene extends Phaser.Scene {
@@ -22,7 +23,7 @@ export class CodexScene extends Phaser.Scene {
     const list = this.add.container(0, 0);
     const cw = Math.min(W - 28 * u, 440 * u);
     let y = headerH + 10 * u;
-    const plain = (e: EvolutionDef) => !e.synergy && !e.abyss;
+    const plain = (e: EvolutionDef) => !e.synergy && !e.abyss && !e.relic;
     const sections: [string, string, (e: EvolutionDef) => boolean][] = [
       ['PASSIVE', '#e8c66a', (e) => plain(e) && e.category === 'passive'],
       ['ATTACK', '#e8c66a', (e) => plain(e) && e.category === 'attack'],
@@ -30,6 +31,7 @@ export class CodexScene extends Phaser.Scene {
       ['ULTIMATE', '#e8c66a', (e) => plain(e) && e.category === 'ultimate'],
       ['SYNERGIES', '#7affc0', (e) => !!e.synergy],
       ['ABYSS', '#c9a2ff', (e) => !!e.abyss && !e.synergy],
+      ['BOSS RELICS', '#ffd23a', (e) => !!e.relic],
     ];
     for (const [label, color, filter] of sections) {
       list.add(text(this, W / 2, y + 12 * u, label, 16 * u, color, { title: true }));
@@ -44,6 +46,8 @@ export class CodexScene extends Phaser.Scene {
         list.add(this.add.circle(ix, iy, 19 * u, 0x0b0812).setStrokeStyle(2 * u, known ? ac : 0x3a2e4a));
         list.add(this.add.image(ix, iy, known ? def.icon : 'ic_lock').setDisplaySize(22 * u, 22 * u).setTint(known ? ac : 0x5a4a6a));
         const tx = ix + 30 * u;
+        if (!known && SEED_COSTS[def.id] && !SaveManager.data.meta.seeds.includes(def.id)) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 20 * u, `SEALED · ${SEED_COSTS[def.id]} in the Sanctum`, 10 * u, '#ffb22a', { bold: true, origin: [1, 0.5] }));
+        if (!known && def.relic) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 20 * u, 'Dropped by a boss', 10 * u, '#ffd23a', { bold: true, origin: [1, 0.5] }));
         if (!known && def.synergy) {
           const parts = def.requires!.map((r) => (disc.has(r) ? EVOLUTION_MAP[r].name : '???')).join(' + ');
           list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 40 * u, parts, 10 * u, '#5a8a70', { bold: true, origin: [1, 0.5] }));

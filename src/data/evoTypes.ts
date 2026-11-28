@@ -63,6 +63,8 @@ export interface EvolutionDef {
   synergy?: boolean;
   /** only offered once the Abyss has awakened (hybrid Heaven + Hell builds) */
   abyss?: boolean;
+  /** boss relic: only ever offered as a boss reward */
+  relic?: boolean;
   hidden?: boolean;
   weight?: number;
   minPlayerLevel?: number;

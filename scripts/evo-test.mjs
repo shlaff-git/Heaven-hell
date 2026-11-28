@@ -83,7 +83,7 @@ for (const r of result.report) {
   const ok = r.gameplay && r.visible && r.levelsOk;
   if (!ok) { fail++; console.log('FAIL', r.id, JSON.stringify(r)); }
 }
-console.log(`${result.report.length - fail}/${result.report.length} evolution checks passed (64 evolutions + specialisation paths)`);
+console.log(`${result.report.length - fail}/${result.report.length} evolution checks passed (${new Set(result.report.map((r) => r.id.split(":")[0])).size} evolutions + specialisation paths)`);
 console.log('chaos build:', JSON.stringify(result.chaos));
 console.log(errors.length ? 'ERRORS:\n' + errors.slice(0, 8).join('\n') : 'no runtime errors');
 await browser.close();

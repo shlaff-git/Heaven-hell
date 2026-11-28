@@ -221,8 +221,10 @@ export class HUDScene extends Phaser.Scene {
 
     // timer / kills / combo
     const remain = RUN_LENGTH - r.time;
-    this.timeText.setText(r.bossSpawned ? (r.bossDefeated ? 'VICTORY' : 'BOSS') : formatTime(r.time));
-    this.timeText.setColor(remain < 30 && !r.bossSpawned ? '#c9a2ff' : '#f3e6c4');
+    this.timeText.setText(r.bossDefeated ? 'VICTORY' : sc.enemies.boss ? 'BOSS' : formatTime(r.time));
+    const nextBoss = sc.director.nextBossIn();
+    this.timeText.setColor(nextBoss !== null && nextBoss < 20 && !sc.enemies.boss ? '#c9a2ff' : '#f3e6c4');
+    void remain;
     this.killText.setText(`${r.kills} slain`);
     this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? `feast x${r.combo}` : '');
 

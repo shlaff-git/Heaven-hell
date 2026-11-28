@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { RUN_LENGTH, WORLD } from '../config';
+import { realmAt } from '../world/WorldBuilder';
 import { ENEMY_MAP, type EnemyDef } from '../data/enemies';
 import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { GameScene } from '../scenes/GameScene';
@@ -15,16 +16,25 @@ export class Director {
   private spawnTimer = 0;
   private waveTimes = [70, 150, 230, 310, 390, 450];
   private eliteTimes = [120, 240, 360];
-  private warned = false;
+  /** boss milestones; the first depends on which realm you are in */
+  private bosses: { t: number; id: string; final?: boolean; warned?: boolean }[] = [
+    { t: 150, id: 'realm' }, { t: 300, id: 'fallen_king' }, { t: RUN_LENGTH, id: 'archfiend', final: true },
+  ];
   hpMult = 1;
   dmgMult = 1;
 
-  constructor(sc: GameScene) { this.sc = sc; }
+  constructor(sc: GameScene) {
+    this.sc = sc;
+    if (sc.descent.eliteRate > 1) this.eliteTimes = [60, 120, 180, 240, 300, 360, 420];
+  }
+
+  /** seconds until the next boss (null when none remain) */
+  nextBossIn(): number | null { return this.bosses.length ? this.bosses[0].t - this.sc.run.time : null; }
 
   get targetCount() {
     const t = this.sc.run.time;
-    const base = Math.min(125, 12 + t * 0.22);
-    return this.sc.run.bossSpawned ? base * 0.3 : base;
+    const base = Math.min(125, 12 + t * 0.22) * this.sc.descent.population;
+    return this.sc.run.bossSpawned ? base * 0.3 : this.sc.enemies.boss ? base * 0.3 : base;
   }
 
   private viewRadius() {
@@ -62,7 +72,7 @@ export class Director {
     // limit befriendable strays
     if (def.behaviour === 'charmable' && sc.enemies.countOf(def.id) >= 1) return null;
     const hp = this.hpMult * b.hp, dmg = this.dmgMult * b.dmg;
-    const variant = t > 240 && def.behaviour !== 'charmable' && def.behaviour !== 'grazer' && Math.random() < Math.min(0.45, (t - 240) / 400) ? 1 : 0;
+    const variant = t > this.sc.descent.variantTime && def.behaviour !== 'charmable' && def.behaviour !== 'grazer' && Math.random() < Math.min(0.45, (t - this.sc.descent.variantTime) / 400) ? 1 : 0;
     const alpha = !elite && t > 90 && def.group && def.behaviour !== 'grazer' && Math.random() < 0.04;
     const lead = sc.enemies.spawn(def, x, y, hp, dmg, elite, { alpha, variant, rich: b.riches });
     if (!lead) return null;
@@ -99,8 +109,8 @@ export class Director {
   update(dt: number) {
     const sc = this.sc;
     const t = sc.run.time;
-    this.hpMult = 1 + t / 85 + (t / 280) ** 2;
-    this.dmgMult = 1 + t / 270;
+    this.hpMult = (1 + t / 85 + (t / 280) ** 2) * sc.descent.hp;
+    this.dmgMult = (1 + t / 270) * sc.descent.dmg;
 
     this.spawnTimer -= dt;
     const interval = Math.max(0.1, 0.45 - t * 0.0008);
@@ -117,11 +127,15 @@ export class Director {
       const e = this.spawnIn(pt.x, pt.y, (d) => d.behaviour !== 'grazer' && d.behaviour !== 'charmable' && d.behaviour !== 'scavenger', true);
       if (e) sc.hud?.toast(`An elite ${e.def.name} hunts you`, '#ffd27a');
     }
-    if (!this.warned && t >= RUN_LENGTH - 30) {
-      this.warned = true;
-      sc.hud?.toast('The rift trembles... something approaches', '#c9a2ff');
+    const next = this.bosses[0];
+    if (next) {
+      if (!next.warned && t >= next.t - 20) { next.warned = true; sc.hud?.toast(next.final ? 'The rift trembles... the end approaches' : 'Something vast approaches...', '#c9a2ff'); }
+      if (t >= next.t && !sc.enemies.boss) {
+        this.bosses.shift();
+        const id = next.id === 'realm' ? (realmAt(sc.player.y) === 'heaven' ? 'seraphim' : 'devourer') : next.id;
+        this.spawnBoss(id, !!next.final);
+      }
     }
-    if (!sc.run.bossSpawned && t >= RUN_LENGTH) this.spawnBoss();
   }
 
   swarm() {
@@ -139,14 +153,15 @@ export class Director {
     sc.hud?.toast(`A swarm of ${def.name}s!`, b.title);
   }
 
-  spawnBoss() {
+  spawnBoss(id: string, final: boolean) {
     const sc = this.sc;
-    sc.run.bossSpawned = true;
+    if (final) sc.run.bossSpawned = true;
+    const def = ENEMY_MAP[id];
     const pt = this.spawnPoint(-60);
-    const bossHp = (2600 / 3200) * (1 + (sc.run.level - 1) * 0.03);
-    sc.enemies.spawn(ENEMY_MAP.gatekeeper, pt.x, pt.y, bossHp, 1);
+    const hp = (1 + (sc.run.level - 1) * 0.02) * sc.descent.bossHp;
+    sc.enemies.spawn(def, pt.x, pt.y, hp, 1 + sc.run.time / 600);
     sc.fx.shake(600, 0.01);
-    sc.hud?.bossIntro('THE GATEKEEPER', 'Warden of the Rift');
+    sc.hud?.bossIntro(def.boss!.title, def.boss!.sub);
     Sfx.boss();
   }
 }

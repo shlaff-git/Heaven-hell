@@ -39,6 +39,8 @@ export class Environment {
   night = 0;
   phase: 'day' | 'night' = 'day';
   biome!: BiomeDef;
+  /** the Archfiend's true form forces darkness */
+  forceNight = false;
   /** current ambient warning for the HUD */
   warning: { label: string; dps: number } | null = null;
   private hazards: Hazard[] = [];
@@ -72,14 +74,17 @@ export class Environment {
     this.fires.push({ x, y, r, life, dps, img });
   }
 
-  private spawnHazard(kind: HazardKind) {
+  /** Spawn a telegraphed hazard at a specific spot (used by bosses). */
+  spawnHazardAt(kind: HazardKind, x: number, y: number) { this.spawnHazard(kind, x, y); }
+
+  private spawnHazard(kind: HazardKind, atX?: number, atY?: number) {
     const sc = this.sc, p = sc.player;
     const a = Math.random() * Math.PI * 2;
     const d = kind === 'gust' ? 0 : Phaser.Math.Between(40, 210);
     // aim some hazards where you're heading
     const lead = kind === 'pollen' ? 0 : 0.6;
-    const x = Phaser.Math.Clamp(p.x + Math.cos(a) * d + p.vx * lead, 30, WORLD.W - 30);
-    const y = Phaser.Math.Clamp(p.y + Math.sin(a) * d + p.vy * lead, 30, WORLD.H - 30);
+    const x = atX ?? Phaser.Math.Clamp(p.x + Math.cos(a) * d + p.vx * lead, 30, WORLD.W - 30);
+    const y = atY ?? Phaser.Math.Clamp(p.y + Math.sin(a) * d + p.vy * lead, 30, WORLD.H - 30);
     const b = this.biome;
     const k = b.dmg;
     const spec: Record<HazardKind, { r: number; warn: number; life: number; dmg: number; tint: number; tex: string }> = {
@@ -165,6 +170,7 @@ export class Environment {
     // ── cycle ──
     const t = this.time % CYCLE;
     this.night = t < DAY ? 0 : t < DAY + DUSK ? (t - DAY) / DUSK : t < DAY + DUSK + NIGHT ? 1 : 1 - (t - DAY - DUSK - NIGHT) / DUSK;
+    if (this.forceNight) this.night = Math.min(1, this.night + 1);
     const phase = this.night >= 0.5 ? 'night' : 'day';
     if (phase !== this.phase) {
       this.phase = phase;
@@ -190,7 +196,7 @@ export class Environment {
     this.warning = null;
     if (amb && p.alive) {
       const resist = amb.kind === 'heat' ? this.heatResist() : this.radianceResist();
-      const dps = amb.dps * (1 - resist);
+      const dps = amb.dps * (1 - resist) * sc.descent.ambient;
       if (dps > 0.05) {
         this.warning = { label: amb.label, dps };
         p.hp -= dps * dt;
@@ -246,7 +252,7 @@ export class Environment {
     if (!sc.run.bossSpawned || sc.run.bossDefeated) {
       this.hazardT -= dt;
       if (this.hazardT <= 0 && this.biome.hazards.length) {
-        this.hazardT = this.biome.hazardRate * Phaser.Math.FloatBetween(0.6, 1.4) * (this.biome.depth === 0 && sc.run.time < 60 ? 2 : 1);
+        this.hazardT = this.biome.hazardRate * sc.descent.hazardRate * Phaser.Math.FloatBetween(0.6, 1.4) * (this.biome.depth === 0 && sc.run.time < 60 ? 2 : 1) * (sc.enemies.boss ? 1.8 : 1);
         this.spawnHazard(Phaser.Utils.Array.GetRandom(this.biome.hazards));
       }
     }

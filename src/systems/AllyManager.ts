@@ -26,6 +26,7 @@ export class Ally {
   vy = 0;
   cd = 0;
   t = Math.random() * 10;
+  shot = Math.random() * 1.5;
   target: Enemy | null = null;
   constructor(scene: Phaser.Scene, public kind: AllyKind, public owner: string, public o: AllyOpts) {
     this.glow = scene.add.image(0, 0, 'soft').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45)
@@ -104,6 +105,19 @@ export class AllyManager {
           if (a.o.explodeOnHit) this.explode(a);
         }
         a.sprite.setFlipX(a.vx < 0);
+        // Imp Artillery synergy: imps also spit fire from range
+        const art = sc.evo.level('imp_artillery');
+        if (art && a.kind === 'imp') {
+          a.shot -= dt;
+          if (a.shot <= 0) {
+            const t = sc.enemies.nearest(a.x, a.y, 210);
+            if (t) {
+              a.shot = 1.5;
+              const pr = sc.projectiles.playerShot('fire', a.x, a.y, Math.atan2(t.y - a.y, t.x - a.x), 300, a.o.damage * 0.9, { explode: art >= 2 ? 30 : 0, burn: 5, texture: 'pj_fire', r: 5, life: 0.8, scale: 0.8 });
+              void pr;
+            }
+          }
+        }
       } else {
         // floating shooters hover around you
         const r = a.kind === 'angel' ? 48 : 34;

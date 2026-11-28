@@ -3,6 +3,8 @@ import type { BranchKey, EvoHooks } from '../data/evoTypes';
 import { baseStats, clampStats, type Stats } from '../core/Stats';
 import type { Rarity } from '../core/types';
 import type { BuildInfo } from '../gfx/PlayerVisual';
+import { SaveManager } from '../core/SaveManager';
+import { SEED_COSTS } from '../data/meta';
 
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export const RARITY_WEIGHT: Record<Rarity, number> = { common: 100, rare: 48, epic: 20, legendary: 7 };
@@ -53,8 +55,13 @@ export class EvolutionSystem {
 
   owned(): EvolutionDef[] { return this.order.map((id) => EVOLUTION_MAP[id]); }
 
-  canOffer(def: EvolutionDef, playerLevel: number): boolean {
+  /** sealed evolutions must be unlocked in the Sanctum first */
+  static unlocked(id: string) { return !SEED_COSTS[id] || SaveManager.data.meta.seeds.includes(id); }
+
+  canOffer(def: EvolutionDef, playerLevel: number, allowRelic = false): boolean {
     const lvl = this.level(def.id);
+    if (def.relic && !allowRelic) return false;
+    if (!EvolutionSystem.unlocked(def.id)) return false;
     if (lvl >= def.maxLevel) return false;
     if (def.minPlayerLevel && playerLevel < def.minPlayerLevel) return false;
     if (def.abyss && !this.abyssAwake) return false;
@@ -84,8 +91,8 @@ export class EvolutionSystem {
     return RARITY_ORDER[Math.max(RARITY_ORDER.indexOf(rolled), RARITY_ORDER.indexOf(def.rarity))];
   }
 
-  rollOffers(playerLevel: number, count = 3, rng: () => number = Math.random, opts: { filter?: (d: EvolutionDef) => boolean; minRarity?: Rarity } = {}): Offer[] {
-    const pool = EVOLUTIONS.filter((d) => this.canOffer(d, playerLevel) && (!opts.filter || opts.filter(d)));
+  rollOffers(playerLevel: number, count = 3, rng: () => number = Math.random, opts: { filter?: (d: EvolutionDef) => boolean; minRarity?: Rarity; relics?: boolean } = {}): Offer[] {
+    const pool = EVOLUTIONS.filter((d) => this.canOffer(d, playerLevel, opts.relics) && (!opts.filter || opts.filter(d)));
     const floor = RARITY_ORDER.indexOf(opts.minRarity ?? 'common');
     const roll = (d: EvolutionDef) => RARITY_ORDER[Math.max(floor, RARITY_ORDER.indexOf(this.rollRarity(d, rng)))];
     const weights = pool.map((d) => this.weight(d));
@@ -141,8 +148,9 @@ export class EvolutionSystem {
     if (id === 'mutagenic_blood' && this.levels[id] >= 2) this.luck = 1;
     for (const d of EVOLUTIONS) {
       if (this.seenUnlocks.has(d.id) || this.level(d.id)) continue;
+      if (!EvolutionSystem.unlocked(d.id)) continue;
       const unlockedSyn = d.synergy && d.requires!.every((r) => this.level(r) > 0);
-      const unlockedAbyss = d.abyss && !d.synergy && this.abyssAwake && d.category !== 'ultimate';
+      const unlockedAbyss = d.abyss && !d.synergy && !d.relic && this.abyssAwake && d.category !== 'ultimate';
       if (unlockedSyn) { this.seenUnlocks.add(d.id); this.guaranteed.push(d.id); }
       else if (unlockedAbyss && !EVOLUTIONS.some((x) => x.abyss && this.seenUnlocks.has(x.id))) { this.seenUnlocks.add(d.id); this.guaranteed.push(d.id); }
     }

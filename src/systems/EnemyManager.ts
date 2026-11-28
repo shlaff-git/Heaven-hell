@@ -44,7 +44,7 @@ export class EnemyManager {
     e.rich = o.rich ?? 1;
     e.tag = o.tag ?? '';
     e.eaten = 0; e.grown = false; e.charm = 0; e.prey = null; e.food = null;
-    const sizeK = elite ? 1.45 : e.alpha ? 1.6 : 1;
+    const sizeK = elite ? 1.45 : e.alpha ? 1.6 : def.behaviour === 'boss' ? 1.4 : 1;
     e.r = def.radius * sizeK;
     const hpK = (elite ? 7 : e.alpha ? 6 : 1) * (e.variant ? 1.6 : 1);
     e.maxHp = e.hp = def.hp * hpMult * hpK;

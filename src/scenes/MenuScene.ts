@@ -35,11 +35,13 @@ export class MenuScene extends Phaser.Scene {
     this.visual.root.setScale(cScale);
     this.morph();
 
-    const play = button(this, W / 2, by + bh / 2, bw, bh, 'BEGIN RUN', () => this.scene.start('Game'), { style: 'primary', size: 24 * u });
+    const play = button(this, W / 2, by + bh / 2, bw, bh, 'BEGIN RUN', () => this.scene.start('NewRun'), { style: 'primary', size: 24 * u });
     this.tweens.add({ targets: play, scale: 1.035, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     by += bh + 14 * u;
     const disc = SaveManager.data.discovered.length;
-    button(this, W / 2, by + bh * 0.42, bw, bh * 0.84, `CODEX  ${disc}/${EVOLUTIONS.length}`, () => this.scene.start('Codex'), { style: 'secondary' });
+    const hw = (bw - 10 * u) / 2;
+    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: `${SaveManager.data.essence} essence` });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${disc} / ${EVOLUTIONS.length}` });
     by += bh * 0.84 + 14 * u;
     button(this, W / 2, by + bh * 0.42, bw, bh * 0.84, 'SETTINGS', () => this.scene.start('Settings'), { style: 'secondary' });
 
@@ -47,8 +49,8 @@ export class MenuScene extends Phaser.Scene {
     const rec = st.runs ? `Runs ${st.runs}  ·  Best ${formatTime(st.bestTime)}  ·  Best Lv ${st.bestLevel}  ·  Essence ${SaveManager.data.essence}` : 'Your first life awaits.';
     text(this, W / 2, H - ins.bottom - 22 * u, rec, 11 * u, '#8a7f98', { bold: true });
 
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start('Game'));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('Game'));
+    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start('NewRun'));
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('NewRun'));
     this.events.once('shutdown', () => { this.visual = null; });
     this.scale.on('resize', this.restartSelf, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.restartSelf, this));

@@ -59,12 +59,21 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] `scripts/world-test.mjs` (18 checks); rebalanced with the bot
 - [ ] Biome-specific bosses (Phase 4)
 
-## Phase 4 — Content
-- [~] Bosses: Gatekeeper done → Seraphim, Devourer, Fallen King, Archfiend
-- [ ] Branching evolution rewards from bosses
-- [ ] More enemy families, alphas, creature evolution over time
-- [~] Meta progression: essence is earned & saved → spend on starting creatures, unlocks, starting bonuses
-- [ ] Character selection / new-run screen, difficulty tiers
+## Phase 4 — Content ✅
+- [x] Four bosses as run milestones (`src/systems/BossAI.ts`):
+  - 2:30 **The Seraphim** (if you're in Heaven): holy spirals, telegraphed lance dives, sigil traps; phase 2 sweeping beams; sunlight heals it
+  - 2:30 **The Devourer** (if you're in Hell): burrows and erupts under you, inhales you and your food, bile sprays; phase 2 summons
+  - 5:00 **The Fallen King**: alternating Heaven/Hell stances (healing vs fire trails), bursts, lunges, summons; phase 2 double bursts
+  - 8:00 **The Archfiend** (final, 3 phases + transformations): fire fans & hounds → meteor rain & rings → true form with darkness, rotating beams, spirals and a pull
+- [x] Boss intros, HP bar, phase toasts, immunity while burrowed/transforming, no-repeat attack selection, auto-aim focuses bosses
+- [x] Boss relics (exclusive legendary evolutions): Seraphim's Six Wings, Devourer's Gullet, Crown of Two Thrones — offered with two legendary-rolled picks
+- [x] 6 new synergies: Thunder Hooves, Plague Choir, Imp Artillery, Shadow Fangs, Sanctified Bastion, Abyssal Reach (73 evolutions total)
+- [x] Permanent progression — the Sanctum: 6 starting creatures (Essence or achievement), 6 blessings with ranks, 9 sealed evolutions to unseal, trophies
+- [x] Descent difficulty tiers 0–6, each adding a challenge; win to unlock the next; higher tiers pay more Essence
+- [x] New Run screen (creature + Descent), "Evolve again" keeps your setup, unlock notifications on the results screen
+- [x] Codex: Boss Relics section, sealed evolutions marked
+- [x] `scripts/boss-test.mjs` (26 checks); rebalanced bosses with the bot
+- [ ] More biome-specific mini-bosses (optional future content)
 
 ## Phase 5 — Polish
 - [~] SFX (procedural) → music

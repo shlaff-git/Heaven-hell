@@ -4,6 +4,8 @@ import { Layout } from '../core/Layout';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
+import { Progression } from '../meta/Progression';
+import { ENEMY_MAP } from '../data/enemies';
 import { button, formatTime, realmBackdrop, text } from '../ui/UI';
 import type { RunSummary } from './GameScene';
 
@@ -30,7 +32,7 @@ export class GameOverScene extends Phaser.Scene {
     const t = text(this, W / 2, y, title, 40 * u, data.victory ? '#ffe9a0' : '#ff6a5a', { title: true, stroke: true });
     this.tweens.add({ targets: t, scale: { from: 1.4, to: 1 }, alpha: { from: 0, to: 1 }, duration: 500, ease: 'Back.easeOut' });
     y += 34 * u;
-    const line = data.victory ? 'The Gatekeeper is slain. The rift is yours.' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
+    const line = data.victory ? 'The Archfiend is slain. Both realms are yours.' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
     text(this, W / 2, y, line, 14 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u });
 
     // the creature you became
@@ -64,7 +66,7 @@ export class GameOverScene extends Phaser.Scene {
       const g = this.add.graphics();
       g.fillStyle(0x000000, 0.6).fillRoundedRect(W / 2 - bw / 2, y, bw, 8 * u, 4 * u);
       g.fillGradientStyle(0x8a5cff, 0xe8c66a, 0x8a5cff, 0xe8c66a, 1).fillRect(W / 2 - bw / 2, y, bw * k, 8 * u);
-      text(this, W / 2, y + 20 * u, `${Math.round(k * 100)}% of the way to the Gatekeeper`, 11 * u, '#9a8fa8');
+      text(this, W / 2, y + 20 * u, `${Math.round(k * 100)}% of the way to the Archfiend`, 11 * u, '#9a8fa8');
       y += 40 * u;
     }
 
@@ -84,17 +86,24 @@ export class GameOverScene extends Phaser.Scene {
 
     text(this, W / 2, y, `+${data.essenceEarned} Essence   (total ${SaveManager.data.essence})`, 15 * u, '#c9a2ff', { bold: true });
     y += 22 * u;
+    const unlockedNow = Progression.checkAchievements();
+    const notes: string[] = [];
+    if (data.descentUnlocked) notes.push(`Descent ${r.descentTier + 1} unlocked!`);
+    for (const n of unlockedNow) notes.push(`${n} unlocked!`);
+    if (r.bossesDefeated.length) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
+    if (notes.length) { text(this, W / 2, y, notes.join('  ·  '), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u }); y += 20 * u; }
     if (r.discoveries.length) {
       text(this, W / 2, y, `${r.discoveries.length} new evolution${r.discoveries.length > 1 ? 's' : ''} added to your Codex`, 12 * u, '#7affc0', { bold: true });
     }
 
     const bw = Math.min(W - 60 * u, 320 * u), bh = 58 * u;
     const by = H - ins.bottom - 28 * u - bh - 12 * u - 46 * u;
-    const again = button(this, W / 2, by + bh / 2, bw, bh, 'EVOLVE AGAIN', () => this.scene.start('Game'), { style: 'primary', size: 22 * u });
+    const again = button(this, W / 2, by + bh / 2, bw, bh, 'EVOLVE AGAIN', () => this.scene.start('Game', { creature: data.run.creature, descent: data.run.descentTier }), { style: 'primary', size: 22 * u });
     this.tweens.add({ targets: again, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    button(this, W / 2, by + bh + 12 * u + 23 * u, bw * 0.7, 46 * u, 'Main Menu', () => this.scene.start('Menu'), { style: 'secondary' });
-    this.input.keyboard?.on('keydown-SPACE', () => this.scene.start('Game'));
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('Game'));
+    const hw = (bw - 10 * u) / 2;
+    button(this, W / 2 - hw / 2 - 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Sanctum', () => this.scene.start('Sanctum'), { style: 'heaven', size: 15 * u });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Menu', () => this.scene.start('Menu'), { style: 'secondary', size: 15 * u });
+    
     this.events.once('shutdown', () => { this.visual = null; });
   }
 

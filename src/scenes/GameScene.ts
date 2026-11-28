@@ -22,7 +22,10 @@ import { PoiSystem } from '../systems/PoiSystem';
 import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { EvolutionDef } from '../data/evolutions';
 import type { Rarity } from '../core/types';
-import type { Stats } from '../core/Stats';
+import { clampStats, type Stats } from '../core/Stats';
+import { BLESSING_MAP, CREATURE_MAP, descentEffects } from '../data/meta';
+import type { EnemyDef } from '../data/enemies';
+import { clearBossFx } from '../systems/BossAI';
 
 /** Permanent run modifiers from points of interest. */
 export interface RunMods { maxHp: number; damage: number; xpGain: number; attackSpeed: number; moveSpeed: number; dashCharges: number; shieldCharges: number; }
@@ -61,6 +64,9 @@ export interface RunState {
   deepest: number;
   trialLeft: number;
   natureKills: number;
+  bossesDefeated: string[];
+  descentTier: number;
+  creature: string;
 }
 
 export interface RunSummary {
@@ -71,6 +77,7 @@ export interface RunSummary {
   essenceEarned: number;
   newBestTime: boolean;
   newBestLevel: boolean;
+  descentUnlocked: boolean;
 }
 
 /** XP needed to go from `level` to `level + 1`. */
@@ -103,7 +110,15 @@ export class GameScene extends Phaser.Scene {
 
   constructor() { super('Game'); }
 
-  create() {
+  /** chosen starting creature and Descent tier */
+  config = { creature: 'hatchling', descent: 0 };
+  descent = descentEffects(0);
+
+  create(data: { creature?: string; descent?: number } = {}) {
+    const sel = SaveManager.data.meta.selected;
+    this.config = { creature: data.creature ?? sel.creature, descent: data.descent ?? sel.descent };
+    if (!CREATURE_MAP[this.config.creature]) this.config.creature = 'hatchling';
+    this.descent = descentEffects(this.config.descent);
     this.pendingLevels = 0;
     this.levelUpOpen = false;
     this.levelDelay = 0;
@@ -114,7 +129,7 @@ export class GameScene extends Phaser.Scene {
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
       essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, hookState: {}, announced: [],
-      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0,
+      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature,
     };
 
     this.world = buildWorld(this);
@@ -130,7 +145,7 @@ export class GameScene extends Phaser.Scene {
     this.weapons = new WeaponSystem(this);
     this.director = new Director(this);
     this.allies = new AllyManager(this);
-    this.player.setStats(this.evo.computeStats());
+    this.applyStartingForm();
     this.player.onHealed = (amt) => this.evo.each('onHeal', (h, l) => h(this, l, amt));
 
     const cam = this.cameras.main;
@@ -194,7 +209,7 @@ export class GameScene extends Phaser.Scene {
     r.combo = r.comboTimer > 0 ? r.combo + 1 : 1;
     r.comboTimer = 1.4;
     const comboBonus = 1 + Math.min(0.5, (r.combo - 1) * 0.04);
-    this.gainXp(def.xp * comboBonus * this.richness * rich);
+    this.gainXp(def.xp * comboBonus * this.richness * rich * (this.evo.level('devourer_gullet') ? 1.4 : 1));
     if (def.heal) {
       const healed = this.player.heal(def.heal);
       if (healed >= 1) this.fx.text(x, y, `+${Math.round(healed)}`, '#7aff9a', 0.4);
@@ -284,9 +299,30 @@ export class GameScene extends Phaser.Scene {
     return this.evo.rollOffers(this.run.level);
   }
 
-  /** Recomputes stats from the build plus temporary hook-driven modifiers. */
+  /** Starting creature, blessings and Descent: applied once when the run begins. */
+  private applyStartingForm() {
+    const c = CREATURE_MAP[this.config.creature];
+    const meta = SaveManager.data.meta;
+    this.evo.heaven += c.heaven ?? 0;
+    this.evo.hell += c.hell ?? 0;
+    this.run.rerolls += (c.rerolls ?? 0) + (meta.blessings.fortune ?? 0);
+    this.evo.luck += (meta.blessings.favour ?? 0) * 0.3;
+    for (const id of c.start) {
+      this.evo.choose(id, 'common');
+      SaveManager.discover(id);
+    }
+    this.refreshStats();
+    this.player.hp = this.player.stats.maxHp;
+    this.player.visual.setBuild(this.evo.buildInfo());
+    this.weapons.sync();
+  }
+
+  /** Recomputes stats from the build plus creature, blessings, Descent and temporary modifiers. */
   refreshStats() {
     const s = this.evo.computeStats();
+    CREATURE_MAP[this.config.creature].stats(s);
+    for (const [id, rank] of Object.entries(SaveManager.data.meta.blessings)) if (rank > 0) BLESSING_MAP[id]?.apply(s, rank);
+    s.healing *= this.descent.healing;
     const hs = this.run.hookState;
     if (hs.ravenous) s.attackSpeed *= hs.ravenous;
     if (hs.hooves) {
@@ -297,7 +333,7 @@ export class GameScene extends Phaser.Scene {
     s.maxHp *= m.maxHp; s.damage *= m.damage; s.xpGain *= m.xpGain; s.attackSpeed *= m.attackSpeed; s.moveSpeed *= m.moveSpeed;
     s.dashCharges += m.dashCharges; s.shieldCharges += m.shieldCharges;
     for (const t of this.run.timed) for (const [k, v] of Object.entries(t.mods)) (s as unknown as Record<string, number>)[k] *= v as number;
-    this.player.setStats(s as Stats);
+    this.player.setStats(clampStats(s as Stats));
   }
 
   applyChoice(offer: Offer, branch?: BranchKey, special = false) {
@@ -325,6 +361,7 @@ export class GameScene extends Phaser.Scene {
     this.weapons.sync();
     this.hud?.refreshBuild();
     if (!wasAwake && this.evo.abyssAwake) {
+      if (!SaveManager.data.meta.abyssAwakened) { SaveManager.data.meta.abyssAwakened = true; SaveManager.save(); }
       this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff');
       this.fx.ring(p.x, p.y, 10, 220, 0x8a5cff, 1);
       this.fx.burst(p.x, p.y, 0x8a5cff, 50, true);
@@ -357,15 +394,40 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('Pause');
   }
 
-  onBossDefeated(x: number, y: number) {
-    this.run.bossDefeated = true;
+  onBossDefeated(def: EnemyDef, x: number, y: number) {
+    clearBossFx();
+    const meta = SaveManager.data.meta;
+    meta.bosses[def.id] = (meta.bosses[def.id] || 0) + 1;
+    SaveManager.save();
+    this.run.bossesDefeated.push(def.id);
     this.fx.ring(x, y, 20, 400, 0xffe9a0, 1.2);
     this.fx.ring(x, y, 20, 300, 0x8a5cff, 1);
     this.fx.burst(x, y, 0xffe9a0, 60, true);
     this.fx.shake(800, 0.015);
-    this.hud?.toast('THE GATEKEEPER FALLS', '#ffe9a0');
-    this.player.invuln = 99;
-    this.time.delayedCall(2600, () => this.endRun(true));
+    this.hud?.toast(`${def.boss!.title} FALLS`, '#ffe9a0');
+    if (def.boss!.final) {
+      this.run.bossDefeated = true;
+      this.env.forceNight = false;
+      this.player.invuln = 99;
+      this.time.delayedCall(2600, () => this.endRun(true));
+      return;
+    }
+    this.player.invuln = Math.max(this.player.invuln, 1.5);
+    if (def.boss!.relic) this.time.delayedCall(900, () => this.openRelicOffer(def.boss!.relic!, def.boss!.title));
+  }
+
+  /** Boss reward: the boss's relic plus two legendary-rolled evolutions. */
+  openRelicOffer(relicId: string, bossTitle: string) {
+    const relic = EVOLUTION_MAP[relicId];
+    const offers: Offer[] = [];
+    if (this.evo.canOffer(relic, this.run.level, true)) offers.push({ id: relic.id, def: relic, nextLevel: 1, rarity: 'legendary' });
+    offers.push(...this.evo.rollOffers(this.run.level, 3 - offers.length, Math.random, { minRarity: 'legendary' }));
+    if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? 'a' : undefined, true); return; }
+    this.levelUpOpen = true;
+    this.hud?.controls?.reset();
+    Sfx.levelUp();
+    this.scene.pause();
+    this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title: `SPOILS OF ${bossTitle.replace('THE ', '')}`, special: true });
   }
 
   onPlayerDeath() {
@@ -385,7 +447,13 @@ export class GameScene extends Phaser.Scene {
     this.ended = true;
     const r = this.run;
     const st = SaveManager.data.stats;
-    const essenceEarned = Math.floor(r.time / 30) + Math.floor(r.kills / 40) + r.level + r.essence + (victory ? 30 : 0);
+    const meta = SaveManager.data.meta;
+    const essenceEarned = Math.round((Math.floor(r.time / 30) + Math.floor(r.kills / 40) + r.level + r.essence + (victory ? 30 : 0)) * this.descent.essence);
+    let descentUnlocked = false;
+    if (victory) {
+      meta.bestDescentWon = Math.max(meta.bestDescentWon, r.descentTier);
+      if (r.descentTier >= meta.descentUnlocked && meta.descentUnlocked < 6) { meta.descentUnlocked = r.descentTier + 1; descentUnlocked = true; }
+    }
     const newBestTime = r.time > st.bestTime;
     const newBestLevel = r.level > st.bestLevel;
     st.bestTime = Math.max(st.bestTime, r.time);
@@ -395,7 +463,7 @@ export class GameScene extends Phaser.Scene {
     if (victory) st.victories++;
     SaveManager.data.essence += essenceEarned;
     SaveManager.save();
-    const summary: RunSummary = { victory, run: { ...r }, build: this.evo.buildInfo(), order: [...this.evo.order], essenceEarned, newBestTime, newBestLevel };
+    const summary: RunSummary = { victory, run: { ...r }, build: this.evo.buildInfo(), order: [...this.evo.order], essenceEarned, newBestTime, newBestLevel, descentUnlocked };
     this.scene.stop('HUD');
     this.scene.start('GameOver', summary);
   }

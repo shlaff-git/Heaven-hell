@@ -24,7 +24,8 @@ export class Smite extends BaseWeapon {
     const cands = sc.enemies.inRadius(p.x, p.y, range, this.tmp).filter((e) => e.def.behaviour !== 'grazer' || Math.random() < 0.3);
     if (!cands.length) return false;
     // Wrath prefers the toughest target
-    let target = this.B && this.level >= 3 ? cands.reduce((a, b) => (b.hp > a.hp ? b : a)) : cands[(Math.random() * cands.length) | 0];
+    const boss = sc.enemies.boss && cands.includes(sc.enemies.boss) ? sc.enemies.boss : null;
+    let target = this.B && this.level >= 3 ? cands.reduce((a, b) => (b.hp > a.hp ? b : a)) : boss && Math.random() < 0.5 ? boss : cands[(Math.random() * cands.length) | 0];
     Sfx.zap();
     if (this.B && this.level >= 3) {
       const dmg = this.dmg(26 * 2.5);

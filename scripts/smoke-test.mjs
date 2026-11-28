@@ -37,8 +37,17 @@ const begin = await page.evaluate(() => {
   return { x: c.x * dpr, y: c.y * dpr };
 });
 await tap(begin.x, begin.y);
+await page.waitForFunction(() => window.__HH.scene.isActive('NewRun'), null, { timeout: 5000 });
+await sleep(400);
+await page.screenshot({ path: `${OUT}/01b-newrun.png` });
+const descend = await page.evaluate(() => {
+  const s = window.__HH.scene.getScene('NewRun'); const z = window.__HH.scale.zoom;
+  const c = s.children.list.find((o) => o.type === 'Container' && o.list.some((t) => t.text === 'DESCEND'));
+  return { x: c.x * z, y: c.y * z };
+});
+await tap(descend.x, descend.y);
 await page.waitForFunction(() => window.__HH.scene.isActive('Game') && window.__HH.scene.isActive('HUD'), null, { timeout: 5000 });
-check('tap BEGIN RUN starts game', true);
+check('BEGIN RUN → New Run → DESCEND starts game', true);
 await sleep(500);
 
 const state = () => page.evaluate(() => {
@@ -118,10 +127,10 @@ await sleep(300);
 check('resume works', await page.evaluate(() => !window.__HH.scene.isActive('Pause') && !window.__HH.scene.isPaused('Game')));
 
 // spawn the boss and check it behaves
-await page.evaluate(() => { const g = window.__HH_GAME; g.run.time = 480; });
+await page.evaluate(() => { const g = window.__HH_GAME; g.run.time = 480; g.director.spawnBoss('archfiend', true); });
 await sleep(2500);
 await page.screenshot({ path: `${OUT}/06-boss.png` });
-check('boss spawns at run end', await page.evaluate(() => !!window.__HH_GAME.enemies.boss));
+check('final boss (Archfiend) spawns', await page.evaluate(() => !!window.__HH_GAME.enemies.boss));
 await page.evaluate(() => { const g = window.__HH_GAME; const b = g.enemies.boss; g.combat.damageEnemy(b, 1e9, { raw: true }); });
 await page.waitForFunction(() => window.__HH.scene.isActive('GameOver'), null, { timeout: 6000 });
 await sleep(700);

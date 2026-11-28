@@ -18,6 +18,17 @@ export interface SaveData {
     totalEaten: number;
   };
   discovered: string[];
+  /** permanent progression */
+  meta: {
+    creatures: string[];               // unlocked starting creatures
+    blessings: Record<string, number>; // blessing id → rank
+    seeds: string[];                   // unlocked (purchased) evolutions
+    descentUnlocked: number;           // highest Descent tier available
+    selected: { creature: string; descent: number };
+    bosses: Record<string, number>;    // boss id → times defeated
+    abyssAwakened: boolean;
+    bestDescentWon: number;            // -1 = never won
+  };
 }
 
 const KEY = 'heavenhell_save_v1';
@@ -28,6 +39,10 @@ const fresh = (): SaveData => ({
   essence: 0,
   stats: { runs: 0, victories: 0, bestTime: 0, bestLevel: 0, totalKills: 0, totalEaten: 0 },
   discovered: [],
+  meta: {
+    creatures: ['hatchling'], blessings: {}, seeds: [], descentUnlocked: 0,
+    selected: { creature: 'hatchling', descent: 0 }, bosses: {}, abyssAwakened: false, bestDescentWon: -1,
+  },
 });
 
 class SaveManagerImpl {
@@ -45,6 +60,7 @@ class SaveManagerImpl {
           settings: { ...base.settings, ...(parsed.settings || {}) },
           stats: { ...base.stats, ...(parsed.stats || {}) },
           discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
+          meta: { ...base.meta, ...(parsed.meta || {}), selected: { ...base.meta.selected, ...(parsed.meta?.selected || {}) } },
         };
       }
     } catch {

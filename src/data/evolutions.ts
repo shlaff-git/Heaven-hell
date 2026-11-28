@@ -583,6 +583,104 @@ export const EVOLUTIONS: EvolutionDef[] = [
     levels: ['Void orbs grow and devour food for you; huge food magnet', 'Enemies crushed by the void drop extra food', 'Void orbs double in size'],
     apply: (s) => { s.pickupRadius *= 1.8; },
   },
+
+  // ═════════════════════════ PHASE 4 SYNERGIES ═════════════════════════
+  {
+    id: 'thunder_hooves', name: 'Thunder Hooves', category: 'movement', affinity: 'heaven', rarity: 'epic', maxLevel: 3, synergy: true,
+    requires: ['fleet_hooves', 'smite'], icon: 'ic_thunderhoof', part: 'thunder_hooves', flavor: 'Every step is a small storm. Every kill, a larger one.',
+    levels: ['Kills have a 25% chance to call lightning on a nearby enemy; dashes land with a thunderclap', '40% chance on kill', 'Thunderclaps chain to 3 enemies'],
+    hooks: {
+      onKill: (sc, l, e) => {
+        if (Math.random() > (l >= 2 ? 0.4 : 0.25)) return;
+        const t = sc.enemies.nearest(e.x, e.y, 160, (o) => o !== e);
+        if (t) { sc.fx.lightning(t.x, t.y - 220, t.x, t.y, 0xe6f6ff, 3); sc.combat.damageEnemy(t, 28, { stun: 0.4, source: 'hook', color: 0xcdeeff }); }
+      },
+      onDashEnd: (sc, l) => {
+        const p = sc.player; let prev = { x: p.x, y: p.y };
+        const hit = new Set<number>();
+        for (let i = 0; i < (l >= 3 ? 3 : 1); i++) {
+          const t = sc.enemies.nearest(prev.x, prev.y, 140, (o) => !hit.has(o.id));
+          if (!t) break;
+          hit.add(t.id); sc.fx.lightning(prev.x, prev.y - (i ? 0 : 200), t.x, t.y, 0xe6f6ff, 3);
+          sc.combat.damageEnemy(t, 32, { stun: 0.5, source: 'hook', color: 0xcdeeff }); prev = t;
+        }
+        Sfx.zap();
+      },
+    },
+  },
+  {
+    id: 'plague_choir', name: 'Plague Choir', category: 'attack', affinity: 'hell', rarity: 'epic', maxLevel: 3, synergy: true,
+    requires: ['venom_glands', 'cherub_familiar'], icon: 'ic_plague', part: 'plague', flavor: 'The cherubs sing a new hymn. It makes things rot.',
+    levels: ['Your summoned allies poison what they hit', 'A cherub joins the choir', 'Enemies killed by allies burst into poison clouds'],
+    hooks: {
+      onHit: (_sc, l, e, _d, _c, src) => { if (src === 'ally' || src === 'holy') { e.poison = Math.min(e.poison + 3 + l, 30); e.poisonT = 4; } },
+      onKill: (sc, l, e) => { if (l >= 3 && e.poisonT > 0 && Math.random() < 0.5) sc.projectiles.hazard('poison', e.x, e.y, 26, 12, 2.5); },
+    },
+  },
+  {
+    id: 'imp_artillery', name: 'Imp Artillery', category: 'attack', affinity: 'hell', rarity: 'epic', maxLevel: 3, synergy: true,
+    requires: ['imp_familiar', 'fire_spit'], icon: 'ic_artillery', part: 'imp_banner', flavor: 'You taught the imps to spit. You regret nothing.',
+    levels: ['Your imps also spit fireballs from range', 'Imp fireballs explode', 'Another imp joins the battery'],
+  },
+  {
+    id: 'shadow_fangs', name: 'Shadow Fangs', category: 'passive', affinity: 'hell', rarity: 'epic', maxLevel: 3, synergy: true,
+    requires: ['shadow_step', 'sharp_instinct'], icon: 'ic_shadowfang', part: 'shadow_fangs', flavor: 'It bites from somewhere you were sure was empty.',
+    levels: ['Hits while vanished deal triple damage and cause bleeding', 'Kills while vanished extend the vanish', 'Every dash grants 5 guaranteed critical hits'],
+    hooks: {
+      modifyDamage: (sc, _l, _e, dmg) => (sc.player.hidden > 0 ? dmg * 3 : dmg),
+      onHit: (sc, _l, e, _d, _c, src) => { if (sc.player.hidden > 0 && src !== 'bleed') { e.bleed = Math.max(e.bleed, 10); e.bleedT = 4; } },
+      onKill: (sc, l) => { if (l >= 2 && sc.player.hidden > 0) sc.player.hidden += 0.5; },
+      onDashEnd: (sc, l) => { if (l >= 3) sc.player.guaranteedCrits = Math.max(sc.player.guaranteedCrits, 5); },
+    },
+  },
+  {
+    id: 'sanctified_bastion', name: 'Sanctified Bastion', category: 'passive', affinity: 'heaven', rarity: 'epic', maxLevel: 3, synergy: true,
+    requires: ['gilded_scales', 'thick_hide'], icon: 'ic_bastion', part: 'bastion', flavor: 'Plate and prayer, welded together.',
+    levels: ['Shields recharge 30% faster; a breaking shield heals 8% and blasts nearby enemies', '+1 shield', '+10% armour'],
+    apply: (s, l) => { s.shieldCooldown *= 0.7; if (l >= 2) s.shieldCharges += 1; if (l >= 3) s.armor += 0.1; },
+  },
+  {
+    id: 'abyssal_reach', name: 'Abyssal Reach', category: 'attack', affinity: 'abyss', rarity: 'legendary', maxLevel: 3, synergy: true,
+    requires: ['writhing_tentacles', 'void_eye'], icon: 'ic_reach_void', part: 'void_tendrils', flavor: 'Tentacles that come out of nowhere. Specifically, out of the void orbs.',
+    levels: ['Void orbs lash tentacles at enemies and drag them in', 'Two lashes per orb', '+50% lash damage'],
+  },
+
+  // ═════════════════════════ BOSS RELICS (only from bosses) ═════════════════════════
+  {
+    id: 'seraph_wings', name: "Seraphim's Six Wings", category: 'movement', affinity: 'heaven', rarity: 'legendary', maxLevel: 1, relic: true,
+    icon: 'ic_sixwings', part: 'six_wings', flavor: 'Torn from a guardian of the highest choir. They still remember how to fly.',
+    levels: ['RELIC: +2 dash charges, longer dash invulnerability, and every dash fires holy lances in four directions'],
+    apply: (s) => { s.dashCharges += 2; s.dashCooldown *= 0.85; },
+    hooks: {
+      onDashStart: (sc) => {
+        const p = sc.player; p.invuln = Math.max(p.invuln, 0.6);
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + Math.atan2(p.dashDY, p.dashDX);
+          sc.fx.beam(p.x, p.y, a, 200, 12, 0xfff0b0);
+          for (const e of sc.enemies.inRadius(p.x + Math.cos(a) * 100, p.y + Math.sin(a) * 100, 100, buf).slice()) {
+            const rx = e.x - p.x, ry = e.y - p.y, t = rx * Math.cos(a) + ry * Math.sin(a);
+            if (t > 0 && t < 200 && Math.abs(rx * Math.sin(a) - ry * Math.cos(a)) < 8 + e.r) sc.combat.damageEnemy(e, 40, { source: 'hook', color: 0xfff0b0 });
+          }
+        }
+      },
+    },
+  },
+  {
+    id: 'devourer_gullet', name: "Devourer's Gullet", category: 'passive', affinity: 'hell', rarity: 'legendary', maxLevel: 1, relic: true,
+    icon: 'ic_gullet', part: 'gullet', flavor: 'It was the stomach of something that ate a biome. Now it is yours.',
+    levels: ['RELIC: +40% experience from food, food heals 3, and enemies that die next to you are devoured (heal 1% each)'],
+    hooks: {
+      onEat: (sc) => { sc.player.heal(3); },
+      onKill: (sc, _l, e) => { if (Math.hypot(e.x - sc.player.x, e.y - sc.player.y) < 70) { sc.player.heal(sc.player.stats.maxHp * 0.01); sc.fx.burst(e.x, e.y, 0xff3a4a, 4); } },
+    },
+  },
+  {
+    id: 'kings_crown', name: 'Crown of Two Thrones', category: 'passive', affinity: 'abyss', rarity: 'legendary', maxLevel: 1, relic: true,
+    icon: 'ic_twocrown', part: 'two_crown', flavor: 'Half gold, half brimstone. Whoever wears it rules both realms, and neither.',
+    levels: ['RELIC: counts as +2 Heaven and +2 Hell affinity (awakening the Abyss sooner), +15% damage, +15% max health'],
+    apply: (s) => { s.damage *= 1.15; s.maxHp *= 1.15; },
+    hooks: { onChoose: (sc) => { sc.evo.heaven += 2; sc.evo.hell += 2; } },
+  },
 ];
 
 export const EVOLUTION_MAP: Record<string, EvolutionDef> = Object.fromEntries(EVOLUTIONS.map((e) => [e.id, e]));
