@@ -338,8 +338,16 @@ export function generateTextures(scene: Phaser.Scene) {
   make(scene, 'pj_fire', 34, 34, (g) => { glow(g, 17, 17, 17, 0xff6a1a, 0.12, 8); g.fillStyle(0xff7a2a); g.fillCircle(17, 17, 9); g.fillStyle(0xfff0a0); g.fillCircle(15, 15, 5); });
   make(scene, 'pj_holy', 30, 30, (g) => { glow(g, 15, 15, 15, 0xfff1a0, 0.14, 8); g.fillStyle(0xffe58a); g.fillCircle(15, 15, 8); g.fillStyle(0xffffff); g.fillCircle(15, 15, 5); });
   make(scene, 'pj_spine', 10, 30, (g) => poly(g, [{ x: 5, y: 0 }, { x: 9, y: 26 }, { x: 5, y: 30 }, { x: 1, y: 26 }], 0xf3ead8, 1, 1.5));
-  make(scene, 'pj_holy_enemy', 30, 30, (g) => { glow(g, 15, 15, 15, 0x7ac8ff, 0.12, 8); g.fillStyle(0x0a1a40); g.fillCircle(15, 15, 10); g.fillStyle(0x9fe0ff); g.fillCircle(15, 15, 7.5); g.fillStyle(0xffffff); g.fillCircle(15, 15, 3.5); });
-  make(scene, 'pj_fire_enemy', 30, 30, (g) => { glow(g, 15, 15, 15, 0xff3a6a, 0.12, 8); g.fillStyle(0x30000a); g.fillCircle(15, 15, 10); g.fillStyle(0xff4a5a); g.fillCircle(15, 15, 7.5); g.fillStyle(0xffd0d0); g.fillCircle(15, 15, 3.5); });
+  // every enemy attack shares one hostile look: hot crimson-magenta, a dark rim and a bright core
+  const hostile = (key: string, body: number, core: number) => make(scene, key, 40, 40, (g) => {
+    glow(g, 20, 20, 20, body, 0.1, 8);
+    g.fillStyle(0x16000a); g.fillCircle(20, 20, 12.5);
+    g.fillStyle(body); g.fillCircle(20, 20, 10);
+    g.fillStyle(core); g.fillCircle(20, 20, 5);
+    g.fillStyle(0xffffff); g.fillCircle(18, 18, 2.2);
+  });
+  hostile('pj_holy_enemy', 0xff2ab0, 0xffc8ee);
+  hostile('pj_fire_enemy', 0xff3a96, 0xffd0e4);
 
   // ── world ──
   make(scene, 'gr_heaven', 256, 256, (g) => {
@@ -510,26 +518,27 @@ export function generateTextures(scene: Phaser.Scene) {
     make(scene, key, 256, 256, (g) => {
       const rnd = new Phaser.Math.RandomDataGenerator([key]);
       g.fillStyle(base); g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 26; i++) { g.fillStyle(rnd.pick(blobs), 0.75); g.fillEllipse(rnd.between(0, 256), rnd.between(0, 256), rnd.between(30, 90), rnd.between(18, 50)); }
-      for (let i = 0; i < 90; i++) { g.fillStyle(rnd.pick(specks), 0.85); g.fillCircle(rnd.between(0, 256), rnd.between(0, 256), rnd.between(1, 2)); }
+      // calm, low-contrast ground so outlined creatures read clearly on top of it
+      for (let i = 0; i < 14; i++) { g.fillStyle(rnd.pick(blobs), 0.3); g.fillEllipse(rnd.between(0, 256), rnd.between(0, 256), rnd.between(60, 130), rnd.between(36, 70)); }
+      for (let i = 0; i < 36; i++) { g.fillStyle(rnd.pick(specks), 0.35); g.fillCircle(rnd.between(0, 256), rnd.between(0, 256), rnd.between(1, 2)); }
       extra?.(g, rnd);
     });
-  ground('gr_gardens', 0x8f9b74, [0x9aa67e, 0x85916b, 0xa3a87f], [0xb6bf8c, 0x76835c, 0xfff4c0], (g, r) => { for (let i = 0; i < 120; i++) { g.fillStyle(r.pick([0xb6bf8c, 0x76835c]), 0.8); g.fillRect(r.between(0, 256), r.between(0, 256), 2, r.between(4, 8)); } });
+  ground('gr_gardens', 0x97a88e, [0xa4b39a, 0x8c9d85, 0xaab49a], [0xd8e0c0, 0x7d8f78, 0xfff4d8], (g, r) => { for (let i = 0; i < 50; i++) { g.fillStyle(r.pick([0xb8c6a8, 0x84967e]), 1); g.fillRect(r.between(0, 256), r.between(0, 256), 2, r.between(4, 7)); } });
   ground('gr_sanctuary', 0xb8a57a, [0xc4b285, 0xaa9870, 0xcdbd90], [0xe8d8a8, 0x8a7a58, 0xffe9a0], (g, r) => {
-    g.lineStyle(2, 0x8a7a58, 0.55); for (let x = 0; x <= 256; x += 64) g.lineBetween(x, 0, x, 256); for (let y = 0; y <= 256; y += 64) g.lineBetween(0, y, 256, y);
-    for (let i = 0; i < 5; i++) { g.lineStyle(2, 0xffe27a, 0.5); g.strokeCircle(r.between(20, 236), r.between(20, 236), r.between(6, 14)); }
+    g.lineStyle(2, 0x8a7a58, 0.25); for (let x = 0; x <= 256; x += 64) g.lineBetween(x, 0, x, 256); for (let y = 0; y <= 256; y += 64) g.lineBetween(0, y, 256, y);
+    for (let i = 0; i < 4; i++) { g.lineStyle(2, 0xffe27a, 0.25); g.strokeCircle(r.between(20, 236), r.between(20, 236), r.between(6, 14)); }
   });
-  ground('gr_clouds', 0xc8d8ec, [0xdae6f4, 0xb8cce4, 0xe8f0fa], [0xffffff, 0xa8bcd8], (g, r) => { for (let i = 0; i < 18; i++) { g.fillStyle(0xffffff, 0.35); g.fillCircle(r.between(0, 256), r.between(0, 256), r.between(14, 34)); } });
+  ground('gr_clouds', 0xc8d8ec, [0xdae6f4, 0xb8cce4, 0xe8f0fa], [0xffffff, 0xa8bcd8], (g, r) => { for (let i = 0; i < 12; i++) { g.fillStyle(0xffffff, 0.2); g.fillCircle(r.between(0, 256), r.between(0, 256), r.between(18, 40)); } });
   ground('gr_crystal', 0x5a6a9a, [0x6a7cb0, 0x4a5a88, 0x7a8ac0], [0xcfe0ff, 0x9ab8ff, 0xffffff], (g, r) => {
-    for (let i = 0; i < 14; i++) { const x = r.between(0, 256), y = r.between(0, 256), s = r.between(6, 14); poly(g, [{ x, y: y - s }, { x: x + s * 0.6, y }, { x, y: y + s }, { x: x - s * 0.6, y }], r.pick([0x9ab8ff, 0xc8a0ff, 0xbfe8ff]), 0.55); }
+    for (let i = 0; i < 14; i++) { const x = r.between(0, 256), y = r.between(0, 256), s = r.between(6, 14); poly(g, [{ x, y: y - s }, { x: x + s * 0.6, y }, { x, y: y + s }, { x: x - s * 0.6, y }], r.pick([0x9ab8ff, 0xc8a0ff, 0xbfe8ff]), 0.25); }
   });
   ground('gr_ashen', 0x2c1c1e, [0x34201f, 0x261719, 0x3a2422], [0x4a3a38, 0x1a1012, 0xff7a2a], (g, r) => {
-    for (let i = 0; i < 9; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(2, 0x6a2a18, 0.8); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += r.between(-22, 22); y += r.between(-22, 22); g.lineTo(x, y); } g.strokePath(); }
+    for (let i = 0; i < 6; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(2, 0x6a2a18, 0.4); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += r.between(-22, 22); y += r.between(-22, 22); g.lineTo(x, y); } g.strokePath(); }
   });
-  ground('gr_forest', 0x2a1210, [0x381814, 0x200c0a, 0x3a1a10], [0x5a2a18, 0x140806, 0xff5a1a], (g, r) => { for (let i = 0; i < 40; i++) { g.fillStyle(r.pick([0x4a1a10, 0x6a2a14]), 0.8); g.fillEllipse(r.between(0, 256), r.between(0, 256), 8, 4); } });
-  ground('gr_marsh', 0x3a0c14, [0x4a1018, 0x2a080e, 0x5a1420], [0x7a1a24, 0x1a0408, 0xff4a5a], (g, r) => { for (let i = 0; i < 10; i++) { g.lineStyle(2, 0x6a1420, 0.6); g.strokeEllipse(r.between(0, 256), r.between(0, 256), r.between(20, 40), r.between(8, 14)); } });
+  ground('gr_forest', 0x2a1210, [0x381814, 0x200c0a, 0x3a1a10], [0x5a2a18, 0x140806, 0xff5a1a], (g, r) => { for (let i = 0; i < 20; i++) { g.fillStyle(r.pick([0x4a1a10, 0x6a2a14]), 0.35); g.fillEllipse(r.between(0, 256), r.between(0, 256), 8, 4); } });
+  ground('gr_marsh', 0x3a0c14, [0x4a1018, 0x2a080e, 0x5a1420], [0x7a1a24, 0x1a0408, 0xff4a5a], (g, r) => { for (let i = 0; i < 7; i++) { g.lineStyle(2, 0x6a1420, 0.3); g.strokeEllipse(r.between(0, 256), r.between(0, 256), r.between(20, 40), r.between(8, 14)); } });
   ground('gr_volcanic', 0x1a1210, [0x221614, 0x120c0a, 0x2a1a14], [0x3a2a24, 0x0a0606, 0xff6a1a], (g, r) => {
-    for (let i = 0; i < 7; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(3, 0xff5a1a, 0.7); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += r.between(-24, 24); y += r.between(-24, 24); g.lineTo(x, y); } g.strokePath(); }
+    for (let i = 0; i < 5; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(3, 0xff5a1a, 0.45); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += r.between(-24, 24); y += r.between(-24, 24); g.lineTo(x, y); } g.strokePath(); }
   });
   // pools (tinted soft blobs with a rim)
   make(scene, 'pool', 128, 96, (g) => { g.fillStyle(0xffffff, 0.35); g.fillEllipse(64, 48, 124, 92); g.fillStyle(0xffffff, 0.75); g.fillEllipse(64, 48, 108, 78); g.fillStyle(0xffffff, 1); g.fillEllipse(62, 46, 90, 62); });

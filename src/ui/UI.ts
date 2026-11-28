@@ -21,7 +21,7 @@ export function text(scene: Phaser.Scene, x: number, y: number, s: string, size:
     align: o.align ?? 'center',
     wordWrap: o.wrap ? { width: o.wrap, useAdvancedWrap: true } : undefined,
     stroke: o.stroke ? '#0a0610' : undefined,
-    strokeThickness: o.stroke ? Math.max(2, size * 0.18) : 0,
+    strokeThickness: o.stroke ? Math.max(2, size * 0.12) : 0,
   });
   t.setOrigin(...(o.origin ?? [0.5, 0.5]));
   return t;

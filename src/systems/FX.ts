@@ -20,7 +20,7 @@ interface SpriteFx {
   oy: number;
 }
 
-interface NumberFx { txt: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; life: number; vy: number; x: number; y: number; bmp: boolean; }
+interface NumberFx { txt: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; life: number; vy: number; x: number; y: number; bmp: boolean; key?: number; value?: number; crit?: boolean; }
 interface Bolt { pts: { x: number; y: number }[]; life: number; color: number; width: number; }
 
 /** Visual feedback: particles, slashes, rings, lightning, damage numbers, screen shake. */
@@ -121,15 +121,28 @@ export class FX {
     this.sprite('beam', x + Math.cos(angle) * len / 2, y + Math.sin(angle) * len / 2, { life: 0.3, s0: width / 16, s1: width / 16, sx: (len / 64) / (width / 16), tint: color, rot: angle, alpha: 1 });
   }
 
-  number(x: number, y: number, value: number, crit = false, color?: number) {
-    if (!SaveManager.settings.numbers || this.numbers.length > (Quality.low ? 20 : 40)) return;
-    if (Quality.low && !crit && value < 8 && color === undefined) return;
-    const txt = this.bmpPool.pop() || this.scene.add.bitmapText(0, 0, NUM_FONT, '', 44).setOrigin(0.5).setDepth(9500);
+  /** Damage number. Rapid hits on the same target (key) merge into one rising total instead of a cloud. */
+  number(x: number, y: number, value: number, crit = false, color?: number, key?: number) {
+    if (!SaveManager.settings.numbers) return;
+    if (key !== undefined) {
+      const live = this.numbers.find((n) => n.key === key && n.life > 0.25 && n.crit === crit);
+      if (live) {
+        live.value = (live.value ?? 0) + value;
+        live.txt.setText(String(Math.round(live.value)));
+        live.life = 0.6; live.vy = -30;
+        live.txt.setScale((crit ? 0.36 : 0.25) * Math.min(1.5, 1 + Math.log10(1 + live.value / 40) * 0.4));
+        return;
+      }
+    }
+    // a hard cap keeps swarms from becoming a cloud of digits (crits may still push in)
+    if (this.numbers.length >= (Quality.low ? 8 : 14) && !(crit && this.numbers.length < 20)) return;
+    if (!crit && value < (Quality.low ? 8 : 3) && key !== undefined) return;
+    const txt = this.bmpPool.pop() || this.scene.add.bitmapText(0, 0, NUM_FONT, '', 44).setOrigin(0.5).setDepth(9500).setLetterSpacing(-11);
     txt.setText(String(Math.max(1, Math.round(value)))).setVisible(true).setActive(true).setAlpha(1);
     txt.setTint(color !== undefined ? color : crit ? 0xffd23a : 0xffffff);
     txt.setScale(crit ? 0.36 : 0.25);
     const ox = (Math.random() - 0.5) * 10;
-    this.numbers.push({ txt, life: 0.6, vy: -40, x: x + ox, y: y - 10, bmp: true });
+    this.numbers.push({ txt, life: 0.6, vy: -40, x: x + ox, y: y - 10, bmp: true, key, value, crit });
   }
 
   text(x: number, y: number, s: string, color: string, scale = 0.5) {

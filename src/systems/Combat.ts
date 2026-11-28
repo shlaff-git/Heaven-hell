@@ -60,7 +60,9 @@ export class Combat {
     if (o.stun && !isBoss) e.stun = Math.max(e.stun, o.stun);
     const ls = s.lifesteal + p.buffs.lifesteal;
     if (ls > 0 && !dot) this.heal(dmg * ls);
-    sc.fx.number(e.x, e.y - e.r, dmg, crit, o.color);
+    // status ticks are shown by the enemy's tint, not by numbers (keeps big fights readable)
+    // killing blows on small creatures are shown by their death burst, not a number
+    if (!dot && (crit || e.hp > 0 || e.maxHp >= 60)) sc.fx.number(e.x, e.y - e.r, dmg, crit, o.color, e.id);
     if (!dot) Sfx.hit();
     if (src !== 'hook') sc.evo.each('onHit', (h, l) => { if (e.active) h(sc, l, e, dmg, crit, src); });
     if (e.active && e.hp <= 0) this.kill(e);

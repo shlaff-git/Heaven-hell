@@ -11,7 +11,7 @@ export function realmAt(y: number): Realm {
 
 /** Ground colours used to blend the seams between biome bands. */
 const GROUND_COLOR: Record<string, number> = {
-  gardens: 0x8f9b74, sanctuaries: 0xb8a57a, clouds: 0xc8d8ec, crystal: 0x5a6a9a,
+  gardens: 0x97a88e, sanctuaries: 0xb8a57a, clouds: 0xc8d8ec, crystal: 0x5a6a9a,
   ashen: 0x2c1c1e, forest: 0x2a1210, marsh: 0x3a0c14, volcanic: 0x1a1210,
 };
 
@@ -167,11 +167,11 @@ export class World {
 
   private addPoi(def: PoiDef, biome: BiomeDef, x: number, y: number) {
     const s = this.scene;
-    const glow = s.add.image(x, y - 10, 'soft').setScale(2.4).setTint(def.glow).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(-870);
+    const glow = s.add.image(x, y - 10, 'soft').setScale(2.2).setTint(def.glow).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(-870);
     const img = s.add.image(x, y, def.texture).setOrigin(0.5, 0.85).setScale(1 / TS).setDepth(y);
     const marker = s.add.image(x, y - img.displayHeight - 6, 'ic_poi').setScale(0.22).setTint(def.glow).setDepth(y + 1);
     s.tweens.add({ targets: marker, y: marker.y - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    s.tweens.add({ targets: glow, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1 });
+    s.tweens.add({ targets: glow, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1 });
     this.pois.push({ def, biome, x, y, used: false, img, glow, marker });
   }
 }

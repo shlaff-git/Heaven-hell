@@ -4,6 +4,9 @@ import type { EnemyDef } from '../data/enemies';
 /** Runtime enemy instance. Pooled: `active=false` objects are reused by EnemyManager. */
 export class Enemy {
   sprite: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
+  /** floats above the ground (shadow drawn further below) */
+  flying = false;
   def!: EnemyDef;
   active = false;
   x = 0;
@@ -63,6 +66,7 @@ export class Enemy {
   id = 0;
 
   constructor(scene: Phaser.Scene) {
+    this.shadow = scene.add.image(0, 0, 'pl_shadow').setVisible(false).setDepth(-45);
     this.sprite = scene.add.image(0, 0, 'dot').setVisible(false).setActive(false);
   }
 }

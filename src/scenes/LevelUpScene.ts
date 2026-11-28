@@ -147,7 +147,7 @@ export class LevelUpScene extends Phaser.Scene {
     const name = def?.name ?? FILLERS[offer.id].name;
     c.add(text(this, tx, -h / 2 + 22 * u, name, name.length > 17 ? 16 * u : 19 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
     const cat = def ? `${CATEGORY_LABEL[def.category]}  ·  ${aff.toUpperCase()}` : 'BOON';
-    c.add(text(this, tx, -h / 2 + 44 * u, cat, 10.5 * u, hex(ac), { bold: true, origin: [0, 0.5] }));
+    c.add(text(this, tx, -h / 2 + 44 * u, cat, 11.5 * u, hex(ac), { bold: true, origin: [0, 0.5] }));
 
     if (def) {
       const lvl = offer.nextLevel;
@@ -192,7 +192,7 @@ export class LevelUpScene extends Phaser.Scene {
       if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
       if (!offer.branchPick && !notes.length) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
-      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 10.5 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#9a8fa8', { origin: [0, 1], align: 'left', wrap: w - 36 * u }));
+      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 36 * u }));
     }
 
     const zone = this.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });

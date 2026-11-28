@@ -12,6 +12,8 @@ import { Haptics } from '../core/Haptics';
 
 const MAX_ENEMIES = 160;
 const MAX_CHARMED = 3;
+/** creatures that hover: their shadow sits further below and is fainter */
+const FLYERS = new Set(['wisp', 'sentinel', 'storm_seraph', 'prism_wisp', 'bone_crow', 'cherub_guard', 'lost_cherub', 'seraphim']);
 
 export interface SpawnOpts { hpMult?: number; dmgMult?: number; elite?: boolean; alpha?: boolean; variant?: number; rich?: number; tag?: string; }
 
@@ -60,7 +62,10 @@ export class EnemyManager {
     e.hitCd = {};
     e.phase = 0;
     e.spawnT = def.behaviour === 'boss' ? 0 : 0.25;
-    e.baseScale = (1 / TS) * sizeK;
+    // small creatures are drawn a little larger than their hitbox so they read on a phone
+    e.baseScale = (1 / TS) * sizeK * (def.behaviour === 'boss' ? 1 : def.radius <= 10 ? 1.18 : 1.08);
+    e.flying = FLYERS.has(def.id);
+    e.shadow.setVisible(true).setScale((e.r * (e.flying ? 1.5 : 2)) / 80).setAlpha(e.flying ? 0.22 : 0.35);
     e.sprite.setTexture(def.texture).setVisible(true).setActive(true).setScale(e.baseScale).setAlpha(1).setRotation(0).clearTint();
     if (e.alpha) {
       if (!e.badge) e.badge = this.scene.add.image(0, 0, 'pt_crown');
@@ -75,6 +80,7 @@ export class EnemyManager {
     if (!e.active) return;
     e.active = false;
     e.sprite.setVisible(false).setActive(false);
+    e.shadow.setVisible(false);
     e.badge?.setVisible(false);
     const i = this.active.indexOf(e);
     if (i >= 0) this.active.splice(i, 1);
@@ -422,6 +428,7 @@ export class EnemyManager {
       if (e.def.behaviour === 'grazer' || e.def.behaviour === 'charmable' || e.def.id === 'sentinel' || e.def.id === 'prism_wisp') s.y = e.y + Math.sin(sc.run.time * 5 + e.id) * 2;
       if (e.def.behaviour === 'diver' && e.state !== 'dive') s.y = e.y - 8 + Math.sin(sc.run.time * 4 + e.id) * 3;
       if (e.badge) e.badge.setPosition(e.x, e.y - e.r - 10).setDepth(e.y + 1);
+      e.shadow.setPosition(e.x, e.y + e.r * (e.flying ? 1.25 : 0.7)).setAlpha(e.state === 'hidden' || e.spawnT > 0 ? 0.1 : e.flying ? 0.22 : 0.35);
 
       if (e.def.behaviour === 'charmable' && e.charm > 0) {
         this.bars.lineStyle(2, 0x7affc0, 1);

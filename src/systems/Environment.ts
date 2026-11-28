@@ -174,7 +174,7 @@ export class Environment {
     const phase = this.night >= 0.5 ? 'night' : 'day';
     if (phase !== this.phase) {
       this.phase = phase;
-      sc.hud?.toast(phase === 'night' ? 'INFERNAL HOURS: darkness empowers demons' : 'DIVINE HOURS: sunlight blesses the holy', phase === 'night' ? '#ff8a6a' : '#ffe9a0');
+      sc.hud?.toast(phase === 'night' ? 'Infernal Hours: darkness empowers demons' : 'Divine Hours: sunlight blesses the holy', phase === 'night' ? '#ff8a6a' : '#ffe9a0', 1);
     }
     // divine sunlight heals heavenly creatures
     if (this.night < 0.3) {

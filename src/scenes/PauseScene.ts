@@ -49,7 +49,7 @@ export class PauseScene extends Phaser.Scene {
       const cy = y + size / 2 + Math.floor(i / per) * (size + 22 * u);
       this.add.circle(cx, cy, size / 2, 0x0b0812).setStrokeStyle(2 * u, AFFINITY_COLORS[def.affinity]);
       this.add.image(cx, cy, def.icon).setDisplaySize(size * 0.65, size * 0.65).setTint(AFFINITY_COLORS[def.affinity]);
-      text(this, cx, cy + size / 2 + 8 * u, `${def.name.split(' ').pop()} ${game.evo.level(id)}`, 9 * u, hex(AFFINITY_COLORS[def.affinity]), { bold: true });
+      text(this, cx, cy + size / 2 + 8 * u, `${def.name.split(' ').pop()} ${game.evo.level(id)}`, 10.5 * u, hex(AFFINITY_COLORS[def.affinity]), { bold: true });
     });
     const rows = Math.ceil(game.evo.order.length / per);
     y += rows * (size + 22 * u) + 12 * u;

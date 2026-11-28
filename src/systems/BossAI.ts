@@ -12,6 +12,9 @@ import { Sfx } from '../core/Audio';
  *  The Archfiend  (8:00, final)   three phases with transformations: fire fans → meteors → darkness, beams and a pull
  * Bosses are immune while in states listed in BOSS_IMMUNE.
  */
+/** every hostile attack shares one colour so danger always reads the same */
+const HOSTILE = 0xff2ab0;
+
 export const BOSS_IMMUNE = new Set(['burrow', 'emerge', 'transform']);
 
 type Move = { tx: number; ty: number; speed: number };
@@ -92,8 +95,8 @@ export function updateBoss(sc: GameScene, e: Enemy, dt: number, dx: number, dy: 
 
 // ─────────────────────────────── THE SERAPHIM ───────────────────────────────
 function seraphim(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, mv: Move): Move {
-  updateBeams(sc, e, dt, 0xffe9a0);
-  phaseCheck(sc, e, [0.5], () => { sc.hud?.toast('THE SERAPHIM UNFURLS ALL SIX WINGS', '#ffe9a0'); sc.fx.ring(e.x, e.y, 20, 260, 0xffe9a0, 0.8); e.speed *= 1.2; });
+  updateBeams(sc, e, dt, HOSTILE);
+  phaseCheck(sc, e, [0.5], () => { sc.hud?.toast('THE SERAPHIM UNFURLS ALL SIX WINGS', '#ffe9a0', 2); sc.fx.ring(e.x, e.y, 20, 260, 0xffe9a0, 0.8); e.speed *= 1.2; });
   if (sc.env.night < 0.3) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.001 * dt); // sunlight heals it
   e.sprite.y = e.y - 10 + Math.sin(sc.run.time * 2) * 6;
   switch (e.state) {
@@ -126,7 +129,7 @@ function seraphim(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, m
     }
     case 'lanceWind': {
       const g = beamGfx(sc);
-      g.lineStyle(3, 0xffe9a0, 0.5 + Math.sin(sc.run.time * 30) * 0.3);
+      g.lineStyle(3, HOSTILE, 0.5 + Math.sin(sc.run.time * 30) * 0.3);
       g.lineBetween(e.x, e.y, e.x + Math.cos(e.wanderA) * 420, e.y + Math.sin(e.wanderA) * 420);
       if (e.timer <= 0) { e.state = 'lance'; e.timer = 0.6; Sfx.dash(); }
       return { tx: 0, ty: 0, speed: 0 };
@@ -152,7 +155,7 @@ function seraphim(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, m
 
 // ─────────────────────────────── THE DEVOURER ───────────────────────────────
 function devourer(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, dist: number, mv: Move): Move {
-  phaseCheck(sc, e, [0.5], () => { sc.hud?.toast('THE DEVOURER IS STARVING', '#ff8a6a'); e.speed *= 1.25; });
+  phaseCheck(sc, e, [0.5], () => { sc.hud?.toast('THE DEVOURER IS STARVING', '#ff8a6a', 2); e.speed *= 1.25; });
   const p = sc.player;
   switch (e.state) {
     case 'idle': case 'stalk': {
@@ -220,7 +223,7 @@ function devourer(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, d
 function fallenKing(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, mv: Move): Move {
   phaseCheck(sc, e, [0.5], () => {
     sc.fx.ring(e.x, e.y, 20, 260, 0x8a5cff, 0.8); sc.fx.shake(400, 0.012);
-    sc.hud?.toast('THE FALLEN KING CLAIMS BOTH THRONES', '#c9a2ff');
+    sc.hud?.toast('THE FALLEN KING CLAIMS BOTH THRONES', '#c9a2ff', 2);
     e.speed *= 1.25;
   });
   // stance alternates every 8 seconds: holy (heals, holy bursts) or infernal (fire lunges, burning trail)
@@ -234,9 +237,11 @@ function fallenKing(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number,
     case 'idle': case 'stalk':
       e.state = 'stalk';
       if (e.timer <= 0) {
-        const roll = Math.random();
-        if (roll < 0.4) { e.state = 'burstWind'; e.timer = 0.7; }
-        else if (roll < 0.75 || !enraged) { e.state = 'lungeWind'; e.timer = 0.75; e.wanderA = Math.atan2(dy, dx); }
+        const options = ['burstWind', 'lungeWind', ...(enraged ? ['summon'] : [])].filter((s) => s !== e.tag);
+        const pick = options[(Math.random() * options.length) | 0];
+        e.tag = pick;
+        if (pick === 'burstWind') { e.state = 'burstWind'; e.timer = 0.7; }
+        else if (pick === 'lungeWind') { e.state = 'lungeWind'; e.timer = 0.75; e.wanderA = Math.atan2(dy, dx); }
         else { e.state = 'summon'; e.timer = 0.6; }
       }
       return mv;
@@ -271,7 +276,7 @@ function fallenKing(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number,
 
 // ─────────────────────────────── THE ARCHFIEND ───────────────────────────────
 function archfiend(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, mv: Move): Move {
-  updateBeams(sc, e, dt, 0xff3a1a);
+  updateBeams(sc, e, dt, HOSTILE);
   const p = sc.player;
   phaseCheck(sc, e, [0.66, 0.33], (ph) => {
     e.state = 'transform'; e.timer = 1.6;

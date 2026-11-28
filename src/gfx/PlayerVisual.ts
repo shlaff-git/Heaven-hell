@@ -42,12 +42,12 @@ interface Ctx {
 /** Builders run in this order (head features stack). Keys are evolution ids. */
 const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   // ── aura ──
-  ['judgement', (c, l) => { const r = c.v.img('aura', 'pt_radiance', 0, 0, 0.55 + 0.12 * l, 0xffe9a0).setAlpha(0.6).setBlendMode(ADD); c.v.anim(r, 'spin', 0.5); }],
-  ['infernal_howl', (c, l) => { const r = c.v.img('aura', 'soft', 0, 2, 1.3 + 0.25 * l, 0xff3a1a).setAlpha(0.55).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.12); }],
+  ['judgement', (c, l) => { const r = c.v.img('aura', 'pt_radiance', 0, 0, 0.55 + 0.12 * l, 0xffe9a0).setAlpha(0.32).setBlendMode(ADD); c.v.anim(r, 'spin', 0.5); }],
+  ['infernal_howl', (c, l) => { const r = c.v.img('aura', 'soft', 0, 2, 1.3 + 0.25 * l, 0xff3a1a).setAlpha(0.3).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.12); }],
   ['aura_of_dread', (c, l) => { const r = c.v.img('aura', 'soft', 0, 4, 1.6 + 0.3 * l, 0x2a0a3a).setAlpha(0.7); c.v.anim(r, 'pulse', 0.08); }],
   ['black_sun', (c, l) => { const r = c.v.img('aura', 'pj_void', 0, -34, 0.4 + 0.1 * l); c.v.anim(r, 'spin', -2); const h = c.v.img('aura', 'soft', 0, -34, 0.9, 0x8a5cff).setBlendMode(ADD).setAlpha(0.6); c.v.anim(h, 'pulse', 0.15); }],
   ['legion', (c) => { for (let i = 0; i < 3; i++) { const f = c.v.img('aura', 'feather', -14 + i * 14, -26, 0.9, 0xfff0b0).setRotation((i - 1) * 0.5).setAlpha(0.8); c.v.anim(f, 'bob', 1.5, i); } }],
-  ['inferno_form', (c, l) => { const r = c.v.img('aura', 'soft', 0, 0, 1.4 + 0.2 * l, 0xff5a1a).setAlpha(0.5).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.2); }],
+  ['inferno_form', (c, l) => { const r = c.v.img('aura', 'soft', 0, 0, 1.4 + 0.2 * l, 0xff5a1a).setAlpha(0.28).setBlendMode(ADD); c.v.anim(r, 'pulse', 0.2); }],
   ['starspawn', (c, l) => { for (let i = 0; i < 2 + l; i++) { const s = c.v.img('aura', 'spark', 0, 0, 0.7, 0xc9a2ff).setBlendMode(ADD); c.v.anim(s, 'orbit', 20 + (i % 2) * 6, i * 1.7); } }],
   ['plague_choir', (c, l) => { for (let i = 0; i < 3 + l; i++) { const d = c.v.img('aura', 'dot', 0, 0, 0.55, 0x7aff4a).setBlendMode(ADD); c.v.anim(d, 'orbit', 22 + (i % 2) * 6, i * 1.6); } }],
   ['seraph_wings', (c) => {
@@ -57,7 +57,7 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
       const rw = c.v.img('aura', 'pt_wing', 6, yy, sc, 0xfff0b0).setOrigin(0.1, 0.85).setFlipX(true).setRotation(0.3 - k * 0.35);
       c.v.anim(lw, 'flapL', 0.3, k); c.v.anim(rw, 'flapR', 0.3, k);
     }
-    c.v.img('aura', 'soft', 0, -10, 2, 0xfff0a0).setBlendMode(ADD).setAlpha(0.45);
+    c.v.img('aura', 'soft', 0, -10, 2, 0xfff0a0).setBlendMode(ADD).setAlpha(0.22);
   }],
   // ── back ──
   ['feather_wings', (c, l) => {
@@ -73,7 +73,7 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
       c.v.anim(lw, 'flapL', 0.35, k); c.v.anim(rw, 'flapR', 0.35, k);
     }
     if (dive) for (const sx of [-1, 1]) { const f = c.v.img('back', 'pt_flame', sx * 22, -18, 0.35, undefined).setRotation(sx * 0.8); c.v.anim(f, 'flicker', 0.3, sx); }
-    if (celestial || l >= 5) c.v.layers.back.sendToBack(c.v.img('back', 'soft', 0, -8, 1.4, celestial ? 0xffe27a : 0xfff0a0).setAlpha(0.35).setBlendMode(ADD));
+    if (celestial || l >= 5) c.v.layers.back.sendToBack(c.v.img('back', 'soft', 0, -8, 1.4, celestial ? 0xffe27a : 0xfff0a0).setAlpha(0.18).setBlendMode(ADD));
   }],
   ['eclipse_wings', (c, l) => { if (c.L('feather_wings')) return; for (const sx of [-1, 1]) { const w = c.v.img('back', 'pt_wing', sx * 6, -2, 0.7 + 0.12 * l, sx < 0 ? 0x2a1a3a : 0xffe9a0).setOrigin(sx < 0 ? 0.9 : 0.1, 0.85).setFlipX(sx > 0); c.v.anim(w, sx < 0 ? 'flapL' : 'flapR', 0.35); } }],
   ['spine_burst', (c, l) => {
@@ -214,7 +214,7 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     const n = c.L('divine_healing') ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const y = c.headY - 6 - k * 5;
-      const g = c.v.img('head', 'soft', 0, y, 0.6 + 0.1 * l, 0xfff0a0).setAlpha(0.5).setBlendMode(ADD);
+      const g = c.v.img('head', 'soft', 0, y, 0.6 + 0.1 * l, 0xfff0a0).setAlpha(0.28).setBlendMode(ADD);
       const h = c.v.img('head', 'pt_halo', 0, y, (0.6 + 0.09 * l) * (k ? 0.75 : 1));
       c.v.anim(h, 'bob', 1.5, k); c.v.anim(g, 'bob', 1.5, k);
     }

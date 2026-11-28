@@ -304,7 +304,7 @@ export class GameScene extends Phaser.Scene {
   onTrialKill() {
     this.run.trialLeft--;
     if (this.run.trialLeft === 0) {
-      this.hud?.toast('TRIAL COMPLETE', '#ffe9a0');
+      this.hud?.toast('TRIAL COMPLETE', '#ffe9a0', 2);
       this.time.delayedCall(400, () => this.openSpecialOffer('THE TRIAL REWARDS YOU', () => true, 'legendary'));
     }
   }
@@ -381,7 +381,7 @@ export class GameScene extends Phaser.Scene {
     if (!wasAwake && this.evo.abyssAwake) {
       if (!SaveManager.data.meta.abyssAwakened) { SaveManager.data.meta.abyssAwakened = true; SaveManager.save(); }
       Sfx.abyss(); Haptics.pulse([40, 60, 120]);
-      this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff');
+      this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff', 2);
       this.fx.ring(p.x, p.y, 10, 220, 0x8a5cff, 1);
       this.fx.burst(p.x, p.y, 0x8a5cff, 50, true);
       this.fx.shake(400, 0.01);
@@ -389,7 +389,7 @@ export class GameScene extends Phaser.Scene {
     for (const syn of this.evo.availableSynergies()) {
       if (this.run.announced.includes(syn.id)) continue;
       this.run.announced.push(syn.id);
-      this.hud?.toast('Your mutations resonate... a synergy is possible', '#7affc0');
+      this.hud?.toast('Your mutations resonate... a synergy is possible', '#7affc0', 2);
       Sfx.synergy();
     }
     // evolution burst
@@ -429,7 +429,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.ring(x, y, 20, 300, 0x8a5cff, 1);
     this.fx.burst(x, y, 0xffe9a0, 60, true);
     this.fx.shake(800, 0.015);
-    this.hud?.toast(`${def.boss!.title} FALLS`, '#ffe9a0');
+    this.hud?.toast(`${def.boss!.title} FALLS`, '#ffe9a0', 2);
     this.slowmo(0.25, 1.4);
     this.hud?.flash(0xffffff);
     if (def.boss!.final) {
@@ -582,7 +582,7 @@ export class GameScene extends Phaser.Scene {
     if (biome !== this.biome) {
       if (this.biome !== null) {
         const depth = ['', ' · Depth II', ' · Depth III', ' · Depth IV'][biome.depth];
-        this.hud?.toast(`${biome.realm.toUpperCase()} — ${biome.name}${depth}`, biome.title);
+        this.hud?.toast(`${biome.realm.toUpperCase()} — ${biome.name}${depth}`, biome.title, 1);
         if (biome.ambient && biome.depth >= 2 && !r.biomesVisited.includes(biome.id)) this.hud?.toast(biome.ambient.label, '#ffb08a');
       }
       if (!r.biomesVisited.includes(biome.id)) r.biomesVisited.push(biome.id);

@@ -8,7 +8,7 @@ export const WORLD = {
 };
 
 /** World units visible across the narrow (horizontal) axis of the screen on any phone. */
-export const VIEW_WIDTH = 440;
+export const VIEW_WIDTH = 370;
 
 /** Seconds until the Gatekeeper rises. Defeating it completes the run. */
 export const RUN_LENGTH = 480;

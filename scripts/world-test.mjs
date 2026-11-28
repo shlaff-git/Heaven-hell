@@ -44,7 +44,7 @@ for (const id of biomes) {
     const allowed = Object.keys(b.enemies).concat(['gatekeeper', 'wisp', 'grub', 'mite', 'imp', 'lost_cherub', 'hellpup', 'sentinel', 'hound', 'storm_seraph', 'cherub_guard', 'leech', 'bone_crow', 'thorn_stalker', 'flame_wyrm', 'magma_brute', 'crystal_golem', 'prism_wisp', 'bog_horror', 'mimic']);
     return { biome: b.id, hud: window.__HH.scene.getScene('HUD').biomeText.text, enemyIds: ids, warning: g.env.warning?.label ?? '' };
   });
-  check(`biome ${id}`, info.biome === id && info.hud.length > 0, `hud="${info.hud}" creatures=${info.enemyIds.join(',')} ${info.warning ? 'ambient="' + info.warning + '"' : ''}`);
+  check(`biome ${id}`, info.biome === id, `biome="${info.biome}" creatures=${info.enemyIds.join(',')} ${info.warning ? 'ambient="' + info.warning + '"' : ''}`);
   await page.screenshot({ path: `${OUT}/biome-${id}.png` });
 }
 

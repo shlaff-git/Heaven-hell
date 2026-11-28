@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TS, WORLD } from '../config';
 import { FOOD_MAP, type FoodDef } from '../data/foods';
 import { biomeAt } from '../data/biomes';
+import { Quality } from '../core/Quality';
 import { Food } from '../entities/Food';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -35,9 +36,10 @@ export class FoodManager {
     f.age = 0;
     f.life = dropped ? 25 : Infinity;
     f.rich = rich;
-    const scale = def.rarity === 'epic' ? 0.95 : def.rarity === 'rare' ? 0.9 : 0.8;
+    const scale = def.rarity === 'epic' ? 1.1 : def.rarity === 'rare' ? 1.0 : 0.92;
     f.sprite.setTexture(def.texture).setVisible(true).setScale((scale / TS) * 0.2).setAlpha(1).setPosition(f.x, f.y).setDepth(f.y - 5);
-    f.glow.setVisible(def.rarity !== 'common').setTint(def.color).setScale(def.rarity === 'epic' ? 0.7 : 0.45).setAlpha(0.5).setPosition(f.x, f.y).setDepth(-40);
+    f.shadow.setVisible(true).setScale(0.13).setPosition(f.x, f.y + 5);
+    f.glow.setVisible(def.rarity !== 'common' && !Quality.low).setTint(def.color).setScale(def.rarity === 'epic' ? 0.7 : 0.45).setAlpha(0.28).setPosition(f.x, f.y).setDepth(-40);
     (f as any).targetScale = scale / TS;
     if (!dropped) this.naturalCount++;
     this.active.push(f);
@@ -49,6 +51,7 @@ export class FoodManager {
     f.active = false;
     f.sprite.setVisible(false);
     f.glow.setVisible(false);
+    f.shadow.setVisible(false);
     if (f.life === Infinity) this.naturalCount--;
     const i = this.active.indexOf(f);
     if (i >= 0) this.active.splice(i, 1);
@@ -112,6 +115,7 @@ export class FoodManager {
       f.sprite.setDepth(f.y - 5);
       if (f.life < 4) f.sprite.setAlpha(Math.floor(f.life * 6) % 2 ? 0.4 : 1);
       if (f.glow.visible) f.glow.setPosition(f.x, f.y);
+      f.shadow.setPosition(f.x, f.y + 5).setScale(0.13 * (0.2 + 0.8 * grow));
     }
   }
 }

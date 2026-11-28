@@ -65,7 +65,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'sentinel', name: 'Lantern Sentinel', realm: 'heaven', texture: 'en_sentinel', radius: 13, hp: 38, speed: 52, damage: 8, xp: 3, behaviour: 'ranged',
     drops: [['nectar', 0.6], ['crystal', 0.08]], weight: (t) => (t < 50 ? 0 : 1.4 + t / 150), aggro: 520,
-    shot: { cooldown: 2.4, speed: 170, damage: 11, texture: 'pj_holy_enemy', range: 240 },
+    shot: { cooldown: 2.4, speed: 170, damage: 11, texture: 'pj_holy_enemy', range: 190 },
   },
   { id: 'cherub_guard', name: 'Cherubim Warden', realm: 'heaven', texture: 'en_warden', radius: 12, hp: 45, speed: 58, damage: 6, xp: 3, behaviour: 'healer', drops: [['golden_apple', 0.4], ['nectar', 0.5]], weight: none, aggro: 520 },
   { id: 'storm_seraph', name: 'Storm Seraph', realm: 'heaven', texture: 'en_seraph', radius: 11, hp: 40, speed: 90, damage: 14, xp: 3, behaviour: 'diver', drops: [['cloud_puff', 0.7]], weight: none, aggro: 560 },
@@ -73,7 +73,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'prism_wisp', name: 'Prism Wisp', realm: 'heaven', texture: 'en_prism', radius: 10, hp: 40, speed: 62, damage: 0, xp: 3, behaviour: 'ranged',
     drops: [['prism_fruit', 0.35], ['nectar', 0.4]], weight: none, aggro: 540,
-    shot: { cooldown: 1.8, speed: 260, damage: 14, texture: 'pj_holy_enemy', range: 270 },
+    shot: { cooldown: 1.8, speed: 240, damage: 14, texture: 'pj_holy_enemy', range: 200 },
   },
   { id: 'lost_cherub', name: 'Lost Cherub', realm: 'heaven', texture: 'al_cherub', radius: 10, hp: 30, speed: 45, damage: 0, xp: 0, behaviour: 'charmable', drops: [['nectar', 1]], weight: none, charmAs: 'cherub' },
   // ── Hell ──
@@ -88,7 +88,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'flame_wyrm', name: 'Flame Wyrmling', realm: 'hell', texture: 'en_wyrm', radius: 12, hp: 50, speed: 66, damage: 8, xp: 3, behaviour: 'ranged',
     drops: [['molten_core', 0.25], ['flesh', 0.6]], weight: none, aggro: 540,
-    shot: { cooldown: 2.0, speed: 210, damage: 16, texture: 'pj_fire_enemy', range: 250 },
+    shot: { cooldown: 2.0, speed: 210, damage: 16, texture: 'pj_fire_enemy', range: 190 },
   },
   { id: 'hellpup', name: 'Stray Hellpup', realm: 'hell', texture: 'en_pup', radius: 9, hp: 30, speed: 50, damage: 0, xp: 0, behaviour: 'charmable', drops: [['flesh', 1]], weight: none, charmAs: 'pup' },
   { id: 'mimic', name: 'Mimic', realm: 'hell', texture: 'en_mimic', radius: 16, hp: 260, speed: 95, damage: 22, xp: 8, behaviour: 'chaser', drops: [['crystal', 1], ['crystal', 1], ['crystal', 1], ['crystal', 0.6]], weight: none, aggro: 99999, essence: 6 },

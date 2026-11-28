@@ -3,6 +3,7 @@ import type { FoodDef } from '../data/foods';
 
 export class Food {
   sprite: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Image;
   def!: FoodDef;
   active = false;
@@ -19,6 +20,7 @@ export class Food {
 
   constructor(scene: Phaser.Scene) {
     this.glow = scene.add.image(0, 0, 'soft').setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.shadow = scene.add.image(0, 0, 'pl_shadow').setVisible(false).setDepth(-46).setAlpha(0.3);
     this.sprite = scene.add.image(0, 0, 'dot').setVisible(false);
   }
 }

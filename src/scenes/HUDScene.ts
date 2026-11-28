@@ -83,31 +83,31 @@ export class HUDScene extends Phaser.Scene {
     this.redVignette = edges(0xff1010, 0.6).setVisible(false);
     this.hurt = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setDepth(-9).setVisible(false);
     this.night = this.add.rectangle(0, 0, W, H, 0x0a0626, 0).setOrigin(0).setDepth(-11);
-    this.cycleIcon = this.add.image(W / 2 - 46 * u, top + 54 * u, 'ic_sun').setDisplaySize(18 * u, 18 * u);
-    this.map = { x: W - ins.right - 12 * u, y: top + 150 * u, h: Math.min(190 * u, H * 0.26) };
-    this.biomeText = text(this, this.map.x - 10 * u, this.map.y, '', 10 * u, '#f3e6c4', { bold: true, stroke: true, origin: [1, 0.5] });
+    this.cycleIcon = this.add.image(W / 2 - 34 * u, top + 46 * u, 'ic_sun').setDisplaySize(15 * u, 15 * u);
+    this.map = { x: W - ins.right - 9 * u, y: top + 150 * u, h: Math.min(170 * u, H * 0.22) };
+    this.biomeText = text(this, 0, 0, '', 1, '#000').setVisible(false);
     this.statusText = text(this, W / 2, H - ins.bottom - 196 * u, '', 12 * u, '#ffb08a', { bold: true, stroke: true, wrap: W * 0.8 });
     this.poiArrow = this.add.image(0, 0, 'ic_poi').setDisplaySize(20 * u, 20 * u).setVisible(false);
 
     const dashR = 40 * u;
     this.L = {
       u, w: W, h: H,
-      topReserved: top + 80 * u,
+      topReserved: top + 70 * u,
       dash: { x: W - ins.right - 22 * u - dashR, y: bottom - dashR - 8 * u, r: dashR },
       ult: { x: W - ins.right - 22 * u - dashR - 92 * u, y: bottom - dashR + 6 * u, r: 32 * u },
-      pause: { x: W - ins.right - 30 * u, y: top + 22 * u, r: 20 * u },
+      pause: { x: W - ins.right - 26 * u, y: top + 18 * u, r: 18 * u },
       stickHome: { x: ins.left + 96 * u, y: bottom - 84 * u },
     };
     this.g = this.add.graphics();
-    this.bars = { x: ins.left + 58 * u, y: top + 6 * u, w: W - ins.left - ins.right - 58 * u - 66 * u };
+    this.bars = { x: ins.left + 52 * u, y: top + 6 * u, w: W - ins.left - ins.right - 52 * u - 56 * u };
 
-    this.lvlText = text(this, ins.left + 30 * u, top + 22 * u, '1', 20 * u, '#fff2cc', { title: true, stroke: true });
-    this.hpText = text(this, this.bars.x + this.bars.w / 2, this.bars.y + 9 * u, '', 12 * u, '#ffffff', { bold: true, stroke: true });
-    this.timeText = text(this, W / 2, top + 54 * u, '0:00', 17 * u, '#f3e6c4', { title: true, stroke: true });
-    this.killText = text(this, W - ins.right - 18 * u, top + 54 * u, '', 13 * u, '#d8c8e0', { bold: true, stroke: true, origin: [1, 0.5] });
-    this.comboText = text(this, ins.left + 18 * u, top + 54 * u, '', 13 * u, '#ffe27a', { bold: true, stroke: true, origin: [0, 0.5] });
-    this.bossName = text(this, W / 2, top + 98 * u, '', 14 * u, '#e6d0ff', { title: true, stroke: true }).setVisible(false);
-    this.add.image(this.L.pause.x, this.L.pause.y, 'ic_pause').setDisplaySize(20 * u, 20 * u).setTint(0xf3e6c4);
+    this.lvlText = text(this, ins.left + 26 * u, top + 18 * u, '1', 17 * u, '#fff2cc', { bold: true, stroke: true });
+    this.hpText = text(this, this.bars.x + this.bars.w / 2, this.bars.y + 7 * u, '', 12 * u, '#ffffff', { bold: true, stroke: true });
+    this.timeText = text(this, W / 2 + 6 * u, top + 46 * u, '0:00', 14 * u, '#f3e6c4', { bold: true, stroke: true });
+    this.killText = text(this, W - ins.right - 14 * u, top + 46 * u, '', 12 * u, '#d8c8e0', { bold: true, stroke: true, origin: [1, 0.5] });
+    this.comboText = text(this, ins.left + 14 * u, top + 66 * u, '', 12 * u, '#ffe27a', { bold: true, stroke: true, origin: [0, 0.5] });
+    this.bossName = text(this, 0, 0, '', 1, '#000').setVisible(false);
+    this.add.image(this.L.pause.x, this.L.pause.y, 'ic_pause').setDisplaySize(17 * u, 17 * u).setTint(0xf3e6c4);
     this.dashIcon = this.add.image(this.L.dash.x, this.L.dash.y, 'ic_dash').setDisplaySize(40 * u, 40 * u);
     this.ultIcon = this.add.image(this.L.ult.x, this.L.ult.y, 'ic_judgement').setDisplaySize(34 * u, 34 * u).setVisible(false);
     this.g.setDepth(-1);
@@ -123,29 +123,19 @@ export class HUDScene extends Phaser.Scene {
     const u = this.u;
     const ins = Layout.insets;
     const order = this.game2.evo.order;
-    const avail = this.scale.width - ins.left - ins.right - 28 * u;
-    // never more than two rows: shrink icons for big builds, then summarise the rest
-    let size = 22 * u, gap = 4 * u;
-    while (size > 15 * u && Math.floor(avail / (size + gap)) * 2 < order.length) { size -= 1 * u; gap = size * 0.18; }
-    const perRow = Math.floor(avail / (size + gap));
-    const maxShown = perRow * 2;
-    const shown = order.length > maxShown ? order.slice(0, maxShown - 1) : order;
-    const startX = ins.left + 14 * u + size / 2;
-    const y = Layout.insets.top + 10 * u + 76 * u;
-    if (shown.length < order.length) {
-      const i = shown.length;
-      const x = startX + (i % perRow) * (size + gap), yy = y + Math.floor(i / perRow) * (size + gap + 4 * u);
-      this.buildIcons.push(text(this, x, yy, `+${order.length - shown.length}`, 10 * u, '#f3e6c4', { bold: true, stroke: true }));
-    }
+    // only the three most recent evolutions; the full build lives in the pause screen
+    const size = 20 * u, gap = 4 * u;
+    const shown = order.slice(-3);
+    const y = ins.top + 10 * u + 46 * u;
+    const x0 = ins.left + 14 * u + size / 2;
     shown.forEach((id, i) => {
       const def = EVOLUTION_MAP[id];
-      const x = startX + (i % perRow) * (size + gap);
-      const yy = y + Math.floor(i / perRow) * (size + gap + 4 * u);
-      const bg = this.add.circle(x, yy, size / 2, 0x0b0812, 0.7).setStrokeStyle(1.5 * u, AFFINITY_COLORS[def.affinity]);
-      const ic = this.add.image(x, yy, def.icon).setDisplaySize(size * 0.66, size * 0.66).setTint(AFFINITY_COLORS[def.affinity]);
-      const lv = text(this, x + size * 0.38, yy + size * 0.38, String(this.game2.evo.level(id)), 9 * u, '#ffffff', { bold: true, stroke: true });
-      this.buildIcons.push(bg, ic, lv);
+      const x = x0 + i * (size + gap);
+      const bg = this.add.circle(x, y, size / 2, 0x0b0812, 0.75).setStrokeStyle(1.5 * u, AFFINITY_COLORS[def.affinity]);
+      const ic = this.add.image(x, y, def.icon).setDisplaySize(size * 0.66, size * 0.66).setTint(AFFINITY_COLORS[def.affinity]);
+      this.buildIcons.push(bg, ic);
     });
+    if (order.length > 3) this.buildIcons.push(text(this, x0 + 3 * (size + gap) - 4 * u, y, `+${order.length - 3}`, 12 * u, '#cbbfd8', { bold: true, stroke: true, origin: [0, 0.5] }));
     const ult = this.game2.weapons.ult;
     if (ult && this.ultIcon) {
       const def = Object.values(EVOLUTION_MAP).find((d) => d.ultimate === ult.id);
@@ -153,24 +143,37 @@ export class HUDScene extends Phaser.Scene {
     }
   }
 
-  toast(msg: string, color = '#f3e6c4') {
+  private queue: { msg: string; color: string; priority: number }[] = [];
+  private toastBusy = false;
+
+  /**
+   * Messages queue up and show one at a time just below the HUD, so the middle of the screen stays clear.
+   * priority 2 (bosses, the Abyss, synergies) jumps the queue and replaces what is showing.
+   */
+  toast(msg: string, color = '#f3e6c4', priority = 0) {
+    if (this.queue.some((q) => q.msg === msg) || this.toasts[0]?.text === msg) return;
+    this.queue.push({ msg, color, priority });
+    this.queue.sort((a, b) => b.priority - a.priority);
+    if (this.queue.length > 4) this.queue.length = 4;
+    if (priority >= 2 && this.toastBusy) { for (const t of this.toasts) { this.tweens.killTweensOf(t); t.destroy(); } this.toasts = []; this.toastBusy = false; }
+    if (!this.toastBusy) this.nextToast();
+  }
+
+  private nextToast() {
+    const next = this.queue.shift();
+    if (!next) { this.toastBusy = false; return; }
+    this.toastBusy = true;
     const u = this.u;
-    while (this.toasts.length >= 2) { const old = this.toasts.pop()!; this.tweens.killTweensOf(old); old.destroy(); }
-    const base = this.scale.height * 0.28;
-    const size = msg.length > 34 ? 13 * u : msg.length > 24 ? 15 * u : 17 * u;
-    const t = text(this, this.scale.width / 2, base, msg, size, color, { title: true, stroke: true, wrap: this.scale.width * 0.9 });
-    // push older toasts down so nothing overlaps
-    let y = base + t.height / 2 + 6 * u;
-    for (const o of this.toasts) {
-      this.tweens.add({ targets: o, y: y + o.height / 2, duration: 150 });
-      y += o.height + 6 * u;
-    }
-    t.setAlpha(0).setScale(0.9);
-    this.toasts.unshift(t);
-    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    const y = Layout.insets.top + 10 * u + 94 * u;
+    const size = next.msg.length > 40 ? 13 * u : 15 * u;
+    const t = text(this, this.scale.width / 2, y, next.msg, size, next.color, { bold: true, stroke: true, wrap: this.scale.width * 0.86 });
+    t.setAlpha(0).setScale(0.92);
+    this.toasts = [t];
+    const hold = Math.min(2600, 1300 + next.msg.length * 25);
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 180, ease: 'Back.easeOut' });
     this.tweens.add({
-      targets: t, alpha: 0, delay: 2400, duration: 500,
-      onComplete: () => { t.destroy(); this.toasts = this.toasts.filter((o) => o !== t); },
+      targets: t, alpha: 0, y: y - 8 * u, delay: hold, duration: 300,
+      onComplete: () => { t.destroy(); this.toasts = this.toasts.filter((o) => o !== t); this.nextToast(); },
     });
   }
 
@@ -211,18 +214,18 @@ export class HUDScene extends Phaser.Scene {
     const top = ins.top + 10 * u;
 
     // level badge
-    const bx = ins.left + 30 * u, by = top + 22 * u;
-    g.fillStyle(0x0b0812, 0.85).fillCircle(bx, by, 21 * u);
-    g.lineStyle(3 * u, 0xe8c66a, 1).strokeCircle(bx, by, 21 * u);
+    const bx = ins.left + 26 * u, by = top + 18 * u;
+    g.fillStyle(0x0b0812, 0.85).fillCircle(bx, by, 17 * u);
+    g.lineStyle(2.5 * u, 0xe8c66a, 1).strokeCircle(bx, by, 17 * u);
     const xpk = Phaser.Math.Clamp(r.xp / r.xpNext, 0, 1);
     g.lineStyle(3.5 * u, 0xb47cff, 1);
-    g.beginPath(); g.arc(bx, by, 25 * u, -Math.PI / 2, -Math.PI / 2 + xpk * Math.PI * 2); g.strokePath();
+    g.beginPath(); g.arc(bx, by, 20.5 * u, -Math.PI / 2, -Math.PI / 2 + xpk * Math.PI * 2); g.strokePath();
     this.lvlText.setText(String(r.level));
 
     // HP bar
     const hpK = Phaser.Math.Clamp(p.hp / p.stats.maxHp, 0, 1);
     this.hpShown += (hpK - this.hpShown) * Math.min(1, dt * 4);
-    const bh = 18 * u;
+    const bh = 14 * u;
     g.fillStyle(0x000000, 0.55).fillRoundedRect(x - 2 * u, y - 2 * u, w + 4 * u, bh + 4 * u, 6 * u);
     g.fillStyle(0x3a0a12, 1).fillRoundedRect(x, y, w, bh, 5 * u);
     if (this.hpShown > hpK) g.fillStyle(0xffd0a0, 0.8).fillRoundedRect(x, y, Math.max(6 * u, w * this.hpShown), bh, 5 * u);
@@ -232,7 +235,7 @@ export class HUDScene extends Phaser.Scene {
     this.hpText.setText(`${Math.min(Math.ceil(p.hp), Math.round(p.stats.maxHp))} / ${Math.round(p.stats.maxHp)}`);
 
     // XP bar
-    const xy = y + bh + 6 * u, xh = 8 * u;
+    const xy = y + bh + 4 * u, xh = 6 * u;
     g.fillStyle(0x000000, 0.55).fillRoundedRect(x - 1 * u, xy - 1 * u, w + 2 * u, xh + 2 * u, 4 * u);
     g.fillStyle(0x1a1030, 1).fillRoundedRect(x, xy, w, xh, 3 * u);
     if (xpk > 0) {
@@ -242,9 +245,9 @@ export class HUDScene extends Phaser.Scene {
 
     // timer / kills / combo
     const remain = RUN_LENGTH - r.time;
-    this.timeText.setText(r.bossDefeated ? 'VICTORY' : sc.enemies.boss ? 'BOSS' : formatTime(r.time));
+    this.timeText.setText(r.bossDefeated ? 'VICTORY' : formatTime(r.time));
     const nextBoss = sc.director.nextBossIn();
-    this.timeText.setColor(nextBoss !== null && nextBoss < 20 && !sc.enemies.boss ? '#c9a2ff' : '#f3e6c4');
+    this.timeText.setColor(sc.enemies.boss || (nextBoss !== null && nextBoss < 20) ? '#c9a2ff' : '#f3e6c4');
     void remain;
     this.killText.setText(`${r.kills} slain`);
     this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? `feast x${r.combo}` : '');
@@ -255,22 +258,21 @@ export class HUDScene extends Phaser.Scene {
 
     // boss bar
     const boss = sc.enemies.boss;
-    this.bossName.setVisible(!!boss);
     if (boss) {
-      this.bossName.setText(boss.def.name.toUpperCase() + (boss.phase ? ' — ENRAGED' : ''));
-      const bw = this.scale.width * 0.8, bx2 = (this.scale.width - bw) / 2, byy = top + 110 * u;
-      g.fillStyle(0x000000, 0.6).fillRoundedRect(bx2 - 2 * u, byy - 2 * u, bw + 4 * u, 12 * u, 4 * u);
+      // thin band; the boss is named by its intro banner
+      const bw = this.scale.width * 0.48, bx2 = (this.scale.width - bw) / 2, byy = top + 63 * u;
+      g.fillStyle(0x000000, 0.65).fillRoundedRect(bx2 - 2 * u, byy - 2 * u, bw + 4 * u, 9 * u, 3 * u);
       g.fillGradientStyle(0xe8c66a, 0x8a5cff, 0xe8c66a, 0x8a5cff, 1);
-      g.fillRect(bx2, byy, bw * Math.max(0, boss.hp / boss.maxHp), 8 * u);
-      this.bossName.setY(top + 98 * u);
+      g.fillRect(bx2, byy, bw * Math.max(0, boss.hp / boss.maxHp), 5 * u);
+      if (boss.phase) { g.fillStyle(0xff4a5a, 1).fillCircle(bx2 - 7 * u, byy + 2.5 * u, 3 * u); }
     }
 
     // dash button
     const D = this.L.dash;
     const dashK = p.charges > 0 ? 1 : p.dashProgress;
     const pressedD = this.controls.pressed.dash > 0 ? 0.92 : 1;
-    g.fillStyle(0x0b0812, 0.55).fillCircle(D.x, D.y, D.r * pressedD);
-    g.lineStyle(3 * u, dashK >= 1 ? 0xf3e6c4 : 0x5a5068, 1).strokeCircle(D.x, D.y, D.r * pressedD);
+    g.fillStyle(0x0b0812, dashK >= 1 ? 0.45 : 0.25).fillCircle(D.x, D.y, D.r * pressedD);
+    g.lineStyle(2.5 * u, dashK >= 1 ? 0xf3e6c4 : 0x5a5068, dashK >= 1 ? 0.7 : 0.35).strokeCircle(D.x, D.y, D.r * pressedD);
     if (dashK < 1) {
       g.lineStyle(5 * u, 0xe8c66a, 0.9);
       g.beginPath(); g.arc(D.x, D.y, D.r + 5 * u, -Math.PI / 2, -Math.PI / 2 + dashK * Math.PI * 2); g.strokePath();
@@ -288,11 +290,11 @@ export class HUDScene extends Phaser.Scene {
     }
     // holy shields
     for (let i = 0; i < p.stats.shieldCharges; i++) {
-      const sx = this.bars.x + this.bars.w - i * 14 * u - 6 * u, sy = this.bars.y + 40 * u;
+      const sx = this.scale.width - ins.right - 18 * u - i * 13 * u, sy = top + 66 * u;
       g.fillStyle(i < p.shield ? 0xffe27a : 0x3a3048, 1).fillCircle(sx, sy, 5 * u);
       g.lineStyle(1.5 * u, 0xffffff, 0.6).strokeCircle(sx, sy, 5 * u);
     }
-    this.dashIcon.setAlpha(dashK >= 1 ? 1 : 0.4).setScale(this.dashIcon.scaleX > 0 ? this.dashIcon.scaleX : 1);
+    this.dashIcon.setAlpha(dashK >= 1 ? 0.85 : 0.3).setScale(this.dashIcon.scaleX > 0 ? this.dashIcon.scaleX : 1);
 
     // ultimate button
     const ult = sc.weapons.ult;
@@ -324,16 +326,16 @@ export class HUDScene extends Phaser.Scene {
     const toMap = (wy: number) => M.y + (wy / WORLD.H - 0.5) * M.h;
     for (const b of BIOMES) {
       const c = bandCenter(b);
-      g.fillStyle(b.color, 0.9).fillRect(M.x - 4 * u, toMap(c - BAND / 2), 8 * u, (BAND / WORLD.H) * M.h);
+      g.fillStyle(b.color, 0.85).fillRect(M.x - 2.5 * u, toMap(c - BAND / 2), 5 * u, (BAND / WORLD.H) * M.h);
     }
-    g.lineStyle(1.5 * u, 0x000000, 0.8).strokeRect(M.x - 4 * u, M.y - M.h / 2, 8 * u, M.h);
+    g.lineStyle(1 * u, 0x000000, 0.7).strokeRect(M.x - 2.5 * u, M.y - M.h / 2, 5 * u, M.h);
     g.fillStyle(0x8a5cff, 1).fillRect(M.x - 6 * u, toMap(WORLD.RIFT_Y) - 1 * u, 12 * u, 2 * u);
     for (const poi of sc.world.pois) if (!poi.used) g.fillStyle(poi.def.glow, 0.9).fillRect(M.x + 6 * u, toMap(poi.y) - 1 * u, 4 * u, 2 * u);
     const py = toMap(p.y);
-    g.fillStyle(0xffffff, 1).fillCircle(M.x, py, 4 * u);
-    g.lineStyle(1.5 * u, 0x000000, 1).strokeCircle(M.x, py, 4 * u);
+    g.fillStyle(0xffffff, 1).fillCircle(M.x, py, 3.5 * u);
+    g.lineStyle(1.5 * u, 0x000000, 1).strokeCircle(M.x, py, 3.5 * u);
     const here = biomeAt(p.x, p.y);
-    this.biomeText.setText(here.name).setY(py).setColor(here.title);
+    void here;
 
     const status: string[] = [];
     if (env.warning) status.push(`${env.warning.label}  −${env.warning.dps.toFixed(1)}/s`);
