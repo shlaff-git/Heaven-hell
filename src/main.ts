@@ -18,7 +18,8 @@ const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in win
 const DPR_CAP = 2.5;
 
 function measure() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  // measure the body, so hosts that pad the root for system bars are respected
+  const vw = document.body.clientWidth || window.innerWidth, vh = document.body.clientHeight || window.innerHeight;
   let w = vw, h = vh;
   if (!isTouch || vw > vh) w = Math.min(vw, Math.round(vh * 0.5625));
   if (isTouch && vw > vh) { w = vw; h = vh; }
