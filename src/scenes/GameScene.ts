@@ -14,6 +14,8 @@ import { FoodManager } from '../systems/FoodManager';
 import { FX } from '../systems/FX';
 import { ProjectileManager } from '../systems/ProjectileManager';
 import { WeaponSystem } from '../systems/WeaponSystem';
+import { AllyManager } from '../systems/AllyManager';
+import type { BranchKey } from '../data/evoTypes';
 import { buildWorld, BIOME_NAMES } from '../world/WorldBuilder';
 import type { HUDScene } from './HUDScene';
 
@@ -33,6 +35,11 @@ export interface RunState {
   bossDefeated: boolean;
   discoveries: string[];
   ultsCast: number;
+  rerolls: number;
+  /** scratch state for evolution hooks (stacks, timers, counters) */
+  hookState: Record<string, number>;
+  /** synergies already announced this run */
+  announced: string[];
   rareEaten: number;
 }
 
@@ -62,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   inputState: InputState = createInputState();
   run!: RunState;
   hud: HUDScene | null = null;
+  allies!: AllyManager;
   private pendingLevels = 0;
   private levelUpOpen = false;
   private levelDelay = 0;
@@ -82,7 +90,7 @@ export class GameScene extends Phaser.Scene {
     this.inputState = createInputState();
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
-      essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0,
+      essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, hookState: {}, announced: [],
     };
 
     buildWorld(this);
@@ -95,7 +103,9 @@ export class GameScene extends Phaser.Scene {
     this.combat = new Combat(this);
     this.weapons = new WeaponSystem(this);
     this.director = new Director(this);
+    this.allies = new AllyManager(this);
     this.player.setStats(this.evo.computeStats());
+    this.player.onHealed = (amt) => this.evo.each('onHeal', (h, l) => h(this, l, amt));
 
     const cam = this.cameras.main;
     cam.setBounds(-60, -60, WORLD.W + 120, WORLD.H + 120);
@@ -150,6 +160,7 @@ export class GameScene extends Phaser.Scene {
       const healed = this.player.heal(def.heal);
       if (healed >= 1) this.fx.text(x, y, `+${Math.round(healed)}`, '#7aff9a', 0.4);
     }
+    this.evo.each('onEat', (h, l) => h(this, l, def));
     this.player.visual.squash();
     this.fx.burst(x, y, def.color, def.rarity === 'common' ? 5 : 12);
     if (def.rarity !== 'common') {
@@ -161,21 +172,40 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Test hook: when set, level-ups are resolved instantly by this picker (used by the balance bot). */
-  debugAutoPick: ((offers: Offer[]) => Offer) | null = null;
+  debugAutoPick: ((offers: Offer[]) => Offer & { branch?: BranchKey }) | null = null;
 
   private openLevelUp() {
     const offers = this.evo.rollOffers(this.run.level);
-    if (this.debugAutoPick) { this.applyChoice(this.debugAutoPick(offers)); return; }
+    if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? (o.branch ?? (Math.random() < 0.5 ? 'a' : 'b')) : undefined); return; }
     this.levelUpOpen = true;
     this.hud?.controls?.reset();
     Sfx.levelUp();
     this.fx.ring(this.player.x, this.player.y, 6, 60, 0xffe9a0, 0.4);
     this.scene.pause();
-    this.scene.launch('LevelUp', { offers, level: this.run.level - this.pendingLevels + 1, heaven: this.evo.heaven, hell: this.evo.hell });
+    this.scene.launch('LevelUp', { offers, level: this.run.level - this.pendingLevels + 1, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake });
   }
 
   /** Called by the LevelUp scene when the player taps a card. */
-  applyChoice(offer: Offer) {
+  /** Spends a reroll and returns fresh offers (null if none left). */
+  reroll(): Offer[] | null {
+    if (this.run.rerolls <= 0) return null;
+    this.run.rerolls--;
+    return this.evo.rollOffers(this.run.level);
+  }
+
+  /** Recomputes stats from the build plus temporary hook-driven modifiers. */
+  refreshStats() {
+    const s = this.evo.computeStats();
+    const hs = this.run.hookState;
+    if (hs.ravenous) s.attackSpeed *= hs.ravenous;
+    if (hs.hooves) {
+      s.moveSpeed *= 1 + hs.hooves * 0.03 * this.evo.potency('fleet_hooves');
+      if (this.evo.level('fleet_hooves') >= 3) s.attackSpeed *= 1 + hs.hooves * 0.02;
+    }
+    this.player.setStats(s);
+  }
+
+  applyChoice(offer: Offer, branch?: BranchKey) {
     this.pendingLevels = Math.max(0, this.pendingLevels - 1);
     this.levelUpOpen = false;
     this.levelDelay = 0.35;
@@ -191,12 +221,25 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const def = EVOLUTION_MAP[offer.id];
-    this.evo.choose(def.id);
+    const wasAwake = this.evo.abyssAwake;
+    this.evo.choose(def.id, offer.rarity, branch);
     if (SaveManager.discover(def.id)) this.run.discoveries.push(def.id);
-    p.setStats(this.evo.computeStats());
+    def.hooks?.onChoose?.(this, this.evo.level(def.id));
+    this.refreshStats();
     p.visual.setBuild(this.evo.buildInfo());
     this.weapons.sync();
     this.hud?.refreshBuild();
+    if (!wasAwake && this.evo.abyssAwake) {
+      this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff');
+      this.fx.ring(p.x, p.y, 10, 220, 0x8a5cff, 1);
+      this.fx.burst(p.x, p.y, 0x8a5cff, 50, true);
+      this.fx.shake(400, 0.01);
+    }
+    for (const syn of this.evo.availableSynergies()) {
+      if (this.run.announced.includes(syn.id)) continue;
+      this.run.announced.push(syn.id);
+      this.hud?.toast('Your mutations resonate... a synergy is possible', '#7affc0');
+    }
     // evolution burst
     const col = def.affinity === 'heaven' ? 0xffe9a0 : def.affinity === 'hell' ? 0xff5a3a : def.affinity === 'abyss' ? 0x8a5cff : 0xffffff;
     this.fx.glow(p.x, p.y, 60, col, 0.6, 0.9);
@@ -284,7 +327,11 @@ export class GameScene extends Phaser.Scene {
 
     this.director.update(dt);
     this.enemies.update(dt);
-    if (this.player.alive) this.weapons.update(dt);
+    if (this.player.alive) {
+      this.weapons.update(dt);
+      this.evo.each('tick', (h, l, def) => h(this, l, dt, this.evo.branch(def.id)));
+    }
+    this.allies.update(dt);
     this.projectiles.update(dt);
     this.food.update(dt);
     this.fx.update(dt);

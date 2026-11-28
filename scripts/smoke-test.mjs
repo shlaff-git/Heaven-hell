@@ -75,7 +75,7 @@ await page.screenshot({ path: `${OUT}/03-levelup.png` });
 check('level-up screen opens', true);
 const card = await page.evaluate(() => {
   const s = window.__HH.scene.getScene('LevelUp'); const z = window.__HH.scale.zoom;
-  const cards = s.children.list.filter((o) => o.type === 'Container');
+  const cards = s.children.list.filter((o) => o.type === 'Container' && o.arm);
   return { x: cards[0].x * z, y: cards[0].y * z, n: cards.length };
 });
 check('three evolution cards', card.n === 3, `cards=${card.n}`);

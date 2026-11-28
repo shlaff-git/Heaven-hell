@@ -6,6 +6,19 @@ import { PlayerVisual } from '../gfx/PlayerVisual';
 
 export const PLAYER_RADIUS = 11;
 
+export interface Buffs {
+  attackSpeed: number;
+  lifesteal: number;
+  speed: number;
+  damage: number;
+  size: number;
+  timer: number;
+  /** id of the ability that granted the buff (e.g. 'howl', 'inferno', 'ascension') */
+  source: string;
+}
+
+const NO_BUFF = (): Buffs => ({ attackSpeed: 1, lifesteal: 0, speed: 1, damage: 1, size: 1, timer: 0, source: '' });
+
 export class Player {
   x: number;
   y: number;
@@ -14,19 +27,34 @@ export class Player {
   hp: number;
   stats: Stats = baseStats();
   visual: PlayerVisual;
-  /** last non-zero movement direction */
   dirX = 1;
   dirY = 0;
-  dashTimer = 0;       // >0 while dashing
-  dashCd = 0;          // >0 while recharging
+  dashTimer = 0;
+  dashDuration = 0.2;
+  /** stored dash charges and recharge timer for the next one */
+  charges = 1;
+  dashCd = 0;
   dashDX = 0;
   dashDY = 0;
-  invuln = 0;          // >0 = cannot be hurt
+  dashStartX = 0;
+  dashStartY = 0;
+  invuln = 0;
   hurtCooldown = 0;
   alive = true;
-  /** temporary multipliers from ultimates / food buffs */
-  buffs = { attackSpeed: 1, lifesteal: 0, speed: 1, timer: 0 };
+  buffs: Buffs = NO_BUFF();
+  /** holy shield charges (block a hit entirely) */
+  shield = 0;
+  shieldTimer = 0;
+  /** enemies lose track of you while > 0 */
+  hidden = 0;
+  /** next N hits are guaranteed critical */
+  guaranteedCrits = 0;
+  /** blink: dash teleports instead of travelling */
+  teleportDash = false;
+  burrowDash = false;
   distanceTravelled = 0;
+  /** notified with the amount actually healed (drives healing-reaction evolutions) */
+  onHealed: ((amount: number) => void) | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     this.x = x;
@@ -35,47 +63,76 @@ export class Player {
     this.visual = new PlayerVisual(scene, x, y);
   }
 
-  get radius() { return PLAYER_RADIUS * this.stats.size; }
+  get radius() { return PLAYER_RADIUS * this.stats.size * this.buffs.size; }
   get dashing() { return this.dashTimer > 0; }
+  /** 0..1 progress of the next dash charge */
+  get dashProgress() { return this.charges >= this.stats.dashCharges ? 1 : 1 - this.dashCd / this.stats.dashCooldown; }
 
   setStats(s: Stats) {
     const ratio = this.hp / this.stats.maxHp;
     const gained = s.maxHp - this.stats.maxHp;
+    const prev = this.stats;
     this.stats = s;
-    // gaining max hp also grants that hp (feels good), losing max hp keeps ratio
     this.hp = gained > 0 ? Math.min(s.maxHp, this.hp + gained) : Math.min(s.maxHp, ratio * s.maxHp);
-    this.visual.setSize(s.size);
+    if (s.dashCharges > prev.dashCharges) this.charges += s.dashCharges - prev.dashCharges;
+    this.charges = Math.min(this.charges, s.dashCharges);
+    if (s.shieldCharges > prev.shieldCharges) this.shield += s.shieldCharges - prev.shieldCharges;
+    this.shield = Math.min(this.shield, s.shieldCharges);
+    this.visual.setSize(s.size * this.buffs.size);
+  }
+
+  setBuff(b: Partial<Buffs> & { timer: number; source: string }) {
+    this.buffs = { ...NO_BUFF(), ...b };
+    this.visual.setSize(this.stats.size * this.buffs.size);
   }
 
   heal(amount: number): number {
     if (amount <= 0 || !this.alive) return 0;
     const before = this.hp;
     this.hp = Math.min(this.stats.maxHp, this.hp + amount * this.stats.healing);
-    return this.hp - before;
+    const healed = this.hp - before;
+    if (healed > 0) this.onHealed?.(healed);
+    return healed;
   }
 
-  /** returns true if a dash actually started */
   tryDash(): boolean {
-    if (this.dashCd > 0 || this.dashing || !this.alive) return false;
-    this.dashTimer = 0.2;
-    this.dashCd = this.stats.dashCooldown;
+    if (this.charges <= 0 || this.dashing || !this.alive) return false;
+    if (this.charges >= this.stats.dashCharges) this.dashCd = this.stats.dashCooldown;
+    this.charges--;
+    this.dashStartX = this.x;
+    this.dashStartY = this.y;
     this.dashDX = this.dirX;
     this.dashDY = this.dirY;
-    this.invuln = Math.max(this.invuln, 0.3);
+    this.dashDuration = this.teleportDash ? 0.06 : this.burrowDash ? 0.32 : 0.2;
+    this.dashTimer = this.dashDuration;
+    this.invuln = Math.max(this.invuln, this.burrowDash ? 0.55 : 0.3);
+    if (this.teleportDash) {
+      const dist = this.stats.moveSpeed * 4.2 * this.stats.dashPower * 0.2 * 1.3;
+      this.x = Phaser.Math.Clamp(this.x + this.dashDX * dist, 30, WORLD.W - 30);
+      this.y = Phaser.Math.Clamp(this.y + this.dashDY * dist, 30, WORLD.H - 30);
+    }
     return true;
   }
 
   update(dt: number, input: InputState) {
     const s = this.stats;
-    if (this.dashCd > 0) this.dashCd -= dt;
+    if (this.charges < s.dashCharges) {
+      this.dashCd -= dt;
+      if (this.dashCd <= 0) { this.charges++; this.dashCd = this.charges < s.dashCharges ? s.dashCooldown : 0; }
+    }
     if (this.invuln > 0) this.invuln -= dt;
     if (this.hurtCooldown > 0) this.hurtCooldown -= dt;
+    if (this.hidden > 0) this.hidden -= dt;
+    if (s.shieldCharges > 0 && this.shield < s.shieldCharges) {
+      this.shieldTimer += dt;
+      if (this.shieldTimer >= s.shieldCooldown) { this.shieldTimer = 0; this.shield++; }
+    }
     if (this.buffs.timer > 0) {
       this.buffs.timer -= dt;
-      if (this.buffs.timer <= 0) this.buffs = { attackSpeed: 1, lifesteal: 0, speed: 1, timer: 0 };
+      if (this.buffs.timer <= 0) { this.buffs = NO_BUFF(); this.visual.setSize(s.size); }
     }
 
-    let mx = input.moveX, my = input.moveY;
+    const mx = input.moveX, my = input.moveY;
     const mag = Math.min(1, Math.hypot(mx, my));
     if (mag > 0.01) {
       this.dirX = mx / Math.hypot(mx, my);
@@ -84,15 +141,14 @@ export class Player {
 
     if (this.dashing) {
       this.dashTimer -= dt;
-      const sp = s.moveSpeed * 4.2 * s.dashPower;
+      const sp = this.teleportDash ? 0 : s.moveSpeed * 4.2 * s.dashPower * (this.burrowDash ? 0.75 : 1);
       this.vx = this.dashDX * sp;
       this.vy = this.dashDY * sp;
     } else {
       const speed = s.moveSpeed * this.buffs.speed;
       const tx = mag > 0.01 ? (mx / Math.hypot(mx, my)) * speed * mag : 0;
       const ty = mag > 0.01 ? (my / Math.hypot(mx, my)) * speed * mag : 0;
-      const accel = mag > 0.01 ? 14 : 10;
-      const k = 1 - Math.exp(-accel * dt);
+      const k = 1 - Math.exp(-(mag > 0.01 ? 14 : 10) * dt);
       this.vx += (tx - this.vx) * k;
       this.vy += (ty - this.vy) * k;
     }
@@ -108,7 +164,11 @@ export class Player {
     const lookX = input.aiming ? input.aimX : this.dirX;
     const lookY = input.aiming ? input.aimY : this.dirY;
     const blink = this.invuln > 0 && !this.dashing && Math.floor(this.invuln * 20) % 2 === 0;
-    this.visual.update(dt, moving, input.aiming ? input.aimX : this.vx / 100, lookX, lookY, blink ? 0.45 : 1);
+    let alpha = blink ? 0.45 : 1;
+    if (this.hidden > 0) alpha = 0.35;
+    if (this.burrowDash && this.dashing) alpha = 0.15;
+    this.visual.update(dt, moving, input.aiming ? input.aimX : this.vx / 100, lookX, lookY, alpha);
+    this.visual.setShield(this.shield > 0);
     this.visual.setPosition(this.x, this.y);
   }
 }

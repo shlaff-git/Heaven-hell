@@ -3,20 +3,15 @@ import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
 import { Sfx } from '../core/Audio';
 import { SaveManager } from '../core/SaveManager';
-import { EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions';
-import { FILLERS, type Offer } from '../systems/EvolutionSystem';
-import { dim, text } from '../ui/UI';
+import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutions';
+import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
+import { FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
+import { button, dim, text } from '../ui/UI';
 import type { GameScene } from './GameScene';
 
-interface Data { offers: Offer[]; level: number; heaven: number; hell: number; }
+interface Data { offers: Offer[]; level: number; heaven: number; hell: number; abyss: boolean; }
 
 const CATEGORY_LABEL: Record<string, string> = { passive: 'PASSIVE', attack: 'ATTACK', movement: 'MOVEMENT', ultimate: 'ULTIMATE' };
-const PART_LABEL: Record<string, string> = {
-  plates: 'bone plates', legs: 'extra legs', fangs: 'fangs', antennae: 'antennae', halo: 'a halo', maw: 'a gaping maw', eyes: 'extra eyes',
-  markings: 'blood markings', claws: 'claws', ember_mouth: 'a fire gland', spines: 'spines', crown: 'a storm crown', wings: 'wings',
-  horns: 'horns', flame_tail: 'a burning tail', radiance: 'a radiant aura', ember_eyes: 'burning eyes',
-};
-
 const CARD_BG: Record<string, [number, number]> = {
   heaven: [0x3a3018, 0x5a4a22],
   hell: [0x2a0a0e, 0x4a1218],
@@ -26,17 +21,20 @@ const CARD_BG: Record<string, [number, number]> = {
 
 export class LevelUpScene extends Phaser.Scene {
   private picked = false;
+  private game2!: GameScene;
+  private data2!: Data;
   constructor() { super('LevelUp'); }
 
   create(data: Data) {
     this.picked = false;
+    this.data2 = data;
+    this.game2 = this.scene.get('Game') as GameScene;
     const W = this.scale.width, H = this.scale.height;
     const u = Layout.unit(W, H);
     const ins = Layout.insets;
-    const game = this.scene.get('Game') as GameScene;
 
     const bg = dim(this, 0.0);
-    this.tweens.add({ targets: bg, fillAlpha: 0.82, duration: 200 });
+    this.tweens.add({ targets: bg, fillAlpha: 0.9, duration: 200 });
 
     const top = ins.top + 24 * u;
     const title = text(this, W / 2, top + 20 * u, 'EVOLVE', 36 * u, '#ffe9a0', { title: true, stroke: true });
@@ -51,32 +49,56 @@ export class LevelUpScene extends Phaser.Scene {
     g.fillStyle(0x000000, 0.6).fillRoundedRect(mx - 2 * u, my - 2 * u, mw + 4 * u, 10 * u, 5 * u);
     g.fillStyle(AFFINITY_COLORS.heaven, 1).fillRoundedRect(mx, my, mw * hk, 6 * u, 3 * u);
     g.fillStyle(AFFINITY_COLORS.hell, 1).fillRoundedRect(mx + mw * hk, my, mw * (1 - hk), 6 * u, 3 * u);
+    if (data.abyss) { g.lineStyle(2 * u, AFFINITY_COLORS.abyss, 1).strokeRoundedRect(mx - 4 * u, my - 4 * u, mw + 8 * u, 14 * u, 6 * u); }
     text(this, mx - 6 * u, my + 3 * u, `${data.heaven}`, 12 * u, hex(AFFINITY_COLORS.heaven), { bold: true, origin: [1, 0.5] });
     text(this, mx + mw + 6 * u, my + 3 * u, `${data.hell}`, 12 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [0, 0.5] });
-    text(this, W / 2, my + 18 * u, 'HEAVEN  ·  affinity  ·  HELL', 10 * u, '#8a7f98', { bold: true });
+    const need = Math.max(0, 4 - data.heaven) + Math.max(0, 4 - data.hell);
+    const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : `HEAVEN  ·  affinity  ·  HELL${need <= 3 ? '   (the Abyss stirs...)' : ''}`;
+    text(this, W / 2, my + 18 * u, meterLabel, 10 * u, data.abyss ? '#c9a2ff' : '#8a7f98', { bold: true });
 
+    const rerolls = this.game2.run.rerolls;
+    const footerH = 52 * u;
     const areaTop = my + 34 * u;
-    const areaBottom = H - ins.bottom - 20 * u;
+    const areaBottom = H - ins.bottom - 16 * u - footerH;
     const n = data.offers.length;
     const gap = 12 * u;
     const cw = Math.min(W - 28 * u, 440 * u);
-    const ch = Math.min(178 * u, (areaBottom - areaTop - gap * (n - 1)) / n);
+    const ch = Math.min(186 * u, (areaBottom - areaTop - gap * (n - 1)) / n);
     const startY = areaTop + (areaBottom - areaTop - (ch * n + gap * (n - 1))) / 2;
 
     data.offers.forEach((offer, i) => {
       const cy = startY + i * (ch + gap) + ch / 2;
-      const card = this.makeCard(offer, W / 2, cy, cw, ch, u, game);
+      const card = this.makeCard(offer, W / 2, cy, cw, ch, u);
       card.setAlpha(0).setY(cy + 60 * u);
       this.tweens.add({ targets: card, alpha: 1, y: cy, delay: 80 + i * 90, duration: 320, ease: 'Back.easeOut' });
-      // guard against the thumb that was steering immediately hitting a card
-      this.time.delayedCall(420 + i * 90, () => (card as any).arm());
+      (card as any).armAt = performance.now() + 420 + i * 90;
+      if (offer.rarity === 'legendary' || offer.def?.synergy) this.time.delayedCall(400 + i * 90, () => this.sparkle(card, cw, ch, offer.def?.synergy ? 0x7affc0 : RARITY_COLORS.legendary));
     });
+
+    const rb = button(this, W / 2, H - ins.bottom - 16 * u - footerH / 2, Math.min(220 * u, W * 0.6), 42 * u,
+      rerolls > 0 ? `REROLL  (${rerolls})` : 'NO REROLLS', () => {
+        if (this.picked) return;
+        const fresh = this.game2.reroll();
+        if (!fresh) return;
+        Sfx.select();
+        this.scene.restart({ ...this.data2, offers: fresh });
+      }, { style: 'secondary', icon: 'ic_reroll', size: 14 * u });
+    if (rerolls <= 0) rb.setAlpha(0.4);
   }
 
-  private makeCard(offer: Offer, x: number, y: number, w: number, h: number, u: number, game: GameScene) {
+  private sparkle(card: Phaser.GameObjects.Container, w: number, h: number, color: number) {
+    const em = this.add.particles(0, 0, 'spark', {
+      x: { min: card.x - w / 2, max: card.x + w / 2 }, y: { min: card.y - h / 2, max: card.y + h / 2 },
+      lifespan: 900, scale: { start: 0.9 * (w / 400), end: 0 }, alpha: { start: 1, end: 0 }, tint: color, frequency: 70, blendMode: 'ADD', quantity: 1,
+    });
+    em.setDepth(5);
+  }
+
+  private makeCard(offer: Offer, x: number, y: number, w: number, h: number, u: number) {
+    const game = this.game2;
     const c = this.add.container(x, y);
     const def: EvolutionDef | undefined = offer.def ?? EVOLUTION_MAP[offer.id];
-    const rarity = def?.rarity ?? 'common';
+    const rarity = offer.rarity;
     const aff = def?.affinity ?? 'neutral';
     const rc = RARITY_COLORS[rarity];
     const ac = AFFINITY_COLORS[aff];
@@ -94,15 +116,21 @@ export class LevelUpScene extends Phaser.Scene {
     draw(false);
     c.add(g);
 
-    // rarity ribbon
-    const rib = this.add.graphics();
-    const rw = 84 * u, rh = 18 * u;
-    rib.fillStyle(rc, 1).fillRoundedRect(w / 2 - rw - 12 * u, -h / 2 - rh / 2, rw, rh, 6 * u);
-    c.add(rib);
-    c.add(text(this, w / 2 - rw / 2 - 12 * u, -h / 2, rarity.toUpperCase(), 10 * u, '#140a10', { bold: true }));
+    // ribbons: rarity (+ potency) and synergy / abyss
+    const ribbon = (label: string, color: number, xRight: number, dark = true) => {
+      const rw = Math.max(70 * u, label.length * 7.2 * u + 16 * u), rh = 18 * u;
+      const rib = this.add.graphics().fillStyle(color, 1).fillRoundedRect(xRight - rw, -h / 2 - rh / 2, rw, rh, 6 * u);
+      c.add(rib);
+      c.add(text(this, xRight - rw / 2, -h / 2, label, 10 * u, dark ? '#140a10' : '#ffffff', { bold: true }));
+      return rw;
+    };
+    const pot = def && RARITY_POTENCY[rarity] > 0 ? `  +${Math.round(RARITY_POTENCY[rarity] * 100)}%` : '';
+    const rw = ribbon(rarity.toUpperCase() + pot, rc, w / 2 - 12 * u);
+    if (def?.synergy) ribbon('SYNERGY', 0x7affc0, w / 2 - 20 * u - rw);
+    else if (def?.abyss) ribbon('ABYSS', AFFINITY_COLORS.abyss, w / 2 - 20 * u - rw, false);
 
     // icon
-    const iconR = Math.min(34 * u, h * 0.24);
+    const iconR = Math.min(34 * u, h * 0.22);
     const ix = -w / 2 + 18 * u + iconR, iy = -h / 2 + 18 * u + iconR;
     const ig = this.add.graphics();
     ig.fillStyle(0x0b0812, 0.9).fillCircle(ix, iy, iconR);
@@ -115,13 +143,11 @@ export class LevelUpScene extends Phaser.Scene {
     this.tweens.add({ targets: glow, alpha: 0.15, duration: 900, yoyo: true, repeat: -1 });
 
     const tx = ix + iconR + 14 * u;
-    const textW = w / 2 - tx - 16 * u;
     const name = def?.name ?? FILLERS[offer.id].name;
-    c.add(text(this, tx, -h / 2 + 22 * u, name, 19 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
+    c.add(text(this, tx, -h / 2 + 22 * u, name, name.length > 17 ? 16 * u : 19 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
     const cat = def ? `${CATEGORY_LABEL[def.category]}  ·  ${aff.toUpperCase()}` : 'BOON';
     c.add(text(this, tx, -h / 2 + 44 * u, cat, 10.5 * u, hex(ac), { bold: true, origin: [0, 0.5] }));
 
-    // level pips / NEW badge
     if (def) {
       const lvl = offer.nextLevel;
       const pipY = -h / 2 + 62 * u;
@@ -129,56 +155,117 @@ export class LevelUpScene extends Phaser.Scene {
         const px = tx + i * 14 * u + 5 * u;
         const pg = this.add.graphics();
         const filled = i < lvl - 1, next = i === lvl - 1;
-        pg.fillStyle(filled ? ac : next ? 0xffffff : 0x000000, filled ? 1 : next ? 1 : 0.5).fillCircle(px, pipY, 4.5 * u);
-        pg.lineStyle(1.2 * u, ac, 1).strokeCircle(px, pipY, 4.5 * u);
+        const isBranch = def.branch && i === def.branch.at - 1;
+        pg.fillStyle(filled ? ac : next ? 0xffffff : 0x000000, filled || next ? 1 : 0.5);
+        if (isBranch) pg.fillRect(px - 4.5 * u, pipY - 4.5 * u, 9 * u, 9 * u); else pg.fillCircle(px, pipY, 4.5 * u);
+        pg.lineStyle(1.2 * u, ac, 1);
+        if (isBranch) pg.strokeRect(px - 4.5 * u, pipY - 4.5 * u, 9 * u, 9 * u); else pg.strokeCircle(px, pipY, 4.5 * u);
         c.add(pg);
         if (next) this.tweens.add({ targets: pg, alpha: 0.35, duration: 380, yoyo: true, repeat: -1 });
       }
-      const tag = lvl === 1 ? (SaveManager.data.discovered.includes(def.id) ? 'NEW' : 'UNDISCOVERED!') : lvl === def.maxLevel ? `MAX LV ${lvl}` : `LV ${lvl - 1} → ${lvl}`;
-      c.add(text(this, tx + def.maxLevel * 14 * u + 8 * u, pipY, tag, 11 * u, lvl === 1 ? '#7affc0' : '#ffe9a0', { bold: true, origin: [0, 0.5] }));
+      const tag = offer.branchPick ? 'SPECIALISE!' : lvl === 1 ? (SaveManager.data.discovered.includes(def.id) ? 'NEW' : 'UNDISCOVERED!') : lvl === def.maxLevel ? `MAX LV ${lvl}` : `LV ${lvl - 1} → ${lvl}`;
+      c.add(text(this, tx + def.maxLevel * 14 * u + 8 * u, pipY, tag, 11 * u, offer.branchPick ? '#ffb22a' : lvl === 1 ? '#7affc0' : '#ffe9a0', { bold: true, origin: [0, 0.5] }));
     }
 
     // description
-    const desc = def ? def.levels[offer.nextLevel - 1] : FILLERS[offer.id].desc;
+    const branch = def ? game.evo.branch(def.id) : undefined;
+    const desc = !def ? FILLERS[offer.id].desc : offer.branchPick
+      ? `Choose a permanent path:  ${def.branch!.options[0].name}  or  ${def.branch!.options[1].name}`
+      : levelText(def, offer.nextLevel, branch);
     const descY = Math.max(iy + iconR + 10 * u, -h / 2 + 76 * u);
     const descSize = h < 150 * u ? 13 * u : 14.5 * u;
     c.add(text(this, -w / 2 + 18 * u, descY, desc, descSize, '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w - 36 * u }));
 
-    // footer: why it matters (mutation / upcoming level / ultimate note)
+    // footer: why it matters
     if (def) {
       const notes: string[] = [];
-      if (def.part && offer.nextLevel === 1) notes.push(`Grows ${PART_LABEL[def.part] ?? def.part}`);
-      if (def.category === 'ultimate') notes.push('Adds the ULT button');
-      const nextNext = def.levels[offer.nextLevel];
-      if (nextNext) notes.push(`Next: ${nextNext}`);
-      const footer = notes.join('  ·  ');
-      if (footer) {
-        const ft = text(this, -w / 2 + 18 * u, h / 2 - 12 * u, footer, 10.5 * u, '#9a8fa8', { origin: [0, 1], align: 'left', wrap: w - 36 * u });
-        c.add(ft);
+      if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
+      const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => !game.evo.level(s.id));
+      for (const s of syns.slice(0, 2)) {
+        const partner = s.requires!.find((r) => r !== def.id)!;
+        const owned = game.evo.level(partner) > 0;
+        const known = SaveManager.data.discovered.includes(s.id);
+        notes.push(`${owned ? '★ ' : ''}+ ${EVOLUTION_MAP[partner].name} → ${known ? s.name : '???'}`);
       }
+      if (def.excludes?.length && offer.nextLevel === 1) notes.push(`Blocks ${def.excludes.map((x) => EVOLUTION_MAP[x].name).join(', ')}`);
+      if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
+      if (!offer.branchPick && !notes.length) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
+      const footer = notes.join('  ·  ');
+      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 10.5 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#9a8fa8', { origin: [0, 1], align: 'left', wrap: w - 36 * u }));
     }
-    void textW;
 
     const zone = this.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
     c.add(zone);
-    let armed = false;
     let down = false;
-    (c as any).arm = () => { armed = true; };
-    zone.on('pointerdown', () => { if (!armed || this.picked) return; down = true; draw(true); c.setScale(0.98); });
+    (c as any).arm = () => { (c as any).armAt = 0; };
+    // guard against the steering thumb landing on a card the instant the screen opens
+    zone.on('pointerdown', () => { if (performance.now() < ((c as any).armAt ?? 0) || this.picked) return; down = true; draw(true); c.setScale(0.98); });
     zone.on('pointerout', () => { down = false; draw(false); c.setScale(1); });
     zone.on('pointerup', () => {
       if (!down || this.picked) return;
       this.picked = true;
       Sfx.select();
       draw(true);
-      this.tweens.add({ targets: c, scale: 1.06, duration: 120, yoyo: true });
-      this.children.list.forEach((o) => { if (o !== c && o instanceof Phaser.GameObjects.Container) this.tweens.add({ targets: o, alpha: 0, duration: 180 }); });
-      this.time.delayedCall(260, () => {
-        game.applyChoice(offer);
-        this.scene.resume('Game');
-        this.scene.stop();
-      });
+      if (offer.branchPick && def?.branch) { this.showBranches(offer, def); return; }
+      this.finish(c, offer);
     });
     return c;
+  }
+
+  private finish(card: Phaser.GameObjects.Container, offer: Offer, branch?: BranchKey) {
+    this.tweens.add({ targets: card, scale: 1.06, duration: 120, yoyo: true });
+    if (!branch) this.children.list.forEach((o) => { if (o !== card && o instanceof Phaser.GameObjects.Container) this.tweens.add({ targets: o, alpha: 0, duration: 180 }); });
+    this.time.delayedCall(260, () => {
+      this.game2.applyChoice(offer, branch);
+      this.scene.resume('Game');
+      this.scene.stop();
+    });
+  }
+
+  /** Specialisation: two full-height path cards. */
+  private showBranches(offer: Offer, def: EvolutionDef) {
+    const W = this.scale.width, H = this.scale.height;
+    const u = Layout.unit(W, H);
+    const ins = Layout.insets;
+    const layer = this.add.container(0, 0).setDepth(20).setAlpha(0);
+    layer.add(this.add.rectangle(0, 0, W, H, 0x05030a, 0.94).setOrigin(0).setInteractive());
+    layer.add(text(this, W / 2, ins.top + 50 * u, 'SPECIALISE', 32 * u, '#ffb22a', { title: true, stroke: true }));
+    layer.add(text(this, W / 2, ins.top + 82 * u, `${def.name}: this choice is permanent for the run`, 13 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u }));
+    const ac = AFFINITY_COLORS[def.affinity];
+    const cw = Math.min(W - 28 * u, 440 * u);
+    const top = ins.top + 108 * u, bottom = H - ins.bottom - 24 * u;
+    const ch = Math.min(250 * u, (bottom - top - 16 * u) / 2);
+    def.branch!.options.forEach((opt: BranchOption, i) => {
+      const cy = top + (bottom - top - ch * 2 - 16 * u) / 2 + ch / 2 + i * (ch + 16 * u);
+      const c = this.add.container(W / 2, cy);
+      const g = this.add.graphics();
+      const col = opt.tint ?? ac;
+      const draw = (hl: boolean) => {
+        g.clear();
+        g.fillStyle(hl ? 0x2a2236 : 0x17111f, 1).fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 16 * u);
+        g.lineStyle(3 * u, col, 1).strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 16 * u);
+      };
+      draw(false);
+      c.add(g);
+      c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 26 * u, `PATH ${opt.key.toUpperCase()}`, 11 * u, hex(col), { bold: true, origin: [0, 0.5] }));
+      c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 52 * u, opt.name, 22 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
+      opt.levels.forEach((lt, k) => {
+        c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 80 * u + k * 44 * u * (ch / (250 * u)), `Lv ${def.branch!.at + k}  ${lt}`, (k === 0 ? 14 : 12) * u, k === 0 ? '#f3e6c4' : '#9a8fa8', { origin: [0, 0], align: 'left', wrap: cw - 40 * u }));
+      });
+      c.add(this.add.image(cw / 2 - 40 * u, -ch / 2 + 40 * u, def.icon).setDisplaySize(40 * u, 40 * u).setTint(col));
+      const zone = this.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true });
+      c.add(zone);
+      let down = false;
+      const armAt = performance.now() + 450;
+      zone.on('pointerdown', () => { if (performance.now() >= armAt) { down = true; draw(true); } });
+      zone.on('pointerout', () => { down = false; draw(false); });
+      zone.on('pointerup', () => {
+        if (!down) return;
+        Sfx.select();
+        this.finish(c, offer, opt.key);
+      });
+      layer.add(c);
+    });
+    this.tweens.add({ targets: layer, alpha: 1, duration: 200 });
   }
 }

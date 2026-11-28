@@ -22,6 +22,7 @@ npm run build && npx vite preview --port 4173 &
 node scripts/smoke-test.mjs           # 18 end-to-end checks on an emulated iPhone with real multi-touch
 node scripts/balance-bot.mjs 3 0.7    # bot plays full runs (skill 0..1) and prints a pacing log
 node scripts/screens.mjs              # layout screenshots across 4 phone sizes + desktop
+node scripts/evo-test.mjs             # every evolution & path changes gameplay + visuals; max-build chaos run
 ```
 
 ## Controls
@@ -64,9 +65,16 @@ src/
   ui/                     buttons/panels, touch Controls, settings toggles
 ```
 
+### Evolution features
+- **Rarity rolls**: each card rolls common/rare/epic/legendary (never below the evolution's base rarity). Rarer picks add *potency* that scales that evolution.
+- **Specialisations**: `branch: { at, options }` — at that level the player picks one of two permanent paths.
+- **Synergies**: `synergy: true` + `requires: [a, b]` — hidden until both parents are owned, then guaranteed a card.
+- **Abyss**: `abyss: true` — offered once the creature has 4+ Heaven and 4+ Hell picks.
+- **Hooks**: `hooks: { onKill, onHit, onHurt, onHeal, onEat, onDashStart, onDashEnd, onLethal, modifyDamage, tick, onChoose }`.
+
 ### Adding an evolution
 1. Append an object to `EVOLUTIONS` in `src/data/evolutions.ts` (id, category, affinity, rarity, maxLevel, per-level text).
 2. Stat effects: `apply(stats, level)`. New attack: `weapon: 'id'` + a class in `src/weapons/` registered in `WeaponSystem`.
    New ultimate: `ultimate: 'id'` + a class in `weapons/Ultimates.ts`.
-3. Visual mutation: add a builder for the evolution id in `PlayerVisual.setBuild`.
+3. Visual mutation: add a builder for the evolution id to `PART_BUILDERS` in `src/gfx/PlayerVisual.ts`.
 4. `requires`, `excludes`, `hidden`, `minPlayerLevel`, `weight` control offering. The Codex picks it up automatically.

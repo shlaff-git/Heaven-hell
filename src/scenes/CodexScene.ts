@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
 import { SaveManager } from '../core/SaveManager';
-import { EVOLUTIONS } from '../data/evolutions';
+import { EVOLUTIONS, EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions';
 import { button, panel, realmBackdrop, text } from '../ui/UI';
 
 /** Scrollable encyclopedia of every evolution. Undiscovered entries stay hidden. */
@@ -22,11 +22,20 @@ export class CodexScene extends Phaser.Scene {
     const list = this.add.container(0, 0);
     const cw = Math.min(W - 28 * u, 440 * u);
     let y = headerH + 10 * u;
-    const cats: [string, string][] = [['passive', 'PASSIVE'], ['attack', 'ATTACK'], ['movement', 'MOVEMENT'], ['ultimate', 'ULTIMATE']];
-    for (const [cat, label] of cats) {
-      list.add(text(this, W / 2, y + 12 * u, label, 16 * u, '#e8c66a', { title: true }));
+    const plain = (e: EvolutionDef) => !e.synergy && !e.abyss;
+    const sections: [string, string, (e: EvolutionDef) => boolean][] = [
+      ['PASSIVE', '#e8c66a', (e) => plain(e) && e.category === 'passive'],
+      ['ATTACK', '#e8c66a', (e) => plain(e) && e.category === 'attack'],
+      ['MOVEMENT', '#e8c66a', (e) => plain(e) && e.category === 'movement'],
+      ['ULTIMATE', '#e8c66a', (e) => plain(e) && e.category === 'ultimate'],
+      ['SYNERGIES', '#7affc0', (e) => !!e.synergy],
+      ['ABYSS', '#c9a2ff', (e) => !!e.abyss && !e.synergy],
+    ];
+    for (const [label, color, filter] of sections) {
+      list.add(text(this, W / 2, y + 12 * u, label, 16 * u, color, { title: true }));
       y += 32 * u;
-      for (const def of EVOLUTIONS.filter((e) => e.category === cat && (!e.hidden || disc.has(e.id)))) {
+      if (label === 'ABYSS') { list.add(text(this, W / 2, y + 4 * u, 'Awakens when a creature carries 4+ Heaven and 4+ Hell mutations.', 11 * u, '#9a8fa8', { wrap: cw })); y += 26 * u; }
+      for (const def of EVOLUTIONS.filter(filter)) {
         const known = disc.has(def.id);
         const ac = AFFINITY_COLORS[def.affinity];
         const h = known ? 118 * u : 56 * u;
@@ -35,11 +44,17 @@ export class CodexScene extends Phaser.Scene {
         list.add(this.add.circle(ix, iy, 19 * u, 0x0b0812).setStrokeStyle(2 * u, known ? ac : 0x3a2e4a));
         list.add(this.add.image(ix, iy, known ? def.icon : 'ic_lock').setDisplaySize(22 * u, 22 * u).setTint(known ? ac : 0x5a4a6a));
         const tx = ix + 30 * u;
+        if (!known && def.synergy) {
+          const parts = def.requires!.map((r) => (disc.has(r) ? EVOLUTION_MAP[r].name : '???')).join(' + ');
+          list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 40 * u, parts, 10 * u, '#5a8a70', { bold: true, origin: [1, 0.5] }));
+        }
         list.add(text(this, tx, y + 20 * u, known ? def.name : '???', 16 * u, known ? '#fff6e0' : '#6a5a80', { title: true, origin: [0, 0.5] }));
         list.add(text(this, tx, y + 40 * u, `${def.rarity.toUpperCase()}  ·  ${def.affinity.toUpperCase()}  ·  ${def.maxLevel} levels`, 10 * u, known ? hex(ac) : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
         if (known) {
           list.add(text(this, (W - cw) / 2 + 16 * u, y + 58 * u, def.flavor, 12 * u, '#cbbfd8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
-          list.add(text(this, (W - cw) / 2 + 16 * u, y + 80 * u, `Lv1: ${def.levels[0]}\nMax: ${def.levels[def.levels.length - 1]}`, 10.5 * u, '#9a8fa8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+          const maxLine = def.branch ? `Paths: ${def.branch.options[0].name} / ${def.branch.options[1].name}` : `Max: ${def.levels[def.levels.length - 1]}`;
+          const extra = def.synergy ? `Synergy of ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}` : maxLine;
+          list.add(text(this, (W - cw) / 2 + 16 * u, y + 80 * u, `Lv1: ${def.levels[0]}\n${extra}`, 10.5 * u, '#9a8fa8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
         }
         y += h + 8 * u;
       }

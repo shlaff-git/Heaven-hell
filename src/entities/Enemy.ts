@@ -29,6 +29,11 @@ export class Enemy {
   burnT = 0;
   bleed = 0;
   bleedT = 0;
+  poison = 0;   // stacking poison dps
+  poisonT = 0;
+  /** set by abilities that drag enemies (void, tentacles) */
+  pullX = 0;
+  pullY = 0;
   tick = 0;
   /** per-source hit cooldowns (orbs, auras) */
   hitCd: Record<string, number> = {};

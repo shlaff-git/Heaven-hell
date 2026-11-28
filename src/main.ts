@@ -9,6 +9,7 @@ import { PauseScene } from './scenes/PauseScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { CodexScene } from './scenes/CodexScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { EVOLUTIONS } from './data/evolutions';
 
 /**
  * Sizing: the canvas is rendered at device-pixel resolution (capped for performance) and displayed at
@@ -76,3 +77,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 }
 
 (window as any).__HH = game;
+(window as any).__HH_DATA = { EVOLUTIONS };

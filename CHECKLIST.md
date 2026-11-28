@@ -22,18 +22,24 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] Codex (discovered/undiscovered), Settings screen, procedural SFX
 - [x] Automated: smoke test (18 checks), balance bot, multi-device screenshot sweep
 
-## Phase 2 — Evolution (next)
-- [~] 18 evolutions implemented (target 60+). Architecture is data-driven and ready.
-- [~] Rarity exists per evolution and weights offers → add rarity rolls that scale effect strength
-- [x] Multi-level evolutions (3–5 levels, with level 4/5 behaviour changes e.g. bleed, scythes, triple spit)
-- [ ] Specialisation choice at a set level (two permanent branches)
-- [~] Prerequisites / exclusions / hidden evolutions supported in code → author synergy evolutions using them
-- [ ] Synergy evolutions (Celestial Wings, Infernal Dragon, Vampiric Claws, Divine Healing, Toxic Tendrils, Hellfire Dive…)
-- [x] Heaven/Hell affinity tracking + build-dependent offer weighting
-- [ ] Abyss hidden affinity unlocked by hybrid builds
-- [x] Visible modular mutations for every evolution (stacking)
-- [x] Ultimate button + cooldowns (Judgement, Infernal Howl); [ ] more ultimates
-- [ ] Synergy hints on cards
+## Phase 2 — Evolution ✅
+- [x] 64 evolutions: 19 passive, 15 attack, 8 movement, 7 ultimate, 5 Abyss, 10 synergies (data-driven, `src/data/evolutions.ts`)
+- [x] Every evolution changes gameplay AND visibly mutates the creature (enforced by `scripts/evo-test.mjs`, 71 checks)
+- [x] Rarity rolls per card (common → legendary); each pick adds potency (+0/8/16/30%) that scales that evolution's stats and damage
+- [x] Multi-level evolutions (2–5 levels) with behaviour changes at higher levels
+- [x] Specialisations: 7 evolutions branch at level 3 into two permanent paths (Reaper Scythes / Flurry Talons, Sun Choir / Watcher Eyes, Napalm / Hellbolt, Porcupine / Harpoons, Tempest / Wrath, Seraph Flight / Gale Wings, Juggernaut / Impaler)
+- [x] Synergies: 10 hidden combinations unlocked by owning both parents (Celestial Wings, Infernal Dragon, Vampiric Claws, Divine Healing, Toxic Tendrils, Hellfire Dive, Bone Fortress, Storm Herald, Crimson Choir, Event Horizon); guaranteed a card when first unlocked
+- [x] Mutually exclusive evolutions (Blink ↔ Burrower, Iron Carapace ↔ Skittering Legs) shown on cards
+- [x] Heaven/Hell affinity + build-dependent weighting (owned ×2.3, same affinity favoured, hybrids never blocked)
+- [x] Abyss: hidden third affinity awakens at 4 Heaven + 4 Hell picks; 5 Abyss evolutions incl. the Black Sun ultimate
+- [x] Visible modular mutations (registry of part builders; synergies restyle the parts they combine; body colour follows affinity incl. Abyss violet)
+- [x] 7 ultimates with cooldowns: Judgement, Infernal Howl, Legion of Light, Horde Call, Inferno Form (transformation), Ascension, Black Sun
+- [x] New systems: summoned allies (cherubs, imps, angels), spectral blades, poison stacks, holy shields, dash charges, stealth, cheat-death, teleport/burrow dashes, enemy pulls, evolution reaction hooks (kill/hit/hurt/heal/eat/dash/lethal)
+- [x] Cards show rolled rarity + potency, SYNERGY/ABYSS ribbons, specialisation marker, combo hints (★ = you own the partner), exclusions
+- [x] Rerolls (1 per run, more from Mutagenic Blood)
+- [x] Codex: Synergy and Abyss sections with recipe hints
+- [x] Rebalanced with the bot (strong bot ~50% wins, weak bot 3–6 min)
+- [ ] Synergy hint text could name *which* synergy is closest (currently ★ partner marker)
 
 ## Phase 3 — World
 - [ ] Biomes: Celestial Gardens✓(base), Golden Sanctuaries, Cloud Kingdom, Crystal Paradise, Ashen Wasteland✓(base), Infernal Forest, Blood Marsh, Volcanic Depths

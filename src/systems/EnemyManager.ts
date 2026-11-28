@@ -42,7 +42,7 @@ export class EnemyManager {
     e.timer = Phaser.Math.FloatBetween(0, 1.5);
     e.shotTimer = (def.shot?.cooldown ?? 0) * Phaser.Math.FloatBetween(0.5, 1);
     e.wanderA = Math.random() * Math.PI * 2;
-    e.flash = 0; e.slow = 0; e.stun = 0; e.fear = 0; e.burn = 0; e.burnT = 0; e.bleed = 0; e.bleedT = 0; e.tick = 0;
+    e.flash = 0; e.slow = 0; e.stun = 0; e.fear = 0; e.burn = 0; e.burnT = 0; e.bleed = 0; e.bleedT = 0; e.tick = 0; e.poison = 0; e.poisonT = 0; e.pullX = 0; e.pullY = 0;
     e.hitCd = {};
     e.phase = 0;
     e.baseScale = (1 / TS) * sizeK;
@@ -117,16 +117,21 @@ export class EnemyManager {
         e.tick = 0.5;
         if (e.burnT > 0) { sc.combat.damageEnemy(e, e.burn * 0.5, { raw: true, crit: false, color: 0xff8a3a, source: 'burn' }); }
         if (e.active && e.bleedT > 0) { sc.combat.damageEnemy(e, e.bleed * 0.5, { raw: true, crit: false, color: 0xff4050, source: 'bleed' }); }
+        if (e.active && e.poisonT > 0) {
+          const fast = sc.evo.level('toxic_tendrils') >= 3 ? 2 : 1;
+          sc.combat.damageEnemy(e, e.poison * 0.5 * fast, { raw: true, crit: false, color: 0x8aff5a, source: 'poison' });
+        }
         if (!e.active) continue;
       }
       if (e.burnT > 0) e.burnT -= dt;
       if (e.bleedT > 0) e.bleedT -= dt;
+      if (e.poisonT > 0) { e.poisonT -= dt; if (e.poisonT <= 0) e.poison = 0; }
 
       // behaviour → desired velocity
       let speed = e.speed * (e.slow > 0 ? 0.5 : 1);
       let tx = 0, ty = 0;
       const ux = dx / dist, uy = dy / dist;
-      const aggro = e.def.aggro ?? 0;
+      const aggro = p.hidden > 0 && e.def.behaviour !== 'boss' ? 0 : e.def.aggro ?? 0;
       if (e.stun > 0) {
         speed = 0;
       } else if (e.fear > 0 && e.def.behaviour !== 'boss') {
@@ -204,8 +209,9 @@ export class EnemyManager {
       e.vy += (ty * speed - e.vy) * k;
       const kd = Math.exp(-7 * dt);
       e.kx *= kd; e.ky *= kd;
-      e.x += (e.vx + e.kx) * dt;
-      e.y += (e.vy + e.ky) * dt;
+      e.x += (e.vx + e.kx + e.pullX) * dt;
+      e.y += (e.vy + e.ky + e.pullY) * dt;
+      e.pullX = 0; e.pullY = 0;
 
       // separation from neighbours
       if (e.def.behaviour !== 'boss') {
@@ -229,9 +235,9 @@ export class EnemyManager {
       // contact with player
       const cdx = p.x - e.x, cdy = p.y - e.y;
       const cd = Math.hypot(cdx, cdy);
-      if (cd < e.r + p.radius) {
+      if (cd < e.r + p.radius && !(p.burrowDash && p.dashing)) {
         if (p.dashing && sc.weapons.ramLevel > 0) sc.weapons.ram(e);
-        else if (e.damage > 0 && e.stun <= 0 && e.fear <= 0) sc.combat.hurtPlayer(e.damage, e.x, e.y);
+        else if (e.damage > 0 && e.stun <= 0 && e.fear <= 0 && p.hidden <= 0) sc.combat.hurtPlayer(e.damage, e.x, e.y);
         // keep bodies apart
         if (e.active && cd > 0.01) {
           const push = (e.r + p.radius - cd) * 0.5;
@@ -249,6 +255,7 @@ export class EnemyManager {
       if (e.flash > 0) s.setTintFill(0xffffff);
       else if (e.state === 'windup') s.setTintFill(0xff4a2a);
       else if (e.burnT > 0) s.setTint(0xffa070);
+      else if (e.poisonT > 0) s.setTint(0xa8ff8a);
       else if (e.slow > 0) s.setTint(0xa0d0ff);
       else if (e.elite) s.setTint(0xffe9b0);
       else s.clearTint();

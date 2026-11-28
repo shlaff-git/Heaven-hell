@@ -21,7 +21,7 @@ export class Director {
 
   get targetCount() {
     const t = this.sc.run.time;
-    const base = Math.min(130, 12 + t * 0.24);
+    const base = Math.min(125, 12 + t * 0.22);
     return this.sc.run.bossSpawned ? base * 0.3 : base;
   }
 
@@ -71,7 +71,7 @@ export class Director {
     const sc = this.sc;
     const t = sc.run.time;
     this.hpMult = 1 + t / 85 + (t / 280) ** 2;
-    this.dmgMult = 1 + t / 220;
+    this.dmgMult = 1 + t / 270;
 
     this.spawnTimer -= dt;
     const interval = Math.max(0.1, 0.45 - t * 0.0008);

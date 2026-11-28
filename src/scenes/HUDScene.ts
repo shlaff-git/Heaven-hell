@@ -95,11 +95,21 @@ export class HUDScene extends Phaser.Scene {
     const u = this.u;
     const ins = Layout.insets;
     const order = this.game2.evo.order;
-    const size = 22 * u, gap = 4 * u;
+    const avail = this.scale.width - ins.left - ins.right - 28 * u;
+    // never more than two rows: shrink icons for big builds, then summarise the rest
+    let size = 22 * u, gap = 4 * u;
+    while (size > 15 * u && Math.floor(avail / (size + gap)) * 2 < order.length) { size -= 1 * u; gap = size * 0.18; }
+    const perRow = Math.floor(avail / (size + gap));
+    const maxShown = perRow * 2;
+    const shown = order.length > maxShown ? order.slice(0, maxShown - 1) : order;
     const startX = ins.left + 14 * u + size / 2;
     const y = Layout.insets.top + 10 * u + 76 * u;
-    const perRow = Math.floor((this.scale.width - ins.left - ins.right - 28 * u) / (size + gap));
-    order.forEach((id, i) => {
+    if (shown.length < order.length) {
+      const i = shown.length;
+      const x = startX + (i % perRow) * (size + gap), yy = y + Math.floor(i / perRow) * (size + gap + 4 * u);
+      this.buildIcons.push(text(this, x, yy, `+${order.length - shown.length}`, 10 * u, '#f3e6c4', { bold: true, stroke: true }));
+    }
+    shown.forEach((id, i) => {
       const def = EVOLUTION_MAP[id];
       const x = startX + (i % perRow) * (size + gap);
       const yy = y + Math.floor(i / perRow) * (size + gap + 4 * u);
@@ -213,13 +223,30 @@ export class HUDScene extends Phaser.Scene {
 
     // dash button
     const D = this.L.dash;
-    const dashK = p.dashCd > 0 ? 1 - p.dashCd / p.stats.dashCooldown : 1;
+    const dashK = p.charges > 0 ? 1 : p.dashProgress;
     const pressedD = this.controls.pressed.dash > 0 ? 0.92 : 1;
     g.fillStyle(0x0b0812, 0.55).fillCircle(D.x, D.y, D.r * pressedD);
     g.lineStyle(3 * u, dashK >= 1 ? 0xf3e6c4 : 0x5a5068, 1).strokeCircle(D.x, D.y, D.r * pressedD);
     if (dashK < 1) {
       g.lineStyle(5 * u, 0xe8c66a, 0.9);
       g.beginPath(); g.arc(D.x, D.y, D.r + 5 * u, -Math.PI / 2, -Math.PI / 2 + dashK * Math.PI * 2); g.strokePath();
+    }
+    if (p.stats.dashCharges > 1) {
+      for (let i = 0; i < p.stats.dashCharges; i++) {
+        const a = -Math.PI / 2 - 0.5 + (i / Math.max(1, p.stats.dashCharges - 1)) * 1.0;
+        const px = D.x + Math.cos(a - Math.PI / 2 + Math.PI / 2) * 0 + Math.cos(a) * (D.r + 12 * u), py = D.y + Math.sin(a) * (D.r + 12 * u);
+        g.fillStyle(i < p.charges ? 0xe8c66a : 0x3a3048, 1).fillCircle(px, py, 4.5 * u);
+      }
+      if (p.charges < p.stats.dashCharges && p.charges > 0) {
+        g.lineStyle(3 * u, 0xe8c66a, 0.5);
+        g.beginPath(); g.arc(D.x, D.y, D.r + 4 * u, -Math.PI / 2, -Math.PI / 2 + p.dashProgress * Math.PI * 2); g.strokePath();
+      }
+    }
+    // holy shields
+    for (let i = 0; i < p.stats.shieldCharges; i++) {
+      const sx = this.bars.x + this.bars.w - i * 14 * u - 6 * u, sy = this.bars.y + 40 * u;
+      g.fillStyle(i < p.shield ? 0xffe27a : 0x3a3048, 1).fillCircle(sx, sy, 5 * u);
+      g.lineStyle(1.5 * u, 0xffffff, 0.6).strokeCircle(sx, sy, 5 * u);
     }
     this.dashIcon.setAlpha(dashK >= 1 ? 1 : 0.4).setScale(this.dashIcon.scaleX > 0 ? this.dashIcon.scaleX : 1);
 

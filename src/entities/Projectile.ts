@@ -16,6 +16,8 @@ export class Projectile {
   pierce = 0;
   explode = 0;  // explosion radius (0 = none)
   burn = 0;     // burn dps applied
+  pool = 0;     // napalm: burning pool radius left on explosion
+  pull = false; // harpoon: drags enemies toward the player
   hit: Set<number> = new Set();
   spin = 0;
 
@@ -28,7 +30,7 @@ export class Projectile {
 export class Hazard {
   sprite: Phaser.GameObjects.Image;
   active = false;
-  kind: 'fire' | 'sacred' = 'fire';
+  kind: 'fire' | 'sacred' | 'poison' = 'fire';
   x = 0;
   y = 0;
   r = 10;

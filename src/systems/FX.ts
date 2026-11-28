@@ -13,6 +13,7 @@ interface SpriteFx {
   a0: number;
   rot: number;
   follow?: { x: number; y: number };
+  sx: number;
   ox: number;
   oy: number;
 }
@@ -59,14 +60,14 @@ export class FX {
     return img;
   }
 
-  sprite(key: string, x: number, y: number, o: { life?: number; s0?: number; s1?: number; alpha?: number; tint?: number; rot?: number; spin?: number; vx?: number; vy?: number; depth?: number; follow?: { x: number; y: number }; normal?: boolean; flipY?: boolean } = {}) {
+  sprite(key: string, x: number, y: number, o: { life?: number; s0?: number; s1?: number; alpha?: number; tint?: number; rot?: number; spin?: number; vx?: number; vy?: number; depth?: number; follow?: { x: number; y: number }; normal?: boolean; flipY?: boolean; sx?: number } = {}) {
     const img = this.getImg(key);
     if (o.tint !== undefined) img.setTint(o.tint);
     if (o.normal) img.setBlendMode(Phaser.BlendModes.NORMAL);
     img.setFlipY(!!o.flipY);
     img.setRotation(o.rot || 0).setDepth(o.depth ?? 8000).setPosition(x, y).setScale(o.s0 ?? 1);
     const life = o.life ?? 0.3;
-    this.sprites.push({ img, life, max: life, vx: o.vx || 0, vy: o.vy || 0, s0: o.s0 ?? 1, s1: o.s1 ?? o.s0 ?? 1, a0: o.alpha ?? 1, rot: o.spin || 0, follow: o.follow, ox: o.follow ? x - o.follow.x : 0, oy: o.follow ? y - o.follow.y : 0 });
+    this.sprites.push({ img, life, max: life, vx: o.vx || 0, vy: o.vy || 0, s0: o.s0 ?? 1, s1: o.s1 ?? o.s0 ?? 1, a0: o.alpha ?? 1, rot: o.spin || 0, follow: o.follow, sx: o.sx ?? 1, ox: o.follow ? x - o.follow.x : 0, oy: o.follow ? y - o.follow.y : 0 });
     return img;
   }
 
@@ -75,9 +76,9 @@ export class FX {
     this.sprite('ring', x, y, { life, s0: r0 / 64, s1: r1 / 64, tint: color, alpha });
   }
 
-  slash(x: number, y: number, angle: number, reach: number, color: number, flip = false, follow?: { x: number; y: number }) {
+  slash(x: number, y: number, angle: number, reach: number, color: number, flip = false, follow?: { x: number; y: number }, scale = 1) {
     this.sprite('slash', x + Math.cos(angle) * reach * 0.25, y + Math.sin(angle) * reach * 0.25, {
-      life: 0.16, s0: (reach / 70) * 0.85, s1: (reach / 70) * 1.05, tint: color, rot: angle, alpha: 0.95, flipY: flip, follow,
+      life: 0.16, s0: (reach / 70) * 0.85 * scale, s1: (reach / 70) * 1.05 * scale, tint: color, rot: angle, alpha: 0.95, flipY: flip, follow,
     });
   }
 
@@ -98,6 +99,23 @@ export class FX {
     }
     pts.push({ x: x1, y: y1 });
     this.bolts.push({ pts, life: 0.18, color, width });
+  }
+
+  /** a curving tentacle lash from (x0,y0) to (x1,y1) */
+  lash(x0: number, y0: number, x1: number, y1: number, color: number) {
+    const pts = [];
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len, bend = (Math.random() - 0.5) * len * 0.6;
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10, b = Math.sin(t * Math.PI) * bend;
+      pts.push({ x: x0 + dx * t + nx * b, y: y0 + dy * t + ny * b });
+    }
+    this.bolts.push({ pts, life: 0.18, color, width: 4 });
+  }
+
+  /** straight beam of light */
+  beam(x: number, y: number, angle: number, len: number, width: number, color: number) {
+    this.sprite('beam', x + Math.cos(angle) * len / 2, y + Math.sin(angle) * len / 2, { life: 0.3, s0: width / 16, s1: width / 16, sx: (len / 64) / (width / 16), tint: color, rot: angle, alpha: 1 });
   }
 
   number(x: number, y: number, value: number, crit = false, color?: number) {
@@ -135,7 +153,8 @@ export class FX {
       const t = 1 - f.life / f.max;
       if (f.follow) f.img.setPosition(f.follow.x + f.ox, f.follow.y + f.oy);
       else { f.img.x += f.vx * dt; f.img.y += f.vy * dt; }
-      f.img.setScale(f.s0 + (f.s1 - f.s0) * t);
+      const sc = f.s0 + (f.s1 - f.s0) * t;
+      f.img.setScale(sc * f.sx, sc);
       f.img.setAlpha(f.a0 * (1 - t * t));
       f.img.rotation += f.rot * dt;
     }

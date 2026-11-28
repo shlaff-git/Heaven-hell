@@ -361,5 +361,102 @@ export function generateTextures(scene: Phaser.Scene) {
   make(scene, 'ic_essence', 80, 80, (g) => { poly(g, [{ x: 40, y: 4 }, { x: 70, y: 32 }, { x: 40, y: 76 }, { x: 10, y: 32 }], W, 1, 3); g.fillStyle(OUT, 0.3); g.fillTriangle(40, 4, 70, 32, 40, 36); });
   make(scene, 'ic_pause', 60, 60, (g) => { g.fillStyle(W); g.fillRoundedRect(14, 10, 11, 40, 4); g.fillRoundedRect(35, 10, 11, 40, 4); });
   make(scene, 'ic_dash', 80, 80, (g) => { for (let i = 0; i < 3; i++) poly(g, [{ x: 12 + i * 20, y: 14 }, { x: 34 + i * 20, y: 40 }, { x: 12 + i * 20, y: 66 }, { x: 22 + i * 20, y: 40 }], W, 1 - i * 0.25); });
+
+  // ── Phase 2: parts ──
+  make(scene, 'pt_shell', 64, 50, (g) => {
+    poly(g, ell(32, 26, 30, 22), 0xffffff, 1, 3);
+    g.lineStyle(2.5, OUT, 0.6); g.lineBetween(32, 6, 32, 46); g.lineBetween(10, 22, 54, 22); g.lineBetween(14, 34, 50, 34);
+    g.fillStyle(0xffffff, 0.35); g.fillEllipse(22, 14, 16, 6);
+  });
+  make(scene, 'pt_heart', 30, 30, (g) => { g.fillStyle(0xffffff); g.fillCircle(10, 11, 8); g.fillCircle(20, 11, 8); g.fillTriangle(3, 14, 27, 14, 15, 28); });
+  make(scene, 'pt_tentacle', 40, 90, (g) => {
+    const L: P[] = [], R: P[] = [];
+    for (let i = 0; i <= 16; i++) { const t = i / 16; const x = 20 + Math.sin(t * 5) * 9 * t; const w = 9 * (1 - t) + 1; L.push({ x: x - w, y: 88 - t * 86 }); R.push({ x: x + w, y: 88 - t * 86 }); }
+    poly(g, L.concat(R.reverse()), 0xffffff, 1, 2.5);
+    for (let i = 1; i < 6; i++) { g.fillStyle(0xd8c0e8); g.fillCircle(20 + Math.sin((i / 7) * 5) * 9 * (i / 7) - 3, 88 - (i / 7) * 86, 2.2); }
+  });
+  make(scene, 'pt_tail', 70, 30, (g) => {
+    const L: P[] = [], R: P[] = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14; const y = 15 + Math.sin(t * 4) * 6; const w = 7 * (1 - t) + 1; L.push({ x: 70 - t * 58, y: y - w }); R.push({ x: 70 - t * 58, y: y + w }); }
+    poly(g, L.concat(R.reverse()), 0xffffff, 1, 2.5);
+    poly(g, [{ x: 14, y: 14 }, { x: 0, y: 4 }, { x: 4, y: 16 }, { x: 0, y: 28 }], 0xffffff, 1, 2.5);
+  });
+  make(scene, 'pt_lance', 16, 80, (g) => { g.fillStyle(0xd8b060); g.fillRect(6, 20, 4, 60); poly(g, [{ x: 8, y: 0 }, { x: 15, y: 22 }, { x: 8, y: 18 }, { x: 1, y: 22 }], 0xfff6d0, 1, 2); glow(g, 8, 10, 8, 0xfff0a0, 0.1, 5); });
+  make(scene, 'pt_sigil', 40, 40, (g) => { g.lineStyle(3, 0xffffff); g.strokeCircle(20, 20, 16); poly(g, star(20, 20, 13, 5, 5), 0xffffff, 0.9); });
+  make(scene, 'pt_drop', 16, 22, (g) => poly(g, [{ x: 8, y: 0 }, { x: 15, y: 13 }, { x: 8, y: 21 }, { x: 1, y: 13 }], 0xffffff, 1, 1.5));
+  make(scene, 'pt_scale', 16, 14, (g) => { poly(g, [{ x: 8, y: 14 }, { x: 1, y: 6 }, { x: 4, y: 0 }, { x: 12, y: 0 }, { x: 15, y: 6 }], 0xffffff, 1, 1.5); });
+  make(scene, 'beam', 64, 16, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle(0xffffff, 0.12 + i * 0.1); g.fillRect(0, i, 64, 16 - i * 2); } });
+  // ── Phase 2: projectiles & allies ──
+  make(scene, 'pj_bolt', 18, 44, (g) => { glow(g, 9, 22, 9, 0xff6a1a, 0.12, 6); poly(g, [{ x: 9, y: 0 }, { x: 15, y: 20 }, { x: 9, y: 44 }, { x: 3, y: 20 }], 0xff7a2a); poly(g, [{ x: 9, y: 6 }, { x: 12, y: 20 }, { x: 9, y: 34 }, { x: 6, y: 20 }], 0xfff0a0); });
+  make(scene, 'pj_harpoon', 18, 60, (g) => { g.fillStyle(0x8a7a60); g.fillRect(7, 16, 4, 44); poly(g, [{ x: 9, y: 0 }, { x: 17, y: 18 }, { x: 9, y: 13 }, { x: 1, y: 18 }], 0xf3ead8, 1, 2); });
+  make(scene, 'pj_blade', 16, 50, (g) => { glow(g, 8, 20, 8, 0xbfd8ff, 0.12, 6); poly(g, [{ x: 8, y: 0 }, { x: 13, y: 30 }, { x: 8, y: 36 }, { x: 3, y: 30 }], 0xdfeaff, 1, 1.5); g.fillStyle(0x8aa0d0); g.fillRect(1, 34, 14, 4); g.fillRect(6, 38, 4, 12); });
+  make(scene, 'pj_egg', 30, 36, (g) => { glow(g, 15, 20, 15, 0xff5a1a, 0.06, 6); poly(g, ell(15, 20, 11, 14), 0x6a1a10, 1, 2.5); g.fillStyle(0xff7a2a); g.fillCircle(11, 15, 3); g.fillCircle(18, 23, 2.5); g.fillCircle(13, 27, 2); });
+  make(scene, 'pj_void', 48, 48, (g) => { glow(g, 24, 24, 24, 0x8a5cff, 0.08, 10); g.fillStyle(0x05000a); g.fillCircle(24, 24, 13); g.lineStyle(2.5, 0xc9a2ff, 1); g.strokeCircle(24, 24, 14); g.lineStyle(1.5, 0x8a5cff, 0.8); g.beginPath(); g.arc(24, 24, 18, 0.3, 2.2); g.strokePath(); g.beginPath(); g.arc(24, 24, 18, 3.4, 5.3); g.strokePath(); });
+  make(scene, 'al_cherub', 56, 50, (g) => {
+    glow(g, 28, 28, 22, 0xfff0a0, 0.05, 6);
+    poly(g, ell(12, 26, 11, 7, -0.5), 0xffffff, 1, 2); poly(g, ell(44, 26, 11, 7, 0.5), 0xffffff, 1, 2);
+    poly(g, ell(28, 30, 12, 12), 0xffd8c0, 1, 2.5);
+    g.fillStyle(0x203050); g.fillCircle(24, 29, 2); g.fillCircle(32, 29, 2);
+    g.lineStyle(3, 0xffe27a, 1); g.strokeEllipse(28, 12, 18, 6);
+  });
+  make(scene, 'al_angel', 80, 84, (g) => {
+    glow(g, 40, 44, 34, 0xfff0a0, 0.05, 8);
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) poly(g, ell(40 + sx * (16 + i * 6), 38 + i * 6, 16 - i * 2, 6, sx * (0.6 + i * 0.25)), 0xffffff, 1, 2);
+    poly(g, [{ x: 40, y: 30 }, { x: 54, y: 78 }, { x: 26, y: 78 }], 0xf6eed8, 1, 2.5);
+    poly(g, ell(40, 26, 9, 10), 0xffe0c8, 1, 2.5);
+    g.lineStyle(3, 0xffe27a, 1); g.strokeEllipse(40, 11, 22, 7);
+    g.fillStyle(0xd8b060); g.fillRect(56, 18, 3, 50); poly(g, [{ x: 57.5, y: 8 }, { x: 62, y: 20 }, { x: 53, y: 20 }], 0xfff6d0);
+  });
+
+  // ── Phase 2: icons ──
+  const I = (key: string, draw: (g: G) => void) => make(scene, key, 80, 80, draw);
+  I('ic_shell', (g) => { poly(g, ell(40, 44, 34, 26), W, 1, 3); g.lineStyle(4, OUT, 0.6); g.lineBetween(40, 18, 40, 70); g.lineBetween(8, 40, 72, 40); });
+  I('ic_gut', (g) => { poly(g, ell(40, 46, 30, 26), W, 1, 3); g.fillStyle(OUT, 0.4); g.fillCircle(40, 50, 6); poly(g, ell(40, 16, 10, 8), W, 1, 3); });
+  I('ic_sanct', (g) => { poly(g, [{ x: 40, y: 6 }, { x: 62, y: 44 }, { x: 62, y: 54 }, { x: 40, y: 76 }, { x: 18, y: 54 }, { x: 18, y: 44 }], W, 1, 3); g.fillStyle(OUT, 0.5); g.fillRect(36, 34, 8, 30); g.fillRect(28, 42, 24, 8); });
+  I('ic_thorn', (g) => { poly(g, ell(40, 40, 18, 18), W, 1, 3); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; poly(g, [{ x: 40 + Math.cos(a - 0.2) * 16, y: 40 + Math.sin(a - 0.2) * 16 }, { x: 40 + Math.cos(a) * 38, y: 40 + Math.sin(a) * 38 }, { x: 40 + Math.cos(a + 0.2) * 16, y: 40 + Math.sin(a + 0.2) * 16 }], W); } });
+  I('ic_heart', (g) => { g.fillStyle(W); g.fillCircle(28, 30, 16); g.fillCircle(52, 30, 16); g.fillTriangle(13, 36, 67, 36, 40, 72); g.fillStyle(OUT, 0.5); g.fillRect(24, 38, 32, 6); g.fillRect(37, 26, 6, 30); });
+  I('ic_predator', (g) => { poly(g, [{ x: 4, y: 40 }, { x: 40, y: 18 }, { x: 76, y: 40 }, { x: 40, y: 62 }], W, 1, 3); g.fillStyle(OUT); g.fillEllipse(40, 40, 8, 30); });
+  I('ic_dread', (g) => { for (let i = 0; i < 3; i++) { g.lineStyle(5, W, 1 - i * 0.3); g.strokeCircle(40, 40, 12 + i * 12); } g.fillStyle(W); g.fillCircle(40, 40, 7); });
+  I('ic_mutagen', (g) => { g.lineStyle(6, W); g.beginPath(); for (let i = 0; i <= 20; i++) { const y = 6 + i * 3.4; const x = 40 + Math.sin(i * 0.6) * 16; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokePath(); g.beginPath(); for (let i = 0; i <= 20; i++) { const y = 6 + i * 3.4; const x = 40 - Math.sin(i * 0.6) * 16; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokePath(); });
+  I('ic_scales', (g) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) poly(g, [{ x: 16 + c * 22 + (r % 2) * 6, y: 30 + r * 16 }, { x: 8 + c * 22 + (r % 2) * 6, y: 18 + r * 16 }, { x: 24 + c * 22 + (r % 2) * 6, y: 18 + r * 16 }], W, 1, 2); });
+  I('ic_ravenous', (g) => { poly(g, crescent(10, 20, 70, 20, 30, 20), W, 1, 3); for (let i = 0; i < 5; i++) g.fillTriangle(16 + i * 11, 22, 26 + i * 11, 22, 21 + i * 11, 36); poly(g, [{ x: 40, y: 56 }, { x: 46, y: 68 }, { x: 40, y: 76 }, { x: 34, y: 68 }], W); });
+  I('ic_colossus', (g) => { poly(g, ell(40, 48, 32, 28), W, 1, 3); poly(g, ell(40, 20, 16, 12), W, 1, 3); g.fillStyle(OUT, 0.4); g.fillRect(14, 46, 52, 6); });
+  I('ic_venom', (g) => { poly(g, [{ x: 40, y: 4 }, { x: 62, y: 42 }, { x: 62, y: 54 }, { x: 40, y: 76 }, { x: 18, y: 54 }, { x: 18, y: 42 }], W, 1, 3); g.fillStyle(OUT, 0.45); g.fillCircle(34, 48, 6); g.fillCircle(46, 58, 4); });
+  I('ic_tentacle', (g) => { g.lineStyle(9, W); g.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20; const x = 20 + t * 40 + Math.sin(t * 9) * 10; const y = 74 - t * 66; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokePath(); });
+  I('ic_lance', (g) => { g.lineStyle(6, W); g.lineBetween(12, 68, 60, 20); poly(g, [{ x: 74, y: 6 }, { x: 64, y: 30 }, { x: 50, y: 16 }], W, 1, 3); });
+  I('ic_nova', (g) => { g.lineStyle(7, W); g.strokeCircle(40, 40, 30); g.fillStyle(W); g.fillCircle(32, 36, 9); g.fillCircle(48, 36, 9); g.fillTriangle(23, 40, 57, 40, 40, 60); });
+  I('ic_blades', (g) => { for (const r of [-0.5, 0, 0.5]) { const c = Math.cos(r - Math.PI / 2), s = Math.sin(r - Math.PI / 2); poly(g, [{ x: 40 + c * 36, y: 70 + s * 64 }, { x: 40 + c * 6 - s * 5, y: 70 + s * 6 + c * 5 }, { x: 40 + c * 6 + s * 5, y: 70 + s * 6 - c * 5 }], W, 1, 2); } });
+  I('ic_cherub', (g) => { poly(g, ell(18, 40, 16, 9, -0.5), W, 1, 3); poly(g, ell(62, 40, 16, 9, 0.5), W, 1, 3); poly(g, ell(40, 46, 16, 16), W, 1, 3); g.lineStyle(5, W); g.strokeEllipse(40, 18, 26, 9); });
+  I('ic_imp', (g) => { poly(g, crescent(26, 30, 12, 6, -6, 12), W, 1, 3); poly(g, crescent(54, 30, 68, 6, 6, 12), W, 1, 3); poly(g, ell(40, 48, 24, 22), W, 1, 3); g.fillStyle(OUT); g.fillEllipse(32, 46, 8, 6); g.fillEllipse(48, 46, 8, 6); });
+  I('ic_tail', (g) => { g.lineStyle(9, W); g.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20; const a = t * 4.5; const r = 30 - t * 18; if (i) g.lineTo(40 + Math.cos(a) * r, 40 + Math.sin(a) * r); else g.moveTo(40 + Math.cos(a) * r, 40 + Math.sin(a) * r); } g.strokePath(); poly(g, [{ x: 70, y: 40 }, { x: 78, y: 24 }, { x: 60, y: 32 }], W); });
+  I('ic_mine', (g) => { poly(g, ell(40, 44, 22, 28), W, 1, 3); g.fillStyle(OUT, 0.45); g.fillCircle(34, 36, 5); g.fillCircle(46, 50, 4); g.fillCircle(36, 58, 3); });
+  I('ic_pulse', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 10); for (let i = 1; i <= 2; i++) { g.lineStyle(6, W, 1 - i * 0.3); g.strokeCircle(40, 40, 10 + i * 13); } });
+  I('ic_blink', (g) => { g.lineStyle(5, W, 0.5); g.strokeCircle(22, 50, 12); g.fillStyle(W); g.fillCircle(56, 28, 14); for (let i = 0; i < 3; i++) g.fillCircle(30 + i * 8, 44 - i * 6, 2.5); });
+  I('ic_shadow', (g) => { poly(g, ell(40, 44, 22, 28), W, 0.35, 0); poly(g, ell(48, 38, 18, 24), W, 1, 3); g.fillStyle(OUT); g.fillEllipse(44, 34, 5, 7); g.fillEllipse(54, 34, 5, 7); });
+  I('ic_burrow', (g) => { g.fillStyle(W); g.fillRect(6, 52, 68, 6); poly(g, crescent(30, 52, 42, 14, -10, 14), W, 1, 3); for (let i = 0; i < 4; i++) g.fillCircle(16 + i * 16, 66 + (i % 2) * 4, 4); });
+  I('ic_hoof', (g) => { poly(g, [{ x: 20, y: 14 }, { x: 60, y: 14 }, { x: 66, y: 66 }, { x: 14, y: 66 }], W, 1, 3); g.fillStyle(OUT); g.fillRect(37, 40, 6, 28); });
+  I('ic_zephyr', (g) => { poly(g, ell(30, 56, 16, 10), W, 1, 3); for (let i = 0; i < 3; i++) poly(g, ell(52 + i * 5, 34 - i * 8, 18 - i * 3, 5, -0.6), W, 1, 2); });
+  I('ic_legion', (g) => { for (const x of [18, 40, 62]) { poly(g, [{ x, y: 30 }, { x: x + 10, y: 70 }, { x: x - 10, y: 70 }], W, 1, 2); g.fillStyle(W); g.fillCircle(x, 24, 7); } g.lineStyle(4, W); g.strokeEllipse(40, 10, 20, 6); });
+  I('ic_horde', (g) => { poly(g, star(40, 42, 34, 14, 5, Math.PI / 2), W, 1, 3); g.lineStyle(4, W); g.strokeCircle(40, 42, 36); });
+  I('ic_inferno', (g) => { poly(g, [{ x: 40, y: 2 }, { x: 50, y: 24 }, { x: 66, y: 14 }, { x: 64, y: 50 }, { x: 40, y: 78 }, { x: 16, y: 50 }, { x: 14, y: 14 }, { x: 30, y: 24 }], W, 1, 3); g.fillStyle(OUT, 0.35); g.fillEllipse(40, 54, 18, 22); });
+  I('ic_ascend', (g) => { g.lineStyle(5, W); g.strokeEllipse(40, 14, 40, 12); poly(g, [{ x: 40, y: 26 }, { x: 60, y: 54 }, { x: 46, y: 50 }, { x: 46, y: 76 }, { x: 34, y: 76 }, { x: 34, y: 50 }, { x: 20, y: 54 }], W, 1, 3); });
+  I('ic_void', (g) => { g.lineStyle(5, W); g.strokeCircle(40, 40, 30); g.fillStyle(W); g.fillCircle(40, 40, 16); g.fillStyle(OUT); g.fillCircle(40, 40, 8); });
+  I('ic_star', (g) => { poly(g, star(40, 34, 30, 10, 4), W, 1, 3); g.lineStyle(5, W); g.beginPath(); g.moveTo(26, 76); g.lineTo(32, 58); g.lineTo(40, 66); g.lineTo(48, 58); g.lineTo(54, 76); g.strokePath(); });
+  I('ic_paradox', (g) => { g.fillStyle(W); g.fillCircle(28, 30, 16); g.fillCircle(52, 30, 16); g.fillTriangle(13, 36, 67, 36, 40, 72); g.fillStyle(OUT, 0.55); g.fillRect(40, 10, 30, 64); });
+  I('ic_hunger', (g) => { g.lineStyle(6, W); g.strokeCircle(40, 40, 32); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; poly(g, [{ x: 40 + Math.cos(a - 0.2) * 30, y: 40 + Math.sin(a - 0.2) * 30 }, { x: 40 + Math.cos(a) * 14, y: 40 + Math.sin(a) * 14 }, { x: 40 + Math.cos(a + 0.2) * 30, y: 40 + Math.sin(a + 0.2) * 30 }], W); } });
+  I('ic_eclipse', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 30); g.fillStyle(OUT); g.fillCircle(50, 34, 26); g.lineStyle(3, W); g.strokeCircle(40, 40, 30); });
+  I('ic_blacksun', (g) => { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; poly(g, [{ x: 40 + Math.cos(a - 0.15) * 24, y: 40 + Math.sin(a - 0.15) * 24 }, { x: 40 + Math.cos(a) * 38, y: 40 + Math.sin(a) * 38 }, { x: 40 + Math.cos(a + 0.15) * 24, y: 40 + Math.sin(a + 0.15) * 24 }], W); } g.fillStyle(OUT); g.fillCircle(40, 40, 20); g.lineStyle(4, W); g.strokeCircle(40, 40, 22); });
+  I('ic_celestial', (g) => { for (let i = 0; i < 4; i++) poly(g, ell(48 - i * 8, 28 + i * 12, 30 - i * 3, 8, -0.5), W, 1, 3); poly(g, star(16, 16, 12, 5, 4), W); });
+  I('ic_dragon', (g) => { poly(g, [{ x: 8, y: 30 }, { x: 54, y: 18 }, { x: 74, y: 30 }, { x: 54, y: 44 }, { x: 30, y: 48 }], W, 1, 3); poly(g, crescent(40, 20, 30, 2, -6, 10), W, 1, 2); poly(g, [{ x: 70, y: 36 }, { x: 78, y: 60 }, { x: 60, y: 76 }, { x: 64, y: 50 }], W, 0.6); });
+  I('ic_vamp', (g) => { poly(g, [{ x: 4, y: 30 }, { x: 24, y: 20 }, { x: 40, y: 34 }, { x: 56, y: 20 }, { x: 76, y: 30 }, { x: 60, y: 46 }, { x: 40, y: 40 }, { x: 20, y: 46 }], W, 1, 3); g.fillTriangle(32, 44, 38, 44, 35, 66); g.fillTriangle(42, 44, 48, 44, 45, 66); });
+  I('ic_divine', (g) => { g.lineStyle(5, W); g.strokeEllipse(40, 14, 40, 10); g.strokeEllipse(40, 26, 30, 8); g.fillStyle(W); g.fillRect(34, 38, 12, 38); g.fillRect(22, 50, 36, 12); });
+  I('ic_toxic', (g) => { g.lineStyle(8, W); g.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20; if (i) g.lineTo(14 + t * 30 + Math.sin(t * 8) * 8, 74 - t * 60); else g.moveTo(14, 74); } g.strokePath(); poly(g, [{ x: 60, y: 22 }, { x: 72, y: 44 }, { x: 60, y: 56 }, { x: 48, y: 44 }], W, 1, 3); });
+  I('ic_dive', (g) => { poly(g, ell(30, 28, 26, 8, -0.6), W, 1, 3); poly(g, [{ x: 50, y: 40 }, { x: 70, y: 62 }, { x: 54, y: 78 }, { x: 38, y: 62 }], W, 1, 3); });
+  I('ic_fortress', (g) => { poly(g, [{ x: 10, y: 74 }, { x: 10, y: 30 }, { x: 22, y: 8 }, { x: 34, y: 30 }, { x: 40, y: 12 }, { x: 46, y: 30 }, { x: 58, y: 8 }, { x: 70, y: 30 }, { x: 70, y: 74 }], W, 1, 3); });
+  I('ic_storm', (g) => { poly(g, [{ x: 8, y: 40 }, { x: 24, y: 22 }, { x: 56, y: 22 }, { x: 72, y: 40 }, { x: 56, y: 58 }, { x: 24, y: 58 }], W, 1, 3); poly(g, [{ x: 44, y: 24 }, { x: 32, y: 42 }, { x: 42, y: 42 }, { x: 34, y: 58 }, { x: 52, y: 36 }, { x: 42, y: 36 }], OUT, 0.7); });
+  I('ic_choir', (g) => { g.lineStyle(3, W, 0.6); g.strokeCircle(40, 40, 28); g.fillStyle(W); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; g.fillCircle(40 + Math.cos(a) * 28, 40 + Math.sin(a) * 28, 9); } g.fillCircle(34, 38, 7); g.fillCircle(46, 38, 7); g.fillTriangle(27, 41, 53, 41, 40, 56); });
+  I('ic_horizon', (g) => { g.lineStyle(5, W); g.strokeEllipse(40, 40, 72, 26); g.fillStyle(W); g.fillCircle(40, 40, 18); g.fillStyle(OUT); g.fillCircle(40, 40, 12); });
+  I('ic_reroll', (g) => { g.lineStyle(7, W); g.beginPath(); g.arc(40, 40, 26, -2.6, 1.8); g.strokePath(); poly(g, [{ x: 8, y: 22 }, { x: 28, y: 18 }, { x: 16, y: 38 }], W); });
+
   make(scene, 'ic_lock', 80, 80, (g) => { g.lineStyle(8, W); g.beginPath(); g.arc(40, 34, 16, Math.PI, 0); g.strokePath(); g.fillStyle(W); g.fillRoundedRect(16, 34, 48, 38, 8); });
 }

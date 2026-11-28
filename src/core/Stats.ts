@@ -17,6 +17,9 @@ export interface Stats {
   lifesteal: number;      // fraction of damage dealt healed
   cooldownMult: number;   // multiplier on ultimate cooldowns (lower = faster)
   healing: number;        // multiplier on all healing received
+  dashCharges: number;    // dashes stored
+  shieldCharges: number;  // hits blocked completely (recharge over time)
+  shieldCooldown: number; // seconds per shield charge
 }
 
 export const baseStats = (): Stats => ({
@@ -37,6 +40,9 @@ export const baseStats = (): Stats => ({
   lifesteal: 0,
   cooldownMult: 1,
   healing: 1,
+  dashCharges: 1,
+  shieldCharges: 0,
+  shieldCooldown: 12,
 });
 
 export const clampStats = (s: Stats): Stats => {
@@ -45,6 +51,10 @@ export const clampStats = (s: Stats): Stats => {
   s.dashCooldown = Math.max(0.5, s.dashCooldown);
   s.attackSpeed = Math.max(0.2, s.attackSpeed);
   s.cooldownMult = Math.max(0.35, s.cooldownMult);
-  s.size = Math.min(2.2, s.size);
+  s.size = Math.min(2.4, Math.max(0.6, s.size));
+  s.dashCharges = Math.max(1, Math.round(s.dashCharges));
+  s.shieldCharges = Math.max(0, Math.round(s.shieldCharges));
+  s.shieldCooldown = Math.max(3, s.shieldCooldown);
+  s.moveSpeed = Math.max(70, s.moveSpeed);
   return s;
 };
