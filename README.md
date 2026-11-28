@@ -4,7 +4,7 @@ A mobile-first (portrait) evolution roguelike. You start as a tiny, soft creatur
 You eat to grow, choose one of three random mutations on each level-up, and watch your creature physically transform.
 Survive 8 minutes and defeat **The Gatekeeper** to ascend.
 
-**Play it:** https://shlaff-git.github.io/heaven-hell/ (rebuilt automatically on every push to `main`)
+**Play it:** https://shlaff-git.github.io/Heaven-hell/ (rebuilt automatically on every push to `main`)
 
 ## Run it
 
