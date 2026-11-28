@@ -1,0 +1,76 @@
+import Phaser from 'phaser';
+import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
+import { Layout } from '../core/Layout';
+import { SaveManager } from '../core/SaveManager';
+import { EVOLUTIONS } from '../data/evolutions';
+import { button, panel, realmBackdrop, text } from '../ui/UI';
+
+/** Scrollable encyclopedia of every evolution. Undiscovered entries stay hidden. */
+export class CodexScene extends Phaser.Scene {
+  constructor() { super('Codex'); }
+
+  create() {
+    const W = this.scale.width, H = this.scale.height;
+    const u = Layout.unit(W, H);
+    const ins = Layout.insets;
+    realmBackdrop(this, W, H);
+    this.add.rectangle(0, 0, W, H, 0x05030a, 0.6).setOrigin(0);
+    const disc = new Set(SaveManager.data.discovered);
+    const headerH = ins.top + 84 * u;
+    const footerH = ins.bottom + 80 * u;
+
+    const list = this.add.container(0, 0);
+    const cw = Math.min(W - 28 * u, 440 * u);
+    let y = headerH + 10 * u;
+    const cats: [string, string][] = [['passive', 'PASSIVE'], ['attack', 'ATTACK'], ['movement', 'MOVEMENT'], ['ultimate', 'ULTIMATE']];
+    for (const [cat, label] of cats) {
+      list.add(text(this, W / 2, y + 12 * u, label, 16 * u, '#e8c66a', { title: true }));
+      y += 32 * u;
+      for (const def of EVOLUTIONS.filter((e) => e.category === cat && (!e.hidden || disc.has(e.id)))) {
+        const known = disc.has(def.id);
+        const ac = AFFINITY_COLORS[def.affinity];
+        const h = known ? 118 * u : 56 * u;
+        list.add(panel(this, (W - cw) / 2, y, cw, h, 0x120e18, known ? RARITY_COLORS[def.rarity] : 0x3a2e4a, 12 * u, 2 * u, 0.92));
+        const ix = (W - cw) / 2 + 30 * u, iy = y + 28 * u;
+        list.add(this.add.circle(ix, iy, 19 * u, 0x0b0812).setStrokeStyle(2 * u, known ? ac : 0x3a2e4a));
+        list.add(this.add.image(ix, iy, known ? def.icon : 'ic_lock').setDisplaySize(22 * u, 22 * u).setTint(known ? ac : 0x5a4a6a));
+        const tx = ix + 30 * u;
+        list.add(text(this, tx, y + 20 * u, known ? def.name : '???', 16 * u, known ? '#fff6e0' : '#6a5a80', { title: true, origin: [0, 0.5] }));
+        list.add(text(this, tx, y + 40 * u, `${def.rarity.toUpperCase()}  ·  ${def.affinity.toUpperCase()}  ·  ${def.maxLevel} levels`, 10 * u, known ? hex(ac) : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
+        if (known) {
+          list.add(text(this, (W - cw) / 2 + 16 * u, y + 58 * u, def.flavor, 12 * u, '#cbbfd8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+          list.add(text(this, (W - cw) / 2 + 16 * u, y + 80 * u, `Lv1: ${def.levels[0]}\nMax: ${def.levels[def.levels.length - 1]}`, 10.5 * u, '#9a8fa8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+        }
+        y += h + 8 * u;
+      }
+      y += 8 * u;
+    }
+    const contentH = y - headerH;
+    const viewH = H - headerH - footerH;
+
+    const maskG = this.make.graphics({}, false);
+    maskG.fillStyle(0xffffff).fillRect(0, headerH, W, viewH);
+    list.setMask(maskG.createGeometryMask());
+
+    // header & footer drawn over the list
+    text(this, W / 2, ins.top + 34 * u, 'CODEX', 30 * u, '#ffe9a0', { title: true, stroke: true });
+    text(this, W / 2, ins.top + 64 * u, `${disc.size} / ${EVOLUTIONS.length} evolutions discovered`, 12 * u, '#cbbfd8', { bold: true });
+    button(this, W / 2, H - ins.bottom - 44 * u, Math.min(W - 60 * u, 320 * u), 52 * u, 'BACK', () => this.scene.start('Menu'), { style: 'primary' });
+
+    // drag scrolling with inertia
+    const minY = Math.min(0, viewH - contentH - 20 * u);
+    let vel = 0, dragging = false, lastY = 0;
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (p.y > headerH && p.y < H - footerH) { dragging = true; lastY = p.y; vel = 0; } });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!dragging) return;
+      const dy = p.y - lastY; lastY = p.y;
+      list.y = Phaser.Math.Clamp(list.y + dy, minY, 0);
+      vel = dy;
+    });
+    this.input.on('pointerup', () => { dragging = false; });
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { list.y = Phaser.Math.Clamp(list.y - dy, minY, 0); });
+    this.events.on('update', () => {
+      if (!dragging && Math.abs(vel) > 0.1) { list.y = Phaser.Math.Clamp(list.y + vel, minY, 0); vel *= 0.92; }
+    });
+  }
+}

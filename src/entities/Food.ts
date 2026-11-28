@@ -1,0 +1,22 @@
+import Phaser from 'phaser';
+import type { FoodDef } from '../data/foods';
+
+export class Food {
+  sprite: Phaser.GameObjects.Image;
+  glow: Phaser.GameObjects.Image;
+  def!: FoodDef;
+  active = false;
+  x = 0;
+  y = 0;
+  phase = 0;
+  magnet = false;
+  speed = 0;
+  age = 0;
+  /** dropped food expires so the world doesn't fill up */
+  life = Infinity;
+
+  constructor(scene: Phaser.Scene) {
+    this.glow = scene.add.image(0, 0, 'soft').setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.sprite = scene.add.image(0, 0, 'dot').setVisible(false);
+  }
+}

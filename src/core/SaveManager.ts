@@ -1,0 +1,76 @@
+/** Persistent save data (localStorage). Every access is guarded so private mode / blocked storage never breaks the game. */
+export interface Settings {
+  autoAttack: boolean;
+  sound: boolean;
+  shake: boolean;
+}
+
+export interface SaveData {
+  version: 1;
+  settings: Settings;
+  essence: number;
+  stats: {
+    runs: number;
+    victories: number;
+    bestTime: number;
+    bestLevel: number;
+    totalKills: number;
+    totalEaten: number;
+  };
+  discovered: string[];
+}
+
+const KEY = 'heavenhell_save_v1';
+
+const fresh = (): SaveData => ({
+  version: 1,
+  settings: { autoAttack: true, sound: true, shake: true },
+  essence: 0,
+  stats: { runs: 0, victories: 0, bestTime: 0, bestLevel: 0, totalKills: 0, totalEaten: 0 },
+  discovered: [],
+});
+
+class SaveManagerImpl {
+  data: SaveData = fresh();
+
+  load(): SaveData {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const base = fresh();
+        this.data = {
+          ...base,
+          ...parsed,
+          settings: { ...base.settings, ...(parsed.settings || {}) },
+          stats: { ...base.stats, ...(parsed.stats || {}) },
+          discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
+        };
+      }
+    } catch {
+      this.data = fresh();
+    }
+    return this.data;
+  }
+
+  save(): void {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.data));
+    } catch {
+      /* storage unavailable: progress lives for this session only */
+    }
+  }
+
+  discover(id: string): boolean {
+    if (this.data.discovered.includes(id)) return false;
+    this.data.discovered.push(id);
+    this.save();
+    return true;
+  }
+
+  get settings(): Settings {
+    return this.data.settings;
+  }
+}
+
+export const SaveManager = new SaveManagerImpl();

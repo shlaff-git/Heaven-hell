@@ -1,0 +1,77 @@
+import Phaser from 'phaser';
+import { Layout } from './core/Layout';
+import { BootScene } from './scenes/BootScene';
+import { MenuScene } from './scenes/MenuScene';
+import { GameScene } from './scenes/GameScene';
+import { HUDScene } from './scenes/HUDScene';
+import { LevelUpScene } from './scenes/LevelUpScene';
+import { PauseScene } from './scenes/PauseScene';
+import { GameOverScene } from './scenes/GameOverScene';
+import { CodexScene } from './scenes/CodexScene';
+import { SettingsScene } from './scenes/SettingsScene';
+
+/**
+ * Sizing: the canvas is rendered at device-pixel resolution (capped for performance) and displayed at
+ * CSS size via Phaser's zoom. On wide screens (desktop) the game becomes a centred portrait column.
+ */
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const DPR_CAP = 2.5;
+
+function measure() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let w = vw, h = vh;
+  if (!isTouch || vw > vh) w = Math.min(vw, Math.round(vh * 0.5625));
+  if (isTouch && vw > vh) { w = vw; h = vh; }
+  const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+  return { w, h, dpr };
+}
+
+const container = document.getElementById('game')!;
+let { w, h, dpr } = measure();
+container.style.width = w + 'px';
+container.style.height = h + 'px';
+Layout.update(dpr);
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: container,
+  width: Math.round(w * dpr),
+  height: Math.round(h * dpr),
+  backgroundColor: '#07050c',
+  scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr },
+  render: { antialias: true, pixelArt: false, powerPreference: 'high-performance' },
+  input: { activePointers: 4 },
+  fps: { target: 60, smoothStep: true },
+  scene: [BootScene, MenuScene, GameScene, HUDScene, LevelUpScene, PauseScene, GameOverScene, CodexScene, SettingsScene],
+});
+
+function resize() {
+  ({ w, h, dpr } = measure());
+  const landscapeTouch = isTouch && window.innerWidth > window.innerHeight;
+  document.body.classList.toggle('landscape-touch', landscapeTouch);
+  if (landscapeTouch) {
+    const g = game.scene.getScene('Game') as GameScene | null;
+    if (g && game.scene.isActive('Game')) g.openPause();
+    return; // keep the portrait layout; the rotate overlay covers the screen
+  }
+  container.style.width = w + 'px';
+  container.style.height = h + 'px';
+  Layout.update(dpr);
+  game.scale.resize(Math.round(w * dpr), Math.round(h * dpr));
+  game.scale.setZoom(1 / dpr);
+}
+
+let rt = 0;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(resize, 120); });
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+document.body.classList.toggle('landscape-touch', isTouch && window.innerWidth > window.innerHeight);
+
+// prevent iOS double-tap zoom / long-press menus inside the game
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+container.addEventListener('contextmenu', (e) => e.preventDefault());
+
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  if (!import.meta.env.DEV && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+}
+
+(window as any).__HH = game;

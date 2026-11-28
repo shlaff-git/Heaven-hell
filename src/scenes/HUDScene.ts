@@ -1,0 +1,249 @@
+import Phaser from 'phaser';
+import { AFFINITY_COLORS, FONT_TITLE, hex } from '../config';
+import { Layout } from '../core/Layout';
+import { EVOLUTION_MAP } from '../data/evolutions';
+import { Controls, type ControlLayout } from '../ui/Controls';
+import { formatTime, text } from '../ui/UI';
+import type { GameScene } from './GameScene';
+import { RUN_LENGTH } from '../config';
+
+export class HUDScene extends Phaser.Scene {
+  game2!: GameScene;
+  controls: Controls | null = null;
+  private u = 1;
+  private L!: ControlLayout;
+  private g!: Phaser.GameObjects.Graphics;
+  private lvlText!: Phaser.GameObjects.Text;
+  private hpText!: Phaser.GameObjects.Text;
+  private timeText!: Phaser.GameObjects.Text;
+  private killText!: Phaser.GameObjects.Text;
+  private comboText!: Phaser.GameObjects.Text;
+  private bossName!: Phaser.GameObjects.Text;
+  private ultIcon!: Phaser.GameObjects.Image;
+  private dashIcon!: Phaser.GameObjects.Image;
+  private vignette!: Phaser.GameObjects.Image;
+  private hurt!: Phaser.GameObjects.Rectangle;
+  private buildIcons: Phaser.GameObjects.GameObject[] = [];
+  private toasts: Phaser.GameObjects.Text[] = [];
+  private hpShown = 1;
+  private bars = { x: 0, y: 0, w: 0 };
+
+  constructor() { super('HUD'); }
+
+  create() {
+    this.game2 = this.scene.get('Game') as GameScene;
+    this.game2.hud = this;
+    this.build();
+    this.scale.on('resize', this.onResize, this);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.onResize, this);
+      this.controls?.destroy();
+      this.controls = null;
+      if (this.game2.hud === this) this.game2.hud = null;
+    });
+  }
+
+  private onResize() {
+    this.controls?.destroy();
+    this.children.removeAll(true);
+    this.buildIcons = [];
+    this.toasts = [];
+    this.build();
+  }
+
+  private build() {
+    const W = this.scale.width, H = this.scale.height;
+    const u = (this.u = Layout.unit(W, H));
+    const ins = Layout.insets;
+    const top = ins.top + 10 * u;
+    const bottom = H - ins.bottom - 14 * u;
+
+    this.vignette = this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.25, H * 1.25).setAlpha(0.85).setDepth(-10);
+    this.hurt = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setDepth(-9);
+
+    const dashR = 40 * u;
+    this.L = {
+      u, w: W, h: H,
+      topReserved: top + 80 * u,
+      dash: { x: W - ins.right - 22 * u - dashR, y: bottom - dashR - 8 * u, r: dashR },
+      ult: { x: W - ins.right - 22 * u - dashR - 92 * u, y: bottom - dashR + 6 * u, r: 32 * u },
+      pause: { x: W - ins.right - 30 * u, y: top + 22 * u, r: 20 * u },
+      stickHome: { x: ins.left + 96 * u, y: bottom - 84 * u },
+    };
+    this.g = this.add.graphics();
+    this.bars = { x: ins.left + 58 * u, y: top + 6 * u, w: W - ins.left - ins.right - 58 * u - 66 * u };
+
+    this.lvlText = text(this, ins.left + 30 * u, top + 22 * u, '1', 20 * u, '#fff2cc', { title: true, stroke: true });
+    this.hpText = text(this, this.bars.x + this.bars.w / 2, this.bars.y + 9 * u, '', 12 * u, '#ffffff', { bold: true, stroke: true });
+    this.timeText = text(this, W / 2, top + 54 * u, '0:00', 17 * u, '#f3e6c4', { title: true, stroke: true });
+    this.killText = text(this, W - ins.right - 18 * u, top + 54 * u, '', 13 * u, '#d8c8e0', { bold: true, stroke: true, origin: [1, 0.5] });
+    this.comboText = text(this, ins.left + 18 * u, top + 54 * u, '', 13 * u, '#ffe27a', { bold: true, stroke: true, origin: [0, 0.5] });
+    this.bossName = text(this, W / 2, top + 98 * u, '', 14 * u, '#e6d0ff', { title: true, stroke: true }).setVisible(false);
+    this.add.image(this.L.pause.x, this.L.pause.y, 'ic_pause').setDisplaySize(20 * u, 20 * u).setTint(0xf3e6c4);
+    this.dashIcon = this.add.image(this.L.dash.x, this.L.dash.y, 'ic_dash').setDisplaySize(40 * u, 40 * u);
+    this.ultIcon = this.add.image(this.L.ult.x, this.L.ult.y, 'ic_judgement').setDisplaySize(34 * u, 34 * u).setVisible(false);
+    this.g.setDepth(-1);
+
+    this.controls = new Controls(this, this.game2.inputState, this.L);
+    this.controls.onPause = () => this.game2.openPause();
+    this.refreshBuild();
+  }
+
+  refreshBuild() {
+    for (const o of this.buildIcons) o.destroy();
+    this.buildIcons = [];
+    const u = this.u;
+    const ins = Layout.insets;
+    const order = this.game2.evo.order;
+    const size = 22 * u, gap = 4 * u;
+    const startX = ins.left + 14 * u + size / 2;
+    const y = Layout.insets.top + 10 * u + 76 * u;
+    const perRow = Math.floor((this.scale.width - ins.left - ins.right - 28 * u) / (size + gap));
+    order.forEach((id, i) => {
+      const def = EVOLUTION_MAP[id];
+      const x = startX + (i % perRow) * (size + gap);
+      const yy = y + Math.floor(i / perRow) * (size + gap + 4 * u);
+      const bg = this.add.circle(x, yy, size / 2, 0x0b0812, 0.7).setStrokeStyle(1.5 * u, AFFINITY_COLORS[def.affinity]);
+      const ic = this.add.image(x, yy, def.icon).setDisplaySize(size * 0.66, size * 0.66).setTint(AFFINITY_COLORS[def.affinity]);
+      const lv = text(this, x + size * 0.38, yy + size * 0.38, String(this.game2.evo.level(id)), 9 * u, '#ffffff', { bold: true, stroke: true });
+      this.buildIcons.push(bg, ic, lv);
+    });
+    const ult = this.game2.weapons.ult;
+    if (ult && this.ultIcon) {
+      const def = Object.values(EVOLUTION_MAP).find((d) => d.ultimate === ult.id);
+      if (def) this.ultIcon.setTexture(def.icon);
+    }
+  }
+
+  toast(msg: string, color = '#f3e6c4') {
+    const u = this.u;
+    while (this.toasts.length >= 2) { const old = this.toasts.shift()!; this.tweens.killTweensOf(old); old.destroy(); }
+    const y = this.scale.height * 0.28 + this.toasts.length * 26 * u;
+    const t = text(this, this.scale.width / 2, y, msg, 17 * u, color, { title: true, stroke: true, wrap: this.scale.width * 0.9 });
+    t.setAlpha(0).setScale(0.9);
+    this.toasts.push(t);
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({
+      targets: t, alpha: 0, y: y - 20 * u, delay: 2200, duration: 500,
+      onComplete: () => { t.destroy(); this.toasts = this.toasts.filter((o) => o !== t); },
+    });
+  }
+
+  bossIntro(name: string, sub: string) {
+    const W = this.scale.width, H = this.scale.height, u = this.u;
+    const band = this.add.rectangle(0, H * 0.4, W, 90 * u, 0x000000, 0.65).setOrigin(0, 0.5).setAlpha(0);
+    const t1 = text(this, W / 2, H * 0.4 - 12 * u, name, 30 * u, '#e6d0ff', { title: true, stroke: true }).setAlpha(0);
+    const t2 = text(this, W / 2, H * 0.4 + 22 * u, sub, 14 * u, '#bfa8d8', { bold: true }).setAlpha(0);
+    this.tweens.add({ targets: [band, t1, t2], alpha: 1, duration: 400 });
+    this.tweens.add({ targets: [band, t1, t2], alpha: 0, delay: 2600, duration: 600, onComplete: () => { band.destroy(); t1.destroy(); t2.destroy(); } });
+  }
+
+  hurtFlash() {
+    this.hurt.setFillStyle(0xff0000, 0.22);
+    this.tweens.killTweensOf(this.hurt);
+    this.tweens.add({ targets: this.hurt, fillAlpha: 0, duration: 260 });
+  }
+
+  update(_t: number, deltaMs: number) {
+    const sc = this.game2;
+    if (!sc || !sc.player || !this.controls) return;
+    const dt = deltaMs / 1000;
+    this.controls.ultEnabled = !!sc.weapons.ult;
+    this.controls.update(dt);
+    const u = this.u;
+    const p = sc.player, r = sc.run;
+    const g = this.g;
+    g.clear();
+    const { x, y, w } = this.bars;
+    const ins = Layout.insets;
+    const top = ins.top + 10 * u;
+
+    // level badge
+    const bx = ins.left + 30 * u, by = top + 22 * u;
+    g.fillStyle(0x0b0812, 0.85).fillCircle(bx, by, 21 * u);
+    g.lineStyle(3 * u, 0xe8c66a, 1).strokeCircle(bx, by, 21 * u);
+    const xpk = Phaser.Math.Clamp(r.xp / r.xpNext, 0, 1);
+    g.lineStyle(3.5 * u, 0xb47cff, 1);
+    g.beginPath(); g.arc(bx, by, 25 * u, -Math.PI / 2, -Math.PI / 2 + xpk * Math.PI * 2); g.strokePath();
+    this.lvlText.setText(String(r.level));
+
+    // HP bar
+    const hpK = Phaser.Math.Clamp(p.hp / p.stats.maxHp, 0, 1);
+    this.hpShown += (hpK - this.hpShown) * Math.min(1, dt * 4);
+    const bh = 18 * u;
+    g.fillStyle(0x000000, 0.55).fillRoundedRect(x - 2 * u, y - 2 * u, w + 4 * u, bh + 4 * u, 6 * u);
+    g.fillStyle(0x3a0a12, 1).fillRoundedRect(x, y, w, bh, 5 * u);
+    if (this.hpShown > hpK) g.fillStyle(0xffd0a0, 0.8).fillRoundedRect(x, y, Math.max(6 * u, w * this.hpShown), bh, 5 * u);
+    const hpCol = hpK < 0.3 ? 0xff3a3a : hpK < 0.6 ? 0xe86a3a : 0x5ad06a;
+    if (hpK > 0) g.fillStyle(hpCol, 1).fillRoundedRect(x, y, Math.max(6 * u, w * hpK), bh, 5 * u);
+    g.fillStyle(0xffffff, 0.18).fillRoundedRect(x + 2 * u, y + 2 * u, Math.max(0, w * hpK - 4 * u), bh * 0.35, 3 * u);
+    this.hpText.setText(`${Math.ceil(p.hp)} / ${Math.round(p.stats.maxHp)}`);
+
+    // XP bar
+    const xy = y + bh + 6 * u, xh = 8 * u;
+    g.fillStyle(0x000000, 0.55).fillRoundedRect(x - 1 * u, xy - 1 * u, w + 2 * u, xh + 2 * u, 4 * u);
+    g.fillStyle(0x1a1030, 1).fillRoundedRect(x, xy, w, xh, 3 * u);
+    if (xpk > 0) {
+      g.fillGradientStyle(0x8a5cff, 0xe8c66a, 0x8a5cff, 0xe8c66a, 1);
+      g.fillRect(x, xy, Math.max(2, w * xpk), xh);
+    }
+
+    // timer / kills / combo
+    const remain = RUN_LENGTH - r.time;
+    this.timeText.setText(r.bossSpawned ? (r.bossDefeated ? 'VICTORY' : 'BOSS') : formatTime(r.time));
+    this.timeText.setColor(remain < 30 && !r.bossSpawned ? '#c9a2ff' : '#f3e6c4');
+    this.killText.setText(`${r.kills} slain`);
+    this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? `feast x${r.combo}` : '');
+
+    // pause button ring
+    g.fillStyle(0x0b0812, 0.6).fillCircle(this.L.pause.x, this.L.pause.y, this.L.pause.r);
+    g.lineStyle(2 * u, 0x6a5a80, 1).strokeCircle(this.L.pause.x, this.L.pause.y, this.L.pause.r);
+
+    // boss bar
+    const boss = sc.enemies.boss;
+    this.bossName.setVisible(!!boss);
+    if (boss) {
+      this.bossName.setText(boss.def.name.toUpperCase() + (boss.phase ? ' — ENRAGED' : ''));
+      const bw = this.scale.width * 0.8, bx2 = (this.scale.width - bw) / 2, byy = top + 110 * u;
+      g.fillStyle(0x000000, 0.6).fillRoundedRect(bx2 - 2 * u, byy - 2 * u, bw + 4 * u, 12 * u, 4 * u);
+      g.fillGradientStyle(0xe8c66a, 0x8a5cff, 0xe8c66a, 0x8a5cff, 1);
+      g.fillRect(bx2, byy, bw * Math.max(0, boss.hp / boss.maxHp), 8 * u);
+      this.bossName.setY(top + 98 * u);
+    }
+
+    // dash button
+    const D = this.L.dash;
+    const dashK = p.dashCd > 0 ? 1 - p.dashCd / p.stats.dashCooldown : 1;
+    const pressedD = this.controls.pressed.dash > 0 ? 0.92 : 1;
+    g.fillStyle(0x0b0812, 0.55).fillCircle(D.x, D.y, D.r * pressedD);
+    g.lineStyle(3 * u, dashK >= 1 ? 0xf3e6c4 : 0x5a5068, 1).strokeCircle(D.x, D.y, D.r * pressedD);
+    if (dashK < 1) {
+      g.lineStyle(5 * u, 0xe8c66a, 0.9);
+      g.beginPath(); g.arc(D.x, D.y, D.r + 5 * u, -Math.PI / 2, -Math.PI / 2 + dashK * Math.PI * 2); g.strokePath();
+    }
+    this.dashIcon.setAlpha(dashK >= 1 ? 1 : 0.4).setScale(this.dashIcon.scaleX > 0 ? this.dashIcon.scaleX : 1);
+
+    // ultimate button
+    const ult = sc.weapons.ult;
+    this.ultIcon.setVisible(!!ult);
+    if (ult) {
+      const U = this.L.ult;
+      const k = ult.progress;
+      const def = Object.values(EVOLUTION_MAP).find((d) => d.ultimate === ult.id);
+      const col = def ? AFFINITY_COLORS[def.affinity] : 0xffffff;
+      const pulse = ult.ready ? 1 + Math.sin(r.time * 6) * 0.05 : 1;
+      g.fillStyle(ult.ready ? col : 0x0b0812, ult.ready ? 0.25 : 0.55).fillCircle(U.x, U.y, U.r * pulse);
+      g.lineStyle(3 * u, ult.ready ? col : 0x5a5068, 1).strokeCircle(U.x, U.y, U.r * pulse);
+      if (!ult.ready) {
+        g.lineStyle(5 * u, col, 0.9);
+        g.beginPath(); g.arc(U.x, U.y, U.r + 5 * u, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.strokePath();
+      }
+      this.ultIcon.setTint(ult.ready ? 0xffffff : 0x7a7088).setAlpha(ult.ready ? 1 : 0.6);
+    }
+
+    // low health pulse
+    if (hpK < 0.3 && p.alive) this.vignette.setTint(0xff2020).setAlpha(0.7 + Math.sin(r.time * 6) * 0.2);
+    else this.vignette.clearTint().setAlpha(0.85);
+    void hex; void FONT_TITLE;
+  }
+}

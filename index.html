@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0812" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Heaven//Hell" />
+  <title>HEAVEN // HELL</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #07050c; overflow: hidden;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+    body { display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 0%, #2a2216 0%, #07050c 55%), #07050c; }
+    #game { position: relative; overflow: hidden; background: #0b0812; box-shadow: 0 0 60px #000; }
+    #game canvas { display: block; touch-action: none; }
+    #safe-probe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #rotate { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px; background: #07050c; color: #f3e6c4; font: 700 18px Nunito, system-ui, sans-serif; text-align: center; }
+    #rotate .phone { width: 46px; height: 80px; border: 3px solid #e8c66a; border-radius: 10px; animation: rot 1.8s ease-in-out infinite; }
+    @keyframes rot { 0%, 30% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0deg); } }
+    body.landscape-touch #rotate { display: flex; }
+    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #e8c66a;
+      font: 700 16px Georgia, serif; letter-spacing: 4px; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="loading">HEAVEN // HELL</div>
+  <div id="game"></div>
+  <div id="safe-probe"></div>
+  <div id="rotate"><div class="phone"></div><div>Turn your phone upright<br/>to continue evolving</div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
