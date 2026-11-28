@@ -3,7 +3,7 @@ import { TS } from '../config';
 import type { Enemy } from '../entities/Enemy';
 import type { GameScene } from '../scenes/GameScene';
 
-export type AllyKind = 'cherub' | 'angel' | 'imp';
+export type AllyKind = 'cherub' | 'angel' | 'imp' | 'pup';
 
 export interface AllyOpts {
   damage: number;
@@ -29,10 +29,11 @@ export class Ally {
   target: Enemy | null = null;
   constructor(scene: Phaser.Scene, public kind: AllyKind, public owner: string, public o: AllyOpts) {
     this.glow = scene.add.image(0, 0, 'soft').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45)
-      .setTint(kind === 'imp' ? 0xff7a2a : 0xfff0a0).setScale(kind === 'angel' ? 0.9 : 0.55);
-    const key = kind === 'imp' ? 'en_imp' : kind === 'angel' ? 'al_angel' : 'al_cherub';
+      .setTint(kind === 'imp' || kind === 'pup' ? 0xff7a2a : 0xfff0a0).setScale(kind === 'angel' ? 0.9 : 0.55);
+    const key = kind === 'imp' ? 'en_imp' : kind === 'pup' ? 'en_pup' : kind === 'angel' ? 'al_angel' : 'al_cherub';
     this.sprite = scene.add.image(0, 0, key).setScale((kind === 'imp' ? 0.85 : 1) / TS);
     if (kind === 'imp') this.sprite.setTint(0xffc090);
+    if (kind === 'pup') this.sprite.setScale(0.9 / TS);
   }
 }
 
@@ -47,7 +48,7 @@ export class AllyManager {
     const a = new Ally(this.sc, kind, owner, { life: Infinity, cooldown: 1, ...o });
     a.x = x ?? p.x + (Math.random() - 0.5) * 40;
     a.y = y ?? p.y + (Math.random() - 0.5) * 40;
-    this.sc.fx.burst(a.x, a.y, kind === 'imp' ? 0xff7a2a : 0xfff0a0, 12, true);
+    this.sc.fx.burst(a.x, a.y, kind === 'imp' || kind === 'pup' ? 0xff7a2a : 0xfff0a0, 12, true);
     this.list.push(a);
     return a;
   }
@@ -85,7 +86,7 @@ export class AllyManager {
       }
       a.cd -= dt;
       const slot = (i / Math.max(1, n)) * Math.PI * 2 + a.t * 0.6;
-      if (a.kind === 'imp') {
+      if (a.kind === 'imp' || a.kind === 'pup') {
         if (!a.target || !a.target.active || Math.hypot(a.target.x - p.x, a.target.y - p.y) > 300) {
           a.target = sc.enemies.nearest(a.x, a.y, 240, (e) => e.def.behaviour !== 'grazer') ?? sc.enemies.nearest(a.x, a.y, 200);
         }

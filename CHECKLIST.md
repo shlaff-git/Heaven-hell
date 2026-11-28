@@ -41,12 +41,23 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] Rebalanced with the bot (strong bot ~50% wins, weak bot 3–6 min)
 - [ ] Synergy hint text could name *which* synergy is closest (currently ★ partner marker)
 
-## Phase 3 — World
-- [ ] Biomes: Celestial Gardens✓(base), Golden Sanctuaries, Cloud Kingdom, Crystal Paradise, Ashen Wasteland✓(base), Infernal Forest, Blood Marsh, Volcanic Depths
-- [ ] Hazards (holy storms, heat, eruptions)
-- [ ] Day/night or divine/infernal cycle with gameplay effects
-- [ ] Creature-to-creature ecology (predators hunt prey, scavengers steal food, herbivores eat plants, charmable creatures)
-- [ ] Points of interest with choices (shrines, altars, eggs, chests…)
+## Phase 3 — World ✅
+- [x] 8 biomes stacked by depth from the rift (`src/data/biomes.ts`): Celestial Gardens, Golden Sanctuaries, Cloud Kingdom, Crystal Paradise / Ashen Wasteland, Infernal Forest, Blood Marsh, Volcanic Depths
+- [x] Each biome: own ground, props, creature table, food table, hazards, points of interest, HP/damage scaling, XP richness
+- [x] World enlarged to 3200×4800; blended seams; off-screen scenery culling for phone performance
+- [x] Divine/Infernal cycle (100s): sunlight heals Heaven creatures (and Heaven-aligned you); darkness empowers demons (+speed/+damage); night overlay + HUD sun/moon
+- [x] Ambient heat (Blood Marsh, Volcanic Depths) and radiance (Cloud Kingdom, Crystal Paradise) hurt opposite-affinity builds; resistance from matching evolutions
+- [x] Pools: blood (slow + drain, heals demons), lava (burns), thin clouds (slow)
+- [x] 8 telegraphed hazards: pollen, holy sigils, lightning, crystal spikes, ash geysers, falling embers, meteors (leave lava — the ground changes), gales
+- [x] 13 new creatures (Cherubim Warden, Storm Seraph, Crystal Golem, Prism Wisp, Thorn Stalker, Bone Crow, Blood Leech, Bog Horror, Magma Brute, Flame Wyrmling, Lost Cherub, Stray Hellpup, Mimic) with new behaviours: healer, diver, tank (armour, fire trail, shatter), ambush, scavenger, charmable, lifesteal, slowing
+- [x] Ecosystem: predators hunt prey; grazers eat food and grow; scavengers steal dropped food (and drop it back); packs; rare alphas with crowns; evolved late-run variants
+- [x] Befriend creatures by staying near them (max 3 companions)
+- [x] 6 new foods with effects: Golden Apple (fury), Cloud Puff (swift), Prism Fruit, Hellshroom (gamble), Marsh Heart, Molten Core (scalding)
+- [x] 9 points of interest with 21 choices (blessings, gambles, dark bargains): shrines, altars, temple trial, cursed tree, sacred pool, eggs (companions), fallen statue, treasure chest (mimic!)
+- [x] Run modifiers (permanent and timed with side effects), special evolution offers, evolution trading
+- [x] HUD: depth map with biome name and point-of-interest marks, cycle indicator, environment warnings, buff timers, compass to the nearest point of interest
+- [x] `scripts/world-test.mjs` (18 checks); rebalanced with the bot
+- [ ] Biome-specific bosses (Phase 4)
 
 ## Phase 4 — Content
 - [~] Bosses: Gatekeeper done → Seraphim, Devourer, Fallen King, Archfiend

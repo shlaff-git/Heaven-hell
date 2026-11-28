@@ -9,7 +9,7 @@ import { FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem'
 import { button, dim, text } from '../ui/UI';
 import type { GameScene } from './GameScene';
 
-interface Data { offers: Offer[]; level: number; heaven: number; hell: number; abyss: boolean; }
+interface Data { offers: Offer[]; level: number; heaven: number; hell: number; abyss: boolean; title?: string; special?: boolean; }
 
 const CATEGORY_LABEL: Record<string, string> = { passive: 'PASSIVE', attack: 'ATTACK', movement: 'MOVEMENT', ultimate: 'ULTIMATE' };
 const CARD_BG: Record<string, [number, number]> = {
@@ -37,8 +37,8 @@ export class LevelUpScene extends Phaser.Scene {
     this.tweens.add({ targets: bg, fillAlpha: 0.9, duration: 200 });
 
     const top = ins.top + 24 * u;
-    const title = text(this, W / 2, top + 20 * u, 'EVOLVE', 36 * u, '#ffe9a0', { title: true, stroke: true });
-    text(this, W / 2, top + 52 * u, `Level ${data.level}  ·  choose a mutation`, 14 * u, '#cbbfd8', { bold: true });
+    const title = text(this, W / 2, top + 20 * u, data.title ?? 'EVOLVE', (data.title ? 26 : 36) * u, data.special ? '#c9a2ff' : '#ffe9a0', { title: true, stroke: true, wrap: W - 30 * u });
+    text(this, W / 2, top + 52 * u, data.special ? 'a gift: choose one' : `Level ${data.level}  ·  choose a mutation`, 14 * u, '#cbbfd8', { bold: true });
     this.tweens.add({ targets: title, scale: { from: 1.3, to: 1 }, alpha: { from: 0, to: 1 }, duration: 300, ease: 'Back.easeOut' });
 
     // affinity balance meter
@@ -75,6 +75,7 @@ export class LevelUpScene extends Phaser.Scene {
       if (offer.rarity === 'legendary' || offer.def?.synergy) this.time.delayedCall(400 + i * 90, () => this.sparkle(card, cw, ch, offer.def?.synergy ? 0x7affc0 : RARITY_COLORS.legendary));
     });
 
+    if (data.special) return;
     const rb = button(this, W / 2, H - ins.bottom - 16 * u - footerH / 2, Math.min(220 * u, W * 0.6), 42 * u,
       rerolls > 0 ? `REROLL  (${rerolls})` : 'NO REROLLS', () => {
         if (this.picked) return;
@@ -216,7 +217,7 @@ export class LevelUpScene extends Phaser.Scene {
     this.tweens.add({ targets: card, scale: 1.06, duration: 120, yoyo: true });
     if (!branch) this.children.list.forEach((o) => { if (o !== card && o instanceof Phaser.GameObjects.Container) this.tweens.add({ targets: o, alpha: 0, duration: 180 }); });
     this.time.delayedCall(260, () => {
-      this.game2.applyChoice(offer, branch);
+      this.game2.applyChoice(offer, branch, this.data2.special);
       this.scene.resume('Game');
       this.scene.stop();
     });

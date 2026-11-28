@@ -48,15 +48,16 @@ export class GameOverScene extends Phaser.Scene {
       ['Survived', formatTime(r.time), data.newBestTime], ['Level', String(r.level), data.newBestLevel],
       ['Slain', String(r.kills)], ['Eaten', String(r.eaten)],
       ['Damage', compactNum(r.damageDealt)], ['Evolutions', String(data.order.length)],
+      ['Biomes', `${r.biomesVisited.length} / 8`], ['Shrines & relics', String(r.poisUsed + r.charmed)],
     ];
     const colW = Math.min(W - 40 * u, 360 * u) / 2;
     const sx = W / 2 - colW;
     stats.forEach(([k, v, best], i) => {
-      const cx = sx + (i % 2) * colW, cy = y + Math.floor(i / 2) * 24 * u;
+      const cx = sx + (i % 2) * colW, cy = y + Math.floor(i / 2) * (compact ? 21 : 24) * u;
       text(this, cx + 8 * u, cy, k, 13 * u, '#9a8fa8', { origin: [0, 0.5] });
       text(this, cx + colW - 12 * u, cy, v + (best ? ' ★' : ''), 14 * u, best ? '#ffe27a' : '#f3e6c4', { bold: true, origin: [1, 0.5] });
     });
-    y += 3 * 24 * u + 8 * u;
+    y += Math.ceil(stats.length / 2) * (compact ? 21 : 24) * u + 8 * u;
     if (!data.victory) {
       const k = Math.min(1, r.time / RUN_LENGTH);
       const bw = Math.min(W - 60 * u, 320 * u);

@@ -49,6 +49,12 @@ export class WeaponSystem {
   /** Re-create weapon instances from the current evolution build. */
   sync() {
     const evo = this.sc.evo;
+    // drop weapons whose evolution was lost (demon altar trades)
+    for (const [wid, w] of this.weapons) {
+      const owner = evo.order.find((id) => EVOLUTION_MAP[id].weapon === wid);
+      if (!owner) { w.destroy?.(); this.weapons.delete(wid); }
+    }
+    if (this.ult && !evo.order.some((id) => EVOLUTION_MAP[id].ultimate === this.ult!.id)) this.ult = null;
     for (const id of evo.order) {
       const def = EVOLUTION_MAP[id];
       const lvl = evo.level(id);

@@ -84,17 +84,19 @@ export class EvolutionSystem {
     return RARITY_ORDER[Math.max(RARITY_ORDER.indexOf(rolled), RARITY_ORDER.indexOf(def.rarity))];
   }
 
-  rollOffers(playerLevel: number, count = 3, rng: () => number = Math.random): Offer[] {
-    const pool = EVOLUTIONS.filter((d) => this.canOffer(d, playerLevel));
+  rollOffers(playerLevel: number, count = 3, rng: () => number = Math.random, opts: { filter?: (d: EvolutionDef) => boolean; minRarity?: Rarity } = {}): Offer[] {
+    const pool = EVOLUTIONS.filter((d) => this.canOffer(d, playerLevel) && (!opts.filter || opts.filter(d)));
+    const floor = RARITY_ORDER.indexOf(opts.minRarity ?? 'common');
+    const roll = (d: EvolutionDef) => RARITY_ORDER[Math.max(floor, RARITY_ORDER.indexOf(this.rollRarity(d, rng)))];
     const weights = pool.map((d) => this.weight(d));
     const offers: Offer[] = [];
     // a freshly unlocked synergy or abyss evolution always gets one card
-    while (this.guaranteed.length) {
+    while (!opts.filter && this.guaranteed.length) {
       const id = this.guaranteed.shift()!;
       const idx = pool.findIndex((d) => d.id === id);
       if (idx < 0) continue;
       const def = pool[idx];
-      offers.push({ id, def, nextLevel: 1, rarity: this.rollRarity(def, rng) });
+      offers.push({ id, def, nextLevel: 1, rarity: roll(def) });
       pool.splice(idx, 1);
       weights.splice(idx, 1);
       break;
@@ -112,7 +114,7 @@ export class EvolutionSystem {
       }
       const def = pool[idx];
       const nextLevel = this.level(def.id) + 1;
-      offers.push({ id: def.id, def, nextLevel, rarity: this.rollRarity(def, rng), branchPick: !!def.branch && nextLevel === def.branch.at });
+      offers.push({ id: def.id, def, nextLevel, rarity: roll(def), branchPick: !!def.branch && nextLevel === def.branch.at });
       pool.splice(idx, 1);
       weights.splice(idx, 1);
     }
@@ -146,6 +148,19 @@ export class EvolutionSystem {
     }
     this.hooked = this.order.map((oid) => EVOLUTION_MAP[oid]).filter((d) => d.hooks).map((d) => ({ def: d, hooks: d.hooks! }));
     return isNew;
+  }
+
+  /** Removes one level of an evolution (it is lost entirely at level 0). */
+  removeLevel(id: string) {
+    const def = EVOLUTION_MAP[id];
+    if (!def || !this.levels[id]) return;
+    this.levels[id]--;
+    if (def.affinity === 'heaven') this.heaven--;
+    else if (def.affinity === 'hell') this.hell--;
+    else if (def.affinity === 'abyss') this.abyss--;
+    if (def.branch && this.levels[id] < def.branch.at) delete this.branches[id];
+    if (this.levels[id] <= 0) { delete this.levels[id]; this.order = this.order.filter((o) => o !== id); }
+    this.hooked = this.order.map((oid) => EVOLUTION_MAP[oid]).filter((d) => d.hooks).map((d) => ({ def: d, hooks: d.hooks! }));
   }
 
   /** Synergies newly made available by owning both parents (not yet owned). */

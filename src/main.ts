@@ -9,7 +9,12 @@ import { PauseScene } from './scenes/PauseScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { CodexScene } from './scenes/CodexScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { PoiScene } from './scenes/PoiScene';
 import { EVOLUTIONS } from './data/evolutions';
+import { POIS } from './data/pois';
+import { biomeAt } from './data/biomes';
+import { ENEMY_MAP } from './data/enemies';
+import { FOOD_MAP } from './data/foods';
 
 /**
  * Sizing: the canvas is rendered at device-pixel resolution (capped for performance) and displayed at
@@ -44,7 +49,7 @@ const game = new Phaser.Game({
   render: { antialias: true, pixelArt: false, powerPreference: 'high-performance' },
   input: { activePointers: 4 },
   fps: { target: 60, smoothStep: true },
-  scene: [BootScene, MenuScene, GameScene, HUDScene, LevelUpScene, PauseScene, GameOverScene, CodexScene, SettingsScene],
+  scene: [BootScene, MenuScene, GameScene, HUDScene, LevelUpScene, PoiScene, PauseScene, GameOverScene, CodexScene, SettingsScene],
 });
 
 function resize() {
@@ -77,4 +82,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 }
 
 (window as any).__HH = game;
-(window as any).__HH_DATA = { EVOLUTIONS };
+(window as any).__HH_DATA = { EVOLUTIONS, POIS };
+(window as any).__HH_BIOME = biomeAt;
+(window as any).__HH_ENEMY = (id: string) => ENEMY_MAP[id];
+(window as any).__HH_FOOD = (id: string) => FOOD_MAP[id];

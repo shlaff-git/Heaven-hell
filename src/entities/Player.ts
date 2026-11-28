@@ -53,6 +53,13 @@ export class Player {
   teleportDash = false;
   burrowDash = false;
   distanceTravelled = 0;
+  /** creature slow (bog horrors, poison) */
+  slowT = 0;
+  /** terrain slow multiplier set each frame by the environment */
+  envSlow = 1;
+  /** food buffs */
+  furyT = 0;
+  swiftT = 0;
   /** notified with the amount actually healed (drives healing-reaction evolutions) */
   onHealed: ((amount: number) => void) | null = null;
 
@@ -123,6 +130,9 @@ export class Player {
     if (this.invuln > 0) this.invuln -= dt;
     if (this.hurtCooldown > 0) this.hurtCooldown -= dt;
     if (this.hidden > 0) this.hidden -= dt;
+    if (this.slowT > 0) this.slowT -= dt;
+    if (this.furyT > 0) this.furyT -= dt;
+    if (this.swiftT > 0) this.swiftT -= dt;
     if (s.shieldCharges > 0 && this.shield < s.shieldCharges) {
       this.shieldTimer += dt;
       if (this.shieldTimer >= s.shieldCooldown) { this.shieldTimer = 0; this.shield++; }
@@ -145,7 +155,7 @@ export class Player {
       this.vx = this.dashDX * sp;
       this.vy = this.dashDY * sp;
     } else {
-      const speed = s.moveSpeed * this.buffs.speed;
+      const speed = s.moveSpeed * this.buffs.speed * this.envSlow * (this.slowT > 0 ? 0.55 : 1) * (this.swiftT > 0 ? 1.25 : 1);
       const tx = mag > 0.01 ? (mx / Math.hypot(mx, my)) * speed * mag : 0;
       const ty = mag > 0.01 ? (my / Math.hypot(mx, my)) * speed * mag : 0;
       const k = 1 - Math.exp(-(mag > 0.01 ? 14 : 10) * dt);

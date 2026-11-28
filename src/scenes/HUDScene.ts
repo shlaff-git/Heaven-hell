@@ -5,7 +5,9 @@ import { EVOLUTION_MAP } from '../data/evolutions';
 import { Controls, type ControlLayout } from '../ui/Controls';
 import { formatTime, text } from '../ui/UI';
 import type { GameScene } from './GameScene';
-import { RUN_LENGTH } from '../config';
+import { RUN_LENGTH, WORLD } from '../config';
+import { BIOMES, bandCenter, BAND, biomeAt } from '../data/biomes';
+import { CYCLE } from '../systems/Environment';
 
 export class HUDScene extends Phaser.Scene {
   game2!: GameScene;
@@ -26,6 +28,12 @@ export class HUDScene extends Phaser.Scene {
   private buildIcons: Phaser.GameObjects.GameObject[] = [];
   private toasts: Phaser.GameObjects.Text[] = [];
   private hpShown = 1;
+  private night!: Phaser.GameObjects.Rectangle;
+  private cycleIcon!: Phaser.GameObjects.Image;
+  private biomeText!: Phaser.GameObjects.Text;
+  private statusText!: Phaser.GameObjects.Text;
+  private poiArrow!: Phaser.GameObjects.Image;
+  private map = { x: 0, y: 0, h: 0 };
   private bars = { x: 0, y: 0, w: 0 };
 
   constructor() { super('HUD'); }
@@ -60,6 +68,12 @@ export class HUDScene extends Phaser.Scene {
 
     this.vignette = this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.25, H * 1.25).setAlpha(0.85).setDepth(-10);
     this.hurt = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setDepth(-9);
+    this.night = this.add.rectangle(0, 0, W, H, 0x0a0626, 0).setOrigin(0).setDepth(-11);
+    this.cycleIcon = this.add.image(W / 2 - 46 * u, top + 54 * u, 'ic_sun').setDisplaySize(18 * u, 18 * u);
+    this.map = { x: W - ins.right - 12 * u, y: top + 150 * u, h: Math.min(190 * u, H * 0.26) };
+    this.biomeText = text(this, this.map.x - 10 * u, this.map.y, '', 10 * u, '#f3e6c4', { bold: true, stroke: true, origin: [1, 0.5] });
+    this.statusText = text(this, W / 2, H - ins.bottom - 196 * u, '', 12 * u, '#ffb08a', { bold: true, stroke: true, wrap: W * 0.8 });
+    this.poiArrow = this.add.image(0, 0, 'ic_poi').setDisplaySize(20 * u, 20 * u).setVisible(false);
 
     const dashR = 40 * u;
     this.L = {
@@ -127,14 +141,21 @@ export class HUDScene extends Phaser.Scene {
 
   toast(msg: string, color = '#f3e6c4') {
     const u = this.u;
-    while (this.toasts.length >= 2) { const old = this.toasts.shift()!; this.tweens.killTweensOf(old); old.destroy(); }
-    const y = this.scale.height * 0.28 + this.toasts.length * 26 * u;
-    const t = text(this, this.scale.width / 2, y, msg, 17 * u, color, { title: true, stroke: true, wrap: this.scale.width * 0.9 });
+    while (this.toasts.length >= 2) { const old = this.toasts.pop()!; this.tweens.killTweensOf(old); old.destroy(); }
+    const base = this.scale.height * 0.28;
+    const size = msg.length > 34 ? 13 * u : msg.length > 24 ? 15 * u : 17 * u;
+    const t = text(this, this.scale.width / 2, base, msg, size, color, { title: true, stroke: true, wrap: this.scale.width * 0.9 });
+    // push older toasts down so nothing overlaps
+    let y = base + t.height / 2 + 6 * u;
+    for (const o of this.toasts) {
+      this.tweens.add({ targets: o, y: y + o.height / 2, duration: 150 });
+      y += o.height + 6 * u;
+    }
     t.setAlpha(0).setScale(0.9);
-    this.toasts.push(t);
+    this.toasts.unshift(t);
     this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.tweens.add({
-      targets: t, alpha: 0, y: y - 20 * u, delay: 2200, duration: 500,
+      targets: t, alpha: 0, delay: 2400, duration: 500,
       onComplete: () => { t.destroy(); this.toasts = this.toasts.filter((o) => o !== t); },
     });
   }
@@ -267,6 +288,49 @@ export class HUDScene extends Phaser.Scene {
       }
       this.ultIcon.setTint(ult.ready ? 0xffffff : 0x7a7088).setAlpha(ult.ready ? 1 : 0.6);
     }
+
+    // ── environment: night, cycle, depth map, warnings, POI compass ──
+    const env = sc.env;
+    this.night.setFillStyle(0x0a0626, env.night * 0.38);
+    this.cycleIcon.setTexture(env.phase === 'night' ? 'ic_moon' : 'ic_sun').setTint(env.phase === 'night' ? 0xff8a6a : 0xffe27a);
+    const cyc = (env.time % CYCLE) / CYCLE;
+    g.lineStyle(2 * u, env.phase === 'night' ? 0xff8a6a : 0xffe27a, 0.7);
+    g.beginPath(); g.arc(this.cycleIcon.x, this.cycleIcon.y, 13 * u, -Math.PI / 2, -Math.PI / 2 + cyc * Math.PI * 2); g.strokePath();
+
+    const M = this.map;
+    const toMap = (wy: number) => M.y + (wy / WORLD.H - 0.5) * M.h;
+    for (const b of BIOMES) {
+      const c = bandCenter(b);
+      g.fillStyle(b.color, 0.9).fillRect(M.x - 4 * u, toMap(c - BAND / 2), 8 * u, (BAND / WORLD.H) * M.h);
+    }
+    g.lineStyle(1.5 * u, 0x000000, 0.8).strokeRect(M.x - 4 * u, M.y - M.h / 2, 8 * u, M.h);
+    g.fillStyle(0x8a5cff, 1).fillRect(M.x - 6 * u, toMap(WORLD.RIFT_Y) - 1 * u, 12 * u, 2 * u);
+    for (const poi of sc.world.pois) if (!poi.used) g.fillStyle(poi.def.glow, 0.9).fillRect(M.x + 6 * u, toMap(poi.y) - 1 * u, 4 * u, 2 * u);
+    const py = toMap(p.y);
+    g.fillStyle(0xffffff, 1).fillCircle(M.x, py, 4 * u);
+    g.lineStyle(1.5 * u, 0x000000, 1).strokeCircle(M.x, py, 4 * u);
+    const here = biomeAt(p.x, p.y);
+    this.biomeText.setText(here.name).setY(py).setColor(here.title);
+
+    const status: string[] = [];
+    if (env.warning) status.push(`${env.warning.label}  −${env.warning.dps.toFixed(1)}/s`);
+    if (p.furyT > 0) status.push(`FURY ${Math.ceil(p.furyT)}s`);
+    if (p.swiftT > 0) status.push(`SWIFT ${Math.ceil(p.swiftT)}s`);
+    if (p.slowT > 0) status.push('SLOWED');
+    for (const m of r.timed) status.push(`${m.label} ${Math.ceil(m.t)}s`);
+    this.statusText.setText(status.join('\n'));
+
+    const poi = sc.poi.nearestUnused();
+    const cam = sc.cameras.main;
+    if (poi && !cam.worldView.contains(poi.x, poi.y - 20)) {
+      const ang = Math.atan2(poi.y - p.y, poi.x - p.x);
+      const ax = this.scale.width / 2 + Math.cos(ang) * this.scale.width * 0.42;
+      const ay = this.scale.height * 0.5 + Math.sin(ang) * this.scale.height * 0.36;
+      this.poiArrow.setVisible(true).setPosition(ax, ay).setTint(poi.def.glow).setAlpha(0.65 + Math.sin(r.time * 4) * 0.25);
+      g.fillStyle(poi.def.glow, 0.8);
+      const tx = ax + Math.cos(ang) * 16 * u, ty = ay + Math.sin(ang) * 16 * u;
+      g.fillTriangle(tx + Math.cos(ang) * 8 * u, ty + Math.sin(ang) * 8 * u, tx + Math.cos(ang + 2.4) * 6 * u, ty + Math.sin(ang + 2.4) * 6 * u, tx + Math.cos(ang - 2.4) * 6 * u, ty + Math.sin(ang - 2.4) * 6 * u);
+    } else this.poiArrow.setVisible(false);
 
     // low health pulse
     if (hpK < 0.3 && p.alive) this.vignette.setTint(0xff2020).setAlpha(0.7 + Math.sin(r.time * 6) * 0.2);

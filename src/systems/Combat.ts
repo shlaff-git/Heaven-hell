@@ -32,7 +32,8 @@ export class Combat {
     const s = p.stats;
     const src = o.source ?? 'attack';
     const dot = DOT.has(src);
-    let dmg = o.raw ? amount : amount * s.damage * p.buffs.damage;
+    let dmg = o.raw ? amount : amount * s.damage * p.buffs.damage * (p.furyT > 0 ? 1.25 : 1);
+    if (e.def.armor && !dot) dmg *= 1 - e.def.armor;
     let crit = false;
     if (o.crit !== false && !dot) {
       if (p.guaranteedCrits > 0) { crit = true; p.guaranteedCrits--; }
@@ -75,18 +76,23 @@ export class Combat {
     const color = def.realm === 'heaven' ? 0xffe9a0 : def.realm === 'hell' ? 0xff6a3a : 0xb080ff;
     sc.fx.burst(e.x, e.y, color, e.elite || def.behaviour === 'boss' ? 40 : 10);
     Sfx.kill();
-    for (const [foodId, chance] of def.drops) {
-      if (Math.random() < chance) {
-        const f = FOOD_MAP[foodId];
-        if (f) sc.food.spawn(f, e.x + (Math.random() - 0.5) * e.r * 1.6, e.y + (Math.random() - 0.5) * e.r * 1.6, true);
-      }
-    }
-    if (e.elite) {
-      for (let i = 0; i < 3; i++) sc.food.spawn(FOOD_MAP.crystal, e.x + (Math.random() - 0.5) * 40, e.y + (Math.random() - 0.5) * 40, true);
+    const drop = (id: string, spread: number) => { const f = FOOD_MAP[id]; if (f) sc.food.spawn(f, e.x + (Math.random() - 0.5) * spread, e.y + (Math.random() - 0.5) * spread, true, e.rich); };
+    const rolls = e.grown ? 3 : 1;
+    for (let k = 0; k < rolls; k++) for (const [foodId, chance] of def.drops) if (Math.random() < chance) drop(foodId, e.r * 1.6);
+    // scavengers give back what they stole, with interest
+    for (let k = 0; k < e.eaten && def.behaviour === 'scavenger'; k++) drop(Math.random() < 0.2 ? 'crystal' : 'flesh', 40);
+    if (e.elite || e.alpha) {
+      for (let i = 0; i < 3; i++) drop('crystal', 40);
       sc.run.essence += 3;
+      if (e.alpha) sc.run.alphas++;
     }
+    if (def.shatter) {
+      for (let i = 0; i < def.shatter; i++) sc.projectiles.enemyShot(e.x, e.y, (i / def.shatter) * Math.PI * 2, 170, 10 * sc.director.dmgMult, 'pj_holy_enemy');
+      sc.fx.burst(e.x, e.y, 0xbfe0ff, 20, true);
+    }
+    if (e.tag === 'trial') sc.onTrialKill();
     if (def.essence) sc.run.essence += def.essence;
-    sc.gainXp(def.xp * sc.richness);
+    sc.gainXp(def.xp * sc.richness * e.rich);
     const wasBoss = def.behaviour === 'boss';
     const x = e.x, y = e.y;
     sc.evo.each('onKill', (h, l) => h(sc, l, e));

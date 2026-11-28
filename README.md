@@ -23,6 +23,7 @@ node scripts/smoke-test.mjs           # 18 end-to-end checks on an emulated iPho
 node scripts/balance-bot.mjs 3 0.7    # bot plays full runs (skill 0..1) and prints a pacing log
 node scripts/screens.mjs              # layout screenshots across 4 phone sizes + desktop
 node scripts/evo-test.mjs             # every evolution & path changes gameplay + visuals; max-build chaos run
+node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
 ```
 
 ## Controls
@@ -44,7 +45,7 @@ src/
   main.ts                 Phaser config, device-pixel sizing, rotate overlay, service worker
   config.ts               world/engine constants, palette
   core/                   Stats model, SaveManager (localStorage), procedural Audio, Layout (safe areas, UI unit)
-  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts  ← add content here
+  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts  ← add content here
   entities/               Player, Enemy, Food, Projectile/Hazard (plain pooled objects + sprites)
   systems/
     EvolutionSystem.ts    offers (rarity + build-weighted), prerequisites/exclusions, stats recompute
@@ -57,6 +58,9 @@ src/
     ProjectileManager.ts  player/enemy projectiles, explosions, ground hazards
     SpatialGrid.ts        uniform grid for neighbour queries
     FX.ts                 particles, slashes, rings, lightning, damage numbers, shake (all pooled)
+    Environment.ts        day/night cycle, ambient heat/radiance, pools, telegraphed hazards
+    PoiSystem.ts          points of interest: hold to interact, resolve choices
+    AllyManager.ts        summons, familiars, befriended creatures
   weapons/                one file per weapon + Ultimates.ts
   gfx/Textures.ts         procedural placeholder art (swap any key for real art in BootScene)
   gfx/PlayerVisual.ts     MODULAR CREATURE RIG: each evolution adds animated body parts

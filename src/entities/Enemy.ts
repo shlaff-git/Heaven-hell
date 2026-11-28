@@ -38,6 +38,24 @@ export class Enemy {
   /** per-source hit cooldowns (orbs, auras) */
   hitCd: Record<string, number> = {};
   elite = false;
+  /** pack leader with a crown: bigger, tougher, richer */
+  alpha = false;
+  /** evolved late-run variant (Ascended / Corrupted) */
+  variant = 0;
+  /** food eaten (grazers grow when well fed; scavengers drop what they stole) */
+  eaten = 0;
+  grown = false;
+  /** charm progress for befriendable creatures */
+  charm = 0;
+  /** xp multiplier of the biome it spawned in */
+  rich = 1;
+  /** special tags: 'trial', 'guardian' */
+  tag = '';
+  /** prey creature this predator is chasing */
+  prey: Enemy | null = null;
+  /** food target for grazers / scavengers */
+  food: { x: number; y: number; active: boolean } | null = null;
+  badge: Phaser.GameObjects.Image | null = null;
   phase = 0;
   baseScale = 1;
   id = 0;

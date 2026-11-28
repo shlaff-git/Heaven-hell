@@ -16,7 +16,18 @@ import { ProjectileManager } from '../systems/ProjectileManager';
 import { WeaponSystem } from '../systems/WeaponSystem';
 import { AllyManager } from '../systems/AllyManager';
 import type { BranchKey } from '../data/evoTypes';
-import { buildWorld, BIOME_NAMES } from '../world/WorldBuilder';
+import { buildWorld, type World } from '../world/WorldBuilder';
+import { Environment } from '../systems/Environment';
+import { PoiSystem } from '../systems/PoiSystem';
+import { biomeAt, type BiomeDef } from '../data/biomes';
+import type { EvolutionDef } from '../data/evolutions';
+import type { Rarity } from '../core/types';
+import type { Stats } from '../core/Stats';
+
+/** Permanent run modifiers from points of interest. */
+export interface RunMods { maxHp: number; damage: number; xpGain: number; attackSpeed: number; moveSpeed: number; dashCharges: number; shieldCharges: number; }
+type MultKey = 'maxHp' | 'damage' | 'xpGain' | 'attackSpeed' | 'moveSpeed';
+export interface TimedMod { label: string; mods: Partial<Record<MultKey, number>>; t: number; after?: TimedMod; }
 import type { HUDScene } from './HUDScene';
 
 export interface RunState {
@@ -41,6 +52,15 @@ export interface RunState {
   /** synergies already announced this run */
   announced: string[];
   rareEaten: number;
+  mods: RunMods;
+  timed: TimedMod[];
+  poisUsed: number;
+  charmed: number;
+  alphas: number;
+  biomesVisited: string[];
+  deepest: number;
+  trialLeft: number;
+  natureKills: number;
 }
 
 export interface RunSummary {
@@ -75,7 +95,10 @@ export class GameScene extends Phaser.Scene {
   private levelDelay = 0;
   private ended = false;
   private timeScaleK = 1;
-  private realm: Realm | null = null;
+  private biome: BiomeDef | null = null;
+  world!: World;
+  env!: Environment;
+  poi!: PoiSystem;
   private onVis = () => { if (document.hidden) this.openPause(); };
 
   constructor() { super('Game'); }
@@ -86,15 +109,18 @@ export class GameScene extends Phaser.Scene {
     this.levelDelay = 0;
     this.ended = false;
     this.timeScaleK = 1;
-    this.realm = null;
+    this.biome = null;
     this.inputState = createInputState();
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
       essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, hookState: {}, announced: [],
+      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0,
     };
 
-    buildWorld(this);
+    this.world = buildWorld(this);
     this.fx = new FX(this);
+    this.env = new Environment(this);
+    this.poi = new PoiSystem(this);
     this.evo = new EvolutionSystem();
     this.player = new Player(this, WORLD.W / 2, WORLD.RIFT_Y + 6);
     this.enemies = new EnemyManager(this);
@@ -149,13 +175,26 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  eat(def: FoodDef, x: number, y: number) {
+  eat(def: FoodDef, x: number, y: number, rich = 1) {
     const r = this.run;
+    const p = this.player;
+    switch (def.effect) {
+      case 'fury': p.furyT = 20; this.fx.text(x, y - 10, 'FURY', '#ffd23a', 0.45); break;
+      case 'swift': p.swiftT = 15; break;
+      case 'burn': p.hp = Math.max(1, p.hp - 5); this.fx.text(x, y - 10, 'SCALDING', '#ff8a3a', 0.4); break;
+      case 'gamble': {
+        const roll = Math.random();
+        if (roll < 0.3) { p.hp = Math.max(1, p.hp - p.stats.maxHp * 0.12); p.slowT = 2; this.fx.text(x, y - 10, 'POISONED', '#a8ff5a', 0.45); }
+        else if (roll < 0.65) { p.furyT = 15; this.fx.text(x, y - 10, 'FURY', '#ffd23a', 0.45); }
+        else { p.swiftT = 15; p.heal(15); this.fx.text(x, y - 10, 'VIGOUR', '#7aff9a', 0.45); }
+        break;
+      }
+    }
     r.eaten++;
     r.combo = r.comboTimer > 0 ? r.combo + 1 : 1;
     r.comboTimer = 1.4;
     const comboBonus = 1 + Math.min(0.5, (r.combo - 1) * 0.04);
-    this.gainXp(def.xp * comboBonus * this.richness);
+    this.gainXp(def.xp * comboBonus * this.richness * rich);
     if (def.heal) {
       const healed = this.player.heal(def.heal);
       if (healed >= 1) this.fx.text(x, y, `+${Math.round(healed)}`, '#7aff9a', 0.4);
@@ -185,6 +224,58 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('LevelUp', { offers, level: this.run.level - this.pendingLevels + 1, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake });
   }
 
+  /** Opens an evolution choice outside of levelling (shrines, altars, trials). */
+  openSpecialOffer(title: string, filter: (d: EvolutionDef) => boolean, minRarity: Rarity) {
+    const offers = this.evo.rollOffers(this.run.level, 3, Math.random, { filter, minRarity });
+    if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? 'a' : undefined, true); return; }
+    this.levelUpOpen = true;
+    this.hud?.controls?.reset();
+    Sfx.levelUp();
+    this.scene.pause();
+    this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title, special: true });
+  }
+
+  /** Removes one level of an evolution (demon altar trades). */
+  loseEvolutionLevel(id: string) {
+    this.evo.removeLevel(id);
+    this.refreshStats();
+    this.player.visual.setBuild(this.evo.buildInfo());
+    this.weapons.sync();
+    this.hud?.refreshBuild();
+  }
+
+  addTimedMod(label: string, mods: TimedMod['mods'], t: number, after?: TimedMod) {
+    this.run.timed.push({ label, mods, t, after });
+    this.refreshStats();
+    this.hud?.toast(label, '#ffd27a');
+  }
+
+  clearTimedDebuffs() {
+    this.run.timed = this.run.timed.filter((m) => Object.values(m.mods).every((v) => (v ?? 1) >= 1));
+    this.refreshStats();
+  }
+
+  spawnGuardians(x: number, y: number, ids: string[], elite: boolean, tag = 'guardian') {
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2;
+      const e = this.director.spawnSpecific(id, x + Math.cos(a) * 70, y + Math.sin(a) * 70, elite, tag);
+      if (e) this.fx.burst(e.x, e.y, 0xffffff, 14, true);
+    });
+  }
+
+  startTrial(x: number, y: number, ids: string[]) {
+    this.run.trialLeft = ids.length;
+    this.spawnGuardians(x, y, ids, true, 'trial');
+  }
+
+  onTrialKill() {
+    this.run.trialLeft--;
+    if (this.run.trialLeft === 0) {
+      this.hud?.toast('TRIAL COMPLETE', '#ffe9a0');
+      this.time.delayedCall(400, () => this.openSpecialOffer('THE TRIAL REWARDS YOU', () => true, 'legendary'));
+    }
+  }
+
   /** Called by the LevelUp scene when the player taps a card. */
   /** Spends a reroll and returns fresh offers (null if none left). */
   reroll(): Offer[] | null {
@@ -202,11 +293,15 @@ export class GameScene extends Phaser.Scene {
       s.moveSpeed *= 1 + hs.hooves * 0.03 * this.evo.potency('fleet_hooves');
       if (this.evo.level('fleet_hooves') >= 3) s.attackSpeed *= 1 + hs.hooves * 0.02;
     }
-    this.player.setStats(s);
+    const m = this.run.mods;
+    s.maxHp *= m.maxHp; s.damage *= m.damage; s.xpGain *= m.xpGain; s.attackSpeed *= m.attackSpeed; s.moveSpeed *= m.moveSpeed;
+    s.dashCharges += m.dashCharges; s.shieldCharges += m.shieldCharges;
+    for (const t of this.run.timed) for (const [k, v] of Object.entries(t.mods)) (s as unknown as Record<string, number>)[k] *= v as number;
+    this.player.setStats(s as Stats);
   }
 
-  applyChoice(offer: Offer, branch?: BranchKey) {
-    this.pendingLevels = Math.max(0, this.pendingLevels - 1);
+  applyChoice(offer: Offer, branch?: BranchKey, special = false) {
+    if (!special) this.pendingLevels = Math.max(0, this.pendingLevels - 1);
     this.levelUpOpen = false;
     this.levelDelay = 0.35;
     const p = this.player;
@@ -325,8 +420,20 @@ export class GameScene extends Phaser.Scene {
       this.fx.sprite('soft', this.player.x, this.player.y, { life: 0.25, s0: 0.5 * this.player.stats.size, s1: 0.1, tint: col, alpha: 0.6 });
     }
 
+    this.env.update(dt);
+    this.world.update(dt, this.cameras.main);
     this.director.update(dt);
     this.enemies.update(dt);
+    this.poi.update(dt);
+    if (r.timed.length) {
+      let changed = false;
+      for (let i = r.timed.length - 1; i >= 0; i--) {
+        const m = r.timed[i];
+        m.t -= dt;
+        if (m.t <= 0) { r.timed.splice(i, 1); changed = true; if (m.after) { r.timed.push(m.after); this.hud?.toast(m.after.label, '#ff8a8a'); } }
+      }
+      if (changed) this.refreshStats();
+    }
     if (this.player.alive) {
       this.weapons.update(dt);
       this.evo.each('tick', (h, l, def) => h(this, l, dt, this.evo.branch(def.id)));
@@ -336,13 +443,16 @@ export class GameScene extends Phaser.Scene {
     this.food.update(dt);
     this.fx.update(dt);
 
-    const realm: Realm = this.player.y < WORLD.RIFT_Y ? 'heaven' : 'hell';
-    if (realm !== this.realm) {
-      if (this.realm !== null) {
-        const b = BIOME_NAMES[realm];
-        this.hud?.toast(`${b.realm} — ${b.biome}`, b.color);
+    const biome = biomeAt(this.player.x, this.player.y);
+    if (biome !== this.biome) {
+      if (this.biome !== null) {
+        const depth = ['', ' · Depth II', ' · Depth III', ' · Depth IV'][biome.depth];
+        this.hud?.toast(`${biome.realm.toUpperCase()} — ${biome.name}${depth}`, biome.title);
+        if (biome.ambient && biome.depth >= 2 && !r.biomesVisited.includes(biome.id)) this.hud?.toast(biome.ambient.label, '#ffb08a');
       }
-      this.realm = realm;
+      if (!r.biomesVisited.includes(biome.id)) r.biomesVisited.push(biome.id);
+      r.deepest = Math.max(r.deepest, biome.depth);
+      this.biome = biome;
     }
 
     if (this.pendingLevels > 0 && !this.levelUpOpen && this.player.alive && !this.run.bossDefeated) {

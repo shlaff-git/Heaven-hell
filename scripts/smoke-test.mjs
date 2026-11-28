@@ -68,6 +68,8 @@ check('world populated', s1.enemies > 3 && s1.food > 20, `enemies=${s1.enemies} 
 await page.screenshot({ path: `${OUT}/02-gameplay.png` });
 
 // force a level up and pick a card by tapping
+await page.evaluate(() => { if (window.__HH.scene.isActive('Poi')) { window.__HH.scene.getScene('Poi').finish(window.__HH_GAME, 0, -1); } });
+await sleep(200);
 await page.evaluate(() => window.__HH_GAME.gainXp(window.__HH_GAME.run.xpNext + 1));
 await page.waitForFunction(() => window.__HH.scene.isActive('LevelUp'), null, { timeout: 3000 });
 await sleep(900);

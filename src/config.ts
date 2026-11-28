@@ -1,9 +1,9 @@
 /** Global tuning constants. Gameplay numbers live in /data; this is engine/world level config. */
 export const WORLD = {
   W: 3200,
-  H: 3200,
+  H: 4800,
   /** y coordinate of the rift. North (smaller y) is Heaven, south is Hell. */
-  RIFT_Y: 1600,
+  RIFT_Y: 2400,
   RIFT_HALF: 120,
 };
 

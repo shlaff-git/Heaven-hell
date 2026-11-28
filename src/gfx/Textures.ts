@@ -458,5 +458,183 @@ export function generateTextures(scene: Phaser.Scene) {
   I('ic_horizon', (g) => { g.lineStyle(5, W); g.strokeEllipse(40, 40, 72, 26); g.fillStyle(W); g.fillCircle(40, 40, 18); g.fillStyle(OUT); g.fillCircle(40, 40, 12); });
   I('ic_reroll', (g) => { g.lineStyle(7, W); g.beginPath(); g.arc(40, 40, 26, -2.6, 1.8); g.strokePath(); poly(g, [{ x: 8, y: 22 }, { x: 28, y: 18 }, { x: 16, y: 38 }], W); });
 
+
+  // ═════ Phase 3: biome grounds ═════
+  const ground = (key: string, base: number, blobs: number[], specks: number[], extra?: (g: G, rnd: Phaser.Math.RandomDataGenerator) => void) =>
+    make(scene, key, 256, 256, (g) => {
+      const rnd = new Phaser.Math.RandomDataGenerator([key]);
+      g.fillStyle(base); g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 26; i++) { g.fillStyle(rnd.pick(blobs), 0.75); g.fillEllipse(rnd.between(0, 256), rnd.between(0, 256), rnd.between(30, 90), rnd.between(18, 50)); }
+      for (let i = 0; i < 90; i++) { g.fillStyle(rnd.pick(specks), 0.85); g.fillCircle(rnd.between(0, 256), rnd.between(0, 256), rnd.between(1, 2)); }
+      extra?.(g, rnd);
+    });
+  ground('gr_gardens', 0x8f9b74, [0x9aa67e, 0x85916b, 0xa3a87f], [0xb6bf8c, 0x76835c, 0xfff4c0], (g, r) => { for (let i = 0; i < 120; i++) { g.fillStyle(r.pick([0xb6bf8c, 0x76835c]), 0.8); g.fillRect(r.between(0, 256), r.between(0, 256), 2, r.between(4, 8)); } });
+  ground('gr_sanctuary', 0xb8a57a, [0xc4b285, 0xaa9870, 0xcdbd90], [0xe8d8a8, 0x8a7a58, 0xffe9a0], (g, r) => {
+    g.lineStyle(2, 0x8a7a58, 0.55); for (let x = 0; x <= 256; x += 64) g.lineBetween(x, 0, x, 256); for (let y = 0; y <= 256; y += 64) g.lineBetween(0, y, 256, y);
+    for (let i = 0; i < 5; i++) { g.lineStyle(2, 0xffe27a, 0.5); g.strokeCircle(r.between(20, 236), r.between(20, 236), r.between(6, 14)); }
+  });
+  ground('gr_clouds', 0xc8d8ec, [0xdae6f4, 0xb8cce4, 0xe8f0fa], [0xffffff, 0xa8bcd8], (g, r) => { for (let i = 0; i < 18; i++) { g.fillStyle(0xffffff, 0.35); g.fillCircle(r.between(0, 256), r.between(0, 256), r.between(14, 34)); } });
+  ground('gr_crystal', 0x5a6a9a, [0x6a7cb0, 0x4a5a88, 0x7a8ac0], [0xcfe0ff, 0x9ab8ff, 0xffffff], (g, r) => {
+    for (let i = 0; i < 14; i++) { const x = r.between(0, 256), y = r.between(0, 256), s = r.between(6, 14); poly(g, [{ x, y: y - s }, { x: x + s * 0.6, y }, { x, y: y + s }, { x: x - s * 0.6, y }], r.pick([0x9ab8ff, 0xc8a0ff, 0xbfe8ff]), 0.55); }
+  });
+  ground('gr_ashen', 0x2c1c1e, [0x34201f, 0x261719, 0x3a2422], [0x4a3a38, 0x1a1012, 0xff7a2a], (g, r) => {
+    for (let i = 0; i < 9; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(2, 0x6a2a18, 0.8); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += r.between(-22, 22); y += r.between(-22, 22); g.lineTo(x, y); } g.strokePath(); }
+  });
+  ground('gr_forest', 0x2a1210, [0x381814, 0x200c0a, 0x3a1a10], [0x5a2a18, 0x140806, 0xff5a1a], (g, r) => { for (let i = 0; i < 40; i++) { g.fillStyle(r.pick([0x4a1a10, 0x6a2a14]), 0.8); g.fillEllipse(r.between(0, 256), r.between(0, 256), 8, 4); } });
+  ground('gr_marsh', 0x3a0c14, [0x4a1018, 0x2a080e, 0x5a1420], [0x7a1a24, 0x1a0408, 0xff4a5a], (g, r) => { for (let i = 0; i < 10; i++) { g.lineStyle(2, 0x6a1420, 0.6); g.strokeEllipse(r.between(0, 256), r.between(0, 256), r.between(20, 40), r.between(8, 14)); } });
+  ground('gr_volcanic', 0x1a1210, [0x221614, 0x120c0a, 0x2a1a14], [0x3a2a24, 0x0a0606, 0xff6a1a], (g, r) => {
+    for (let i = 0; i < 7; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(3, 0xff5a1a, 0.7); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += r.between(-24, 24); y += r.between(-24, 24); g.lineTo(x, y); } g.strokePath(); }
+  });
+  // pools (tinted soft blobs with a rim)
+  make(scene, 'pool', 128, 96, (g) => { g.fillStyle(0xffffff, 0.35); g.fillEllipse(64, 48, 124, 92); g.fillStyle(0xffffff, 0.75); g.fillEllipse(64, 48, 108, 78); g.fillStyle(0xffffff, 1); g.fillEllipse(62, 46, 90, 62); });
+
+  // ═════ Phase 3: props ═════
+  make(scene, 'pr_column', 44, 110, (g) => { g.fillStyle(0x000000, 0.25); g.fillEllipse(22, 104, 42, 10); g.fillStyle(0xd8c89a); g.fillRect(4, 94, 36, 10); g.fillRect(6, 8, 32, 8); poly(g, [{ x: 10, y: 16 }, { x: 34, y: 16 }, { x: 32, y: 94 }, { x: 12, y: 94 }], 0xf2e8cc, 1, 3); g.fillStyle(0xd8c89a); for (let i = 0; i < 3; i++) g.fillRect(15 + i * 6, 20, 2, 72); g.fillStyle(0xffe27a); g.fillRect(6, 8, 32, 3); });
+  make(scene, 'pr_brazier', 40, 60, (g) => { glow(g, 20, 14, 18, 0xffd86a, 0.08, 6); g.fillStyle(0x8a6a2a); g.fillRect(17, 24, 6, 32); poly(g, [{ x: 4, y: 16 }, { x: 36, y: 16 }, { x: 28, y: 28 }, { x: 12, y: 28 }], 0xd8b060, 1, 2); poly(g, [{ x: 20, y: 0 }, { x: 28, y: 14 }, { x: 12, y: 14 }], 0xfff0a0); });
+  make(scene, 'pr_harp', 50, 70, (g) => { g.lineStyle(5, 0xffe27a); g.beginPath(); g.arc(30, 40, 26, Math.PI * 0.8, Math.PI * 1.7); g.strokePath(); g.lineBetween(10, 62, 44, 10); g.lineStyle(1.5, 0xfff6e0, 0.8); for (let i = 0; i < 5; i++) g.lineBetween(14 + i * 6, 56 - i * 8, 14 + i * 6, 24 + i * 2); });
+  make(scene, 'pr_crystal', 60, 90, (g) => { g.fillStyle(0x000000, 0.25); g.fillEllipse(30, 84, 50, 10); poly(g, [{ x: 30, y: 2 }, { x: 44, y: 30 }, { x: 40, y: 84 }, { x: 20, y: 84 }, { x: 16, y: 30 }], 0x9ab8ff, 0.95, 3); poly(g, [{ x: 30, y: 2 }, { x: 44, y: 30 }, { x: 30, y: 40 }], 0xe0ecff, 0.9); poly(g, [{ x: 14, y: 50 }, { x: 22, y: 60 }, { x: 18, y: 84 }, { x: 6, y: 84 }], 0xc8a0ff, 0.9, 2); poly(g, [{ x: 48, y: 46 }, { x: 56, y: 84 }, { x: 40, y: 84 }], 0xbfe8ff, 0.9, 2); });
+  make(scene, 'pr_deadtree', 80, 120, (g) => {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(40, 114, 50, 12);
+    poly(g, [{ x: 34, y: 116 }, { x: 36, y: 60 }, { x: 18, y: 30 }, { x: 24, y: 28 }, { x: 40, y: 52 }, { x: 46, y: 18 }, { x: 52, y: 20 }, { x: 48, y: 56 }, { x: 64, y: 40 }, { x: 68, y: 44 }, { x: 48, y: 70 }, { x: 46, y: 116 }], 0x2a1410, 1, 3);
+    for (let i = 0; i < 6; i++) { g.fillStyle(0xff5a1a, 0.9); g.fillCircle(18 + i * 9, 26 + (i % 3) * 14, 2.5); }
+  });
+  make(scene, 'pr_reeds', 50, 60, (g) => { for (let i = 0; i < 7; i++) { poly(g, crescent(10 + i * 5, 60, 6 + i * 6, 4 + (i % 2) * 10, 3, 5), 0x5a1018, 1, 1.5); } for (let i = 0; i < 3; i++) poly(g, ell(12 + i * 12, 10 + i * 4, 3, 7), 0x8a2a1a, 1, 1.5); });
+  make(scene, 'pr_obsidian', 70, 80, (g) => { g.fillStyle(0x000000, 0.3); g.fillEllipse(35, 74, 60, 12); poly(g, [{ x: 10, y: 74 }, { x: 18, y: 20 }, { x: 34, y: 4 }, { x: 52, y: 24 }, { x: 60, y: 74 }], 0x140a10, 1, 3); poly(g, [{ x: 34, y: 4 }, { x: 52, y: 24 }, { x: 36, y: 34 }], 0x4a3a5a); g.lineStyle(2, 0xff5a1a, 0.8); g.lineBetween(24, 70, 30, 40); });
+
+  // ═════ Phase 3: creatures ═════
+  make(scene, 'en_warden', 80, 74, (g) => {
+    glow(g, 40, 40, 30, 0xfff0a0, 0.05, 8);
+    poly(g, ell(16, 34, 15, 8, -0.5), 0xffffff, 1, 2.5); poly(g, ell(64, 34, 15, 8, 0.5), 0xffffff, 1, 2.5);
+    poly(g, ell(40, 42, 16, 18), 0xf4e6c8, 1, 3); g.fillStyle(0xd8b060); g.fillRect(32, 46, 16, 6);
+    poly(g, ell(40, 22, 10, 10), 0xffd8c0, 1, 2.5); g.fillStyle(0x203050); g.fillCircle(36, 22, 2); g.fillCircle(44, 22, 2);
+    g.lineStyle(3, 0xffe27a); g.strokeEllipse(40, 8, 20, 6);
+    g.lineStyle(4, 0x7aff9a, 0.8); g.lineBetween(40, 54, 40, 70); g.lineBetween(32, 62, 48, 62);
+  });
+  make(scene, 'en_seraph', 90, 70, (g) => {
+    glow(g, 45, 36, 30, 0xbfe8ff, 0.06, 8);
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) poly(g, ell(45 + sx * (16 + i * 8), 26 + i * 8, 18 - i * 3, 5, sx * (0.4 + i * 0.3)), i === 1 ? 0xdff4ff : 0xffffff, 1, 2);
+    poly(g, ell(45, 38, 9, 12), 0xeaf4ff, 1, 2.5); g.fillStyle(0x3a6aff); g.fillCircle(45, 36, 4);
+    g.lineStyle(2, 0xfff0a0); g.lineBetween(38, 50, 52, 50);
+  });
+  make(scene, 'en_golem', 130, 120, (g) => {
+    g.fillStyle(0x000000, 0.25); g.fillEllipse(65, 112, 100, 14);
+    poly(g, [{ x: 20, y: 100 }, { x: 14, y: 50 }, { x: 34, y: 20 }, { x: 66, y: 8 }, { x: 98, y: 22 }, { x: 116, y: 52 }, { x: 110, y: 100 }], 0x8aa0d8, 1, 4);
+    poly(g, [{ x: 34, y: 20 }, { x: 66, y: 8 }, { x: 98, y: 22 }, { x: 66, y: 44 }], 0xc8d8ff); poly(g, [{ x: 14, y: 50 }, { x: 34, y: 20 }, { x: 40, y: 70 }], 0x6a80c0);
+    poly(g, star(44, 36, 12, 5, 4), 0xe0ecff); g.fillStyle(0x203070); g.fillRect(48, 56, 34, 8); g.fillStyle(0x9fe0ff); g.fillRect(52, 58, 8, 4); g.fillRect(70, 58, 8, 4);
+  });
+  make(scene, 'en_prism', 60, 66, (g) => { glow(g, 30, 32, 28, 0xc8a0ff, 0.07, 8); poly(g, [{ x: 30, y: 4 }, { x: 52, y: 32 }, { x: 30, y: 62 }, { x: 8, y: 32 }], 0xbfe0ff, 0.95, 3); poly(g, [{ x: 30, y: 4 }, { x: 52, y: 32 }, { x: 30, y: 32 }], 0xffffff, 0.8); g.fillStyle(0x6a3aff); g.fillCircle(30, 34, 6); });
+  make(scene, 'en_stalker', 100, 80, (g) => {
+    g.fillStyle(OUT); [24, 40, 64, 80].forEach((x) => g.fillRoundedRect(x - 4, 52, 8, 24, 4));
+    poly(g, ell(52, 44, 38, 20), 0x3a1a14, 1, 4);
+    for (let i = 0; i < 9; i++) poly(g, [{ x: 22 + i * 8, y: 30 }, { x: 26 + i * 8, y: 12 + (i % 2) * 6 }, { x: 30 + i * 8, y: 30 }], 0x5a2a1a, 1, 2);
+    g.fillStyle(0x7aff3a); g.fillCircle(80, 40, 3.5); g.fillCircle(88, 42, 3);
+  });
+  make(scene, 'en_crow', 70, 54, (g) => {
+    poly(g, ell(20, 24, 18, 8, -0.4), 0x1a1214, 1, 2.5); poly(g, ell(50, 24, 18, 8, 0.4), 0x1a1214, 1, 2.5);
+    poly(g, ell(35, 30, 13, 11), 0xe8dcc8, 1, 3); g.fillStyle(0x1a1214); g.fillCircle(31, 26, 4); g.fillCircle(40, 26, 4);
+    g.fillStyle(0xff3a1a); g.fillCircle(31, 26, 1.5); g.fillCircle(40, 26, 1.5); poly(g, [{ x: 32, y: 34 }, { x: 40, y: 34 }, { x: 36, y: 46 }], 0x8a7a60, 1, 1.5);
+  });
+  make(scene, 'en_leech', 54, 40, (g) => { const segs = [[12, 22, 9], [24, 20, 11], [38, 20, 10]]; for (const [x, y, r] of segs) poly(g, ell(x, y, r, r * 0.85), 0x7a0a1a, 1, 2.5); g.fillStyle(0xff4a5a); g.fillCircle(45, 18, 5); g.fillStyle(0x1a0004); g.fillCircle(47, 18, 2.5); for (let i = 0; i < 3; i++) { g.fillStyle(0xff8a9a, 0.6); g.fillEllipse(14 + i * 12, 16, 6, 3); } });
+  make(scene, 'en_bog', 120, 110, (g) => {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(60, 100, 100, 18);
+    poly(g, [{ x: 12, y: 100 }, { x: 18, y: 50 }, { x: 40, y: 18 }, { x: 80, y: 16 }, { x: 102, y: 48 }, { x: 108, y: 100 }], 0x4a1018, 1, 4);
+    for (let i = 0; i < 6; i++) poly(g, [{ x: 18 + i * 16, y: 100 }, { x: 24 + i * 16, y: 112 }, { x: 30 + i * 16, y: 100 }], 0x3a0810, 1, 2);
+    g.fillStyle(0xffe070); g.fillCircle(46, 44, 6); g.fillCircle(74, 44, 6); g.fillStyle(0x1a0000); g.fillCircle(46, 44, 2.5); g.fillCircle(74, 44, 2.5);
+    g.fillStyle(0x1a0004); g.fillEllipse(60, 70, 40, 14); g.fillStyle(0x8aff5a, 0.5); g.fillCircle(30, 60, 5); g.fillCircle(88, 76, 4);
+  });
+  make(scene, 'en_magma', 130, 120, (g) => {
+    glow(g, 65, 62, 54, 0xff5a1a, 0.04, 8);
+    poly(g, [{ x: 14, y: 104 }, { x: 10, y: 60 }, { x: 30, y: 26 }, { x: 64, y: 10 }, { x: 100, y: 26 }, { x: 120, y: 62 }, { x: 114, y: 104 }], 0x2a1410, 1, 4);
+    g.lineStyle(4, 0xff6a1a, 0.95); g.lineBetween(30, 40, 50, 80); g.lineBetween(50, 80, 44, 100); g.lineBetween(80, 30, 90, 70); g.lineBetween(90, 70, 104, 90);
+    g.fillStyle(0xffd23a); g.fillCircle(52, 44, 6); g.fillCircle(78, 44, 6);
+  });
+  make(scene, 'en_wyrm', 90, 60, (g) => {
+    const L: P[] = [], R: P[] = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14; const x = 10 + t * 64, y = 32 + Math.sin(t * 6) * 8; const w = 4 + t * 7; L.push({ x, y: y - w }); R.push({ x, y: y + w }); }
+    poly(g, L.concat(R.reverse()), 0xb8241a, 1, 3);
+    poly(g, ell(76, 30, 12, 10), 0xd8341a, 1, 3); poly(g, crescent(74, 22, 64, 6, -4, 6), 0x3a0a0a, 1, 1.5);
+    g.fillStyle(0xffd23a); g.fillCircle(80, 27, 2.5); for (let i = 0; i < 5; i++) { g.fillStyle(0xff9a3a); g.fillCircle(20 + i * 11, 30 + Math.sin(i) * 6, 2); }
+  });
+  make(scene, 'en_pup', 66, 56, (g) => {
+    g.fillStyle(OUT); [18, 28, 40, 50].forEach((x) => g.fillRoundedRect(x - 3, 36, 6, 16, 3));
+    poly(g, ell(34, 32, 22, 14), 0x6a2a1a, 1, 3); poly(g, ell(52, 22, 12, 11), 0x7a3220, 1, 3);
+    poly(g, [{ x: 46, y: 14 }, { x: 46, y: 2 }, { x: 52, y: 12 }], 0x3a1a10, 1, 1.5); poly(g, [{ x: 56, y: 12 }, { x: 60, y: 2 }, { x: 62, y: 14 }], 0x3a1a10, 1, 1.5);
+    g.fillStyle(0xffd23a); g.fillCircle(55, 20, 2.5); g.fillStyle(0xff7a2a); g.fillCircle(12, 26, 4); g.fillCircle(8, 22, 3);
+  });
+  make(scene, 'en_mimic', 100, 90, (g) => {
+    poly(g, [{ x: 10, y: 80 }, { x: 10, y: 42 }, { x: 90, y: 42 }, { x: 90, y: 80 }], 0x5a2a14, 1, 4);
+    poly(g, [{ x: 8, y: 40 }, { x: 18, y: 10 }, { x: 82, y: 10 }, { x: 92, y: 40 }], 0x6a3218, 1, 4);
+    g.fillStyle(0x1a0004); g.fillRect(12, 38, 76, 10);
+    for (let i = 0; i < 9; i++) { g.fillStyle(0xffffff); g.fillTriangle(14 + i * 8, 38, 20 + i * 8, 38, 17 + i * 8, 46); }
+    g.fillStyle(0xd8b060); g.fillRect(44, 50, 12, 14); g.fillStyle(0xff3a1a); g.fillCircle(30, 24, 4); g.fillCircle(70, 24, 4);
+  });
+
+  // ═════ Phase 3: foods ═════
+  make(scene, 'fd_apple', 40, 42, (g) => { glow(g, 20, 24, 18, 0xffe080, 0.07, 6); poly(g, ell(20, 25, 14, 13), 0xffc823, 1, 2.5); g.fillStyle(0xfff6c0); g.fillCircle(15, 20, 3.5); g.fillStyle(0x6a4a20); g.fillRect(19, 6, 3, 8); poly(g, ell(27, 9, 7, 3, -0.4), 0x7ab84a, 1, 1.5); });
+  make(scene, 'fd_puff', 40, 32, (g) => { for (const [x, y, r] of [[14, 18, 9], [24, 14, 11], [30, 20, 8], [20, 22, 9]]) { g.fillStyle(OUT, 0.5); g.fillCircle(x, y, r + 1.5); } for (const [x, y, r] of [[14, 18, 9], [24, 14, 11], [30, 20, 8], [20, 22, 9]]) { g.fillStyle(0xffffff); g.fillCircle(x, y, r); } g.fillStyle(0xbfe0ff); g.fillCircle(22, 22, 3); });
+  make(scene, 'fd_prism', 40, 48, (g) => { glow(g, 20, 24, 20, 0xa0c8ff, 0.09, 8); poly(g, [{ x: 20, y: 2 }, { x: 34, y: 18 }, { x: 28, y: 44 }, { x: 12, y: 44 }, { x: 6, y: 18 }], 0x9ab8ff, 1, 2.5); poly(g, [{ x: 20, y: 2 }, { x: 34, y: 18 }, { x: 20, y: 22 }], 0xffffff, 0.85); poly(g, [{ x: 6, y: 18 }, { x: 20, y: 22 }, { x: 12, y: 44 }], 0xc8a0ff, 0.9); });
+  make(scene, 'fd_hellshroom', 40, 42, (g) => {
+    g.fillStyle(OUT); g.fillRoundedRect(14, 20, 12, 20, 5); g.fillStyle(0xd8c8e0); g.fillRoundedRect(16, 20, 8, 18, 4);
+    const cap: P[] = []; for (let i = 0; i <= 16; i++) { const a = Math.PI + (i / 16) * Math.PI; cap.push({ x: 20 + Math.cos(a) * 17, y: 22 + Math.sin(a) * 16 }); }
+    poly(g, cap, 0x8a2ad0, 1, 2.5); g.fillStyle(0x6aff3a); g.fillCircle(12, 14, 2.5); g.fillCircle(24, 10, 3); g.fillCircle(29, 17, 2);
+  });
+  make(scene, 'fd_heart', 40, 38, (g) => { glow(g, 20, 20, 18, 0xff3a4a, 0.07, 6); g.fillStyle(OUT); g.fillCircle(13, 15, 10); g.fillCircle(27, 15, 10); g.fillTriangle(3, 18, 37, 18, 20, 36); g.fillStyle(0xd01a2a); g.fillCircle(13, 15, 8); g.fillCircle(27, 15, 8); g.fillTriangle(6, 18, 34, 18, 20, 33); g.fillStyle(0xff8a9a); g.fillCircle(11, 12, 3); });
+  make(scene, 'fd_core', 40, 40, (g) => { glow(g, 20, 20, 20, 0xff6a1a, 0.12, 8); poly(g, ell(20, 20, 13, 13), 0x2a0a06, 1, 2.5); g.lineStyle(3, 0xff8a1a); g.lineBetween(12, 14, 20, 22); g.lineBetween(20, 22, 28, 16); g.lineBetween(20, 22, 18, 30); g.fillStyle(0xfff0a0); g.fillCircle(20, 22, 3); });
+
+  // ═════ Phase 3: points of interest ═════
+  make(scene, 'poi_shrine', 110, 120, (g) => {
+    glow(g, 55, 60, 50, 0xfff0a0, 0.04, 8); g.fillStyle(0x000000, 0.3); g.fillEllipse(55, 112, 100, 14);
+    g.fillStyle(0xc8bc98); g.fillRect(15, 96, 80, 16); g.fillStyle(0xe8dcc0); g.fillRect(20, 90, 70, 8);
+    for (const sx of [-1, 1]) poly(g, ell(55 + sx * 22, 46, 24, 10, sx * 0.9), 0xf6eed8, 1, 3);
+    poly(g, [{ x: 55, y: 34 }, { x: 70, y: 90 }, { x: 40, y: 90 }], 0xf2e8cc, 1, 3); poly(g, ell(55, 28, 9, 10), 0xf2e8cc, 1, 3);
+    g.lineStyle(3, 0xffe27a); g.strokeEllipse(55, 12, 24, 7);
+  });
+  make(scene, 'poi_altar', 110, 100, (g) => {
+    glow(g, 55, 50, 48, 0xff3a2a, 0.04, 8); g.fillStyle(0x000000, 0.35); g.fillEllipse(55, 92, 104, 14);
+    poly(g, [{ x: 12, y: 90 }, { x: 18, y: 50 }, { x: 92, y: 50 }, { x: 98, y: 90 }], 0x2a1416, 1, 3);
+    g.fillStyle(0x3a1a1c); g.fillRect(14, 44, 82, 10); g.fillStyle(0xa0101a); g.fillEllipse(55, 47, 50, 6);
+    for (const x of [20, 90]) { poly(g, crescent(x, 44, x + (x < 55 ? -10 : 10), 8, x < 55 ? 6 : -6, 10), 0xe8dcc8, 1, 2); }
+    poly(g, star(55, 72, 14, 6, 5, Math.PI / 2), 0xff3a2a, 0.9);
+  });
+  make(scene, 'poi_temple', 140, 120, (g) => {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(70, 112, 130, 14);
+    g.fillStyle(0xc8b48a); g.fillRect(8, 98, 124, 14);
+    for (let i = 0; i < 5; i++) { g.fillStyle(0xf0e4c4); g.fillRect(16 + i * 25, 40, 12, 58); g.fillStyle(0xd0c09a); g.fillRect(18 + i * 25, 42, 2, 54); }
+    poly(g, [{ x: 4, y: 40 }, { x: 70, y: 6 }, { x: 136, y: 40 }], 0xe0d0a8, 1, 3); g.fillStyle(0xffe27a); g.fillCircle(70, 28, 6);
+  });
+  make(scene, 'poi_tree', 120, 140, (g) => {
+    glow(g, 60, 60, 50, 0xa04aff, 0.035, 8); g.fillStyle(0x000000, 0.35); g.fillEllipse(60, 132, 70, 14);
+    poly(g, [{ x: 50, y: 134 }, { x: 52, y: 70 }, { x: 22, y: 40 }, { x: 30, y: 36 }, { x: 56, y: 60 }, { x: 60, y: 14 }, { x: 68, y: 16 }, { x: 66, y: 58 }, { x: 94, y: 30 }, { x: 100, y: 36 }, { x: 70, y: 76 }, { x: 70, y: 134 }], 0x1a0e18, 1, 3);
+    for (const [x, y] of [[26, 46], [60, 20], [96, 40], [40, 64], [82, 58]]) { g.fillStyle(OUT); g.fillCircle(x, y + 6, 7); g.fillStyle(0x2a0a2a); g.fillCircle(x, y + 6, 6); g.fillStyle(0xa04aff, 0.8); g.fillCircle(x - 2, y + 4, 2); }
+  });
+  make(scene, 'poi_pool', 140, 90, (g) => {
+    g.fillStyle(0xd8d0b8); g.fillEllipse(70, 48, 136, 80); g.fillStyle(0xb8b098); g.fillEllipse(70, 50, 120, 66);
+    g.fillStyle(0x5ab8ff); g.fillEllipse(70, 50, 108, 56); g.fillStyle(0x9fe0ff, 0.8); g.fillEllipse(60, 44, 60, 22); g.fillStyle(0xffffff, 0.8); g.fillEllipse(52, 40, 20, 6);
+  });
+  const egg = (key: string, c1: number, c2: number) => make(scene, key, 70, 84, (g) => { g.fillStyle(0x000000, 0.3); g.fillEllipse(35, 78, 56, 10); g.fillStyle(0x6a5a40); g.fillEllipse(35, 74, 60, 14); poly(g, ell(35, 44, 24, 32), c1, 1, 3); for (let i = 0; i < 5; i++) { g.fillStyle(c2, 0.8); g.fillCircle(24 + (i % 3) * 10, 30 + i * 7, 4); } g.fillStyle(0xffffff, 0.5); g.fillEllipse(27, 30, 8, 12); });
+  egg('poi_egg', 0xfff0c8, 0xffd86a);
+  egg('poi_egg_hell', 0x6a2a1a, 0xff6a2a);
+  make(scene, 'poi_statue', 140, 90, (g) => {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(70, 80, 130, 14);
+    poly(g, [{ x: 12, y: 74 }, { x: 30, y: 56 }, { x: 110, y: 52 }, { x: 128, y: 72 }], 0xe0d8c0, 1, 3);
+    poly(g, ell(36, 52, 14, 12), 0xe8e0c8, 1, 3); poly(g, ell(90, 40, 34, 12, -0.3), 0xf2ecd8, 1, 3); poly(g, ell(104, 30, 26, 9, -0.6), 0xf2ecd8, 1, 3);
+    g.lineStyle(2, 0x8a8270, 0.7); g.lineBetween(50, 60, 60, 70); g.lineBetween(70, 56, 64, 66); poly(g, [{ x: 120, y: 70 }, { x: 132, y: 60 }, { x: 136, y: 76 }], 0xd0c8b0, 1, 2);
+  });
+  make(scene, 'poi_chest', 100, 80, (g) => {
+    glow(g, 50, 40, 40, 0xffb030, 0.04, 6); g.fillStyle(0x000000, 0.35); g.fillEllipse(50, 74, 90, 12);
+    poly(g, [{ x: 10, y: 72 }, { x: 10, y: 38 }, { x: 90, y: 38 }, { x: 90, y: 72 }], 0x5a2a14, 1, 3);
+    poly(g, [{ x: 8, y: 38 }, { x: 18, y: 14 }, { x: 82, y: 14 }, { x: 92, y: 38 }], 0x6a3218, 1, 3);
+    g.fillStyle(0x3a3a40); g.fillRect(10, 36, 80, 6); g.fillRect(22, 14, 6, 58); g.fillRect(72, 14, 6, 58);
+    g.fillStyle(0xd8b060); g.fillRect(44, 42, 12, 14); g.fillStyle(0xe8dcc8); g.fillCircle(50, 26, 6); g.fillStyle(OUT); g.fillCircle(48, 25, 1.5); g.fillCircle(52, 25, 1.5);
+  });
+
+  // ═════ Phase 3: hazards & HUD ═════
+  make(scene, 'hz_sigil', 128, 128, (g) => { g.lineStyle(5, 0xffffff, 1); g.strokeCircle(64, 64, 58); g.lineStyle(3, 0xffffff, 0.8); g.strokeCircle(64, 64, 40); poly(g, star(64, 64, 38, 16, 6), 0xffffff, 0.4); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.fillStyle(0xffffff); g.fillRect(64 + Math.cos(a) * 49 - 2, 64 + Math.sin(a) * 49 - 2, 4, 4); } });
+  make(scene, 'hz_meteor', 50, 50, (g) => { glow(g, 25, 25, 25, 0xff6a1a, 0.12, 8); g.fillStyle(0x3a1a10); g.fillCircle(25, 25, 12); g.fillStyle(0xff8a2a); g.fillCircle(21, 21, 5); });
+  make(scene, 'hz_spike', 40, 70, (g) => { poly(g, [{ x: 20, y: 0 }, { x: 32, y: 66 }, { x: 8, y: 66 }], 0xbfe0ff, 1, 2.5); poly(g, [{ x: 20, y: 0 }, { x: 32, y: 66 }, { x: 20, y: 60 }], 0xffffff, 0.7); });
+  I('ic_sun', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 16); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.fillTriangle(40 + Math.cos(a - 0.2) * 22, 40 + Math.sin(a - 0.2) * 22, 40 + Math.cos(a) * 36, 40 + Math.sin(a) * 36, 40 + Math.cos(a + 0.2) * 22, 40 + Math.sin(a + 0.2) * 22); } });
+  I('ic_moon', (g) => { g.fillStyle(W); g.fillCircle(40, 40, 30); g.fillStyle(OUT); g.fillCircle(54, 30, 26); });
+  I('ic_poi', (g) => { poly(g, [{ x: 40, y: 4 }, { x: 70, y: 40 }, { x: 40, y: 76 }, { x: 10, y: 40 }], W, 1, 3); g.fillStyle(OUT, 0.5); g.fillCircle(40, 40, 10); });
+
   make(scene, 'ic_lock', 80, 80, (g) => { g.lineStyle(8, W); g.beginPath(); g.arc(40, 34, 16, Math.PI, 0); g.strokePath(); g.fillStyle(W); g.fillRoundedRect(16, 34, 48, 38, 8); });
 }

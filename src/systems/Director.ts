@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { RUN_LENGTH, WORLD } from '../config';
-import { ENEMIES, ENEMY_MAP, type EnemyDef } from '../data/enemies';
+import { ENEMY_MAP, type EnemyDef } from '../data/enemies';
+import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { GameScene } from '../scenes/GameScene';
-import { realmAt } from '../world/WorldBuilder';
+import type { Enemy } from '../entities/Enemy';
 import { Sfx } from '../core/Audio';
 
 /**
- * Run director: controls pacing. Enemy population, spawn mix, scaling, swarm waves, elites and the boss.
+ * Run director: pacing. Population, biome spawn tables, packs, alphas, evolved variants, swarm waves,
+ * elites and the boss. Creatures are scaled by run time and by the depth of the biome they spawn in.
  */
 export class Director {
   private sc: GameScene;
@@ -42,29 +44,56 @@ export class Director {
     return { x: Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), y: Phaser.Math.Clamp(p.y + Math.sin(a) * R, 30, WORLD.H - 30) };
   }
 
-  private pick(realm: 'heaven' | 'hell', t: number, filter?: (d: EnemyDef) => boolean): EnemyDef {
-    const opts = ENEMIES.filter((e) => (e.realm === realm) && e.weight(t) > 0 && (!filter || filter(e)));
-    const total = opts.reduce((s, e) => s + e.weight(t), 0);
+  private pick(b: BiomeDef, t: number, filter?: (d: EnemyDef) => boolean): EnemyDef {
+    const opts = Object.entries(b.enemies).map(([id, w]) => [ENEMY_MAP[id], w(t)] as const).filter(([d, w]) => w > 0 && (!filter || filter(d)));
+    if (!opts.length) return ENEMY_MAP[b.realm === 'heaven' ? 'mite' : 'imp'];
+    const total = opts.reduce((s, [, w]) => s + w, 0);
     let r = Math.random() * total;
-    for (const e of opts) { r -= e.weight(t); if (r <= 0) return e; }
-    return opts[0];
+    for (const [d, w] of opts) { r -= w; if (r <= 0) return d; }
+    return opts[0][0];
   }
 
-  spawnOne(filter?: (d: EnemyDef) => boolean, elite = false) {
-    const t = this.sc.run.time;
-    const pt = this.spawnPoint();
-    const def = this.pick(realmAt(pt.y), t, filter);
-    return this.sc.enemies.spawn(def, pt.x, pt.y, this.hpMult, this.dmgMult, elite);
+  /** Spawn a creature (and its pack) appropriate to the biome at (x, y). */
+  spawnIn(x: number, y: number, filter?: (d: EnemyDef) => boolean, elite = false): Enemy | null {
+    const sc = this.sc;
+    const t = sc.run.time;
+    const b = biomeAt(x, y);
+    const def = this.pick(b, t, filter);
+    // limit befriendable strays
+    if (def.behaviour === 'charmable' && sc.enemies.countOf(def.id) >= 1) return null;
+    const hp = this.hpMult * b.hp, dmg = this.dmgMult * b.dmg;
+    const variant = t > 240 && def.behaviour !== 'charmable' && def.behaviour !== 'grazer' && Math.random() < Math.min(0.45, (t - 240) / 400) ? 1 : 0;
+    const alpha = !elite && t > 90 && def.group && def.behaviour !== 'grazer' && Math.random() < 0.04;
+    const lead = sc.enemies.spawn(def, x, y, hp, dmg, elite, { alpha, variant, rich: b.riches });
+    if (!lead) return null;
+    if (def.group && !elite) {
+      const n = Phaser.Math.Between(def.group[0], def.group[1]) - 1 + (alpha ? 3 : 0);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, d = Phaser.Math.Between(16, 40);
+        sc.enemies.spawn(def, x + Math.cos(a) * d, y + Math.sin(a) * d, hp, dmg, false, { variant, rich: b.riches * 0.5 });
+      }
+    }
+    if (alpha) sc.hud?.toast(`An alpha ${def.name} leads a pack`, '#ffd27a');
+    return lead;
+  }
+
+  /** Spawn specific creatures (POI guardians, trials). */
+  spawnSpecific(id: string, x: number, y: number, elite: boolean, tag = '') {
+    const b = biomeAt(x, y);
+    return this.sc.enemies.spawn(ENEMY_MAP[id], x, y, this.hpMult * b.hp, this.dmgMult * b.dmg, elite, { rich: b.riches * 1.5, tag });
   }
 
   seed() {
-    for (let i = 0; i < 7; i++) {
-      const p = this.sc.player;
-      const a = Math.random() * Math.PI * 2, d = Phaser.Math.Between(120, 320);
+    const p = this.sc.player;
+    for (let i = 0; i < 5; i++) {
+      const a = Math.random() * Math.PI * 2, d = Phaser.Math.Between(140, 320);
       const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
-      const def = realmAt(y) === 'heaven' ? ENEMY_MAP.wisp : ENEMY_MAP.grub;
-      this.sc.enemies.spawn(def, x, y);
+      const def = y < WORLD.RIFT_Y ? ENEMY_MAP.wisp : ENEMY_MAP.grub;
+      this.sc.enemies.spawn(def, x, y, 1, 1, false, {});
     }
+    // a befriendable stray near the start in each realm, to teach charming early
+    this.sc.enemies.spawn(ENEMY_MAP.lost_cherub, p.x + 160, p.y - 220, 1, 1, false, {});
+    this.sc.enemies.spawn(ENEMY_MAP.hellpup, p.x - 160, p.y + 220, 1, 1, false, {});
   }
 
   update(dt: number) {
@@ -78,16 +107,14 @@ export class Director {
     let guard = 0;
     while (this.spawnTimer <= 0 && guard++ < 4) {
       this.spawnTimer += interval;
-      if (sc.enemies.count < this.targetCount) this.spawnOne();
+      if (sc.enemies.count < this.targetCount) { const pt = this.spawnPoint(); this.spawnIn(pt.x, pt.y); }
     }
 
-    if (this.waveTimes.length && t >= this.waveTimes[0]) {
-      this.waveTimes.shift();
-      this.swarm();
-    }
+    if (this.waveTimes.length && t >= this.waveTimes[0]) { this.waveTimes.shift(); this.swarm(); }
     if (this.eliteTimes.length && t >= this.eliteTimes[0]) {
       this.eliteTimes.shift();
-      const e = this.spawnOne((d) => d.behaviour !== 'grazer', true);
+      const pt = this.spawnPoint();
+      const e = this.spawnIn(pt.x, pt.y, (d) => d.behaviour !== 'grazer' && d.behaviour !== 'charmable' && d.behaviour !== 'scavenger', true);
       if (e) sc.hud?.toast(`An elite ${e.def.name} hunts you`, '#ffd27a');
     }
     if (!this.warned && t >= RUN_LENGTH - 30) {
@@ -100,22 +127,23 @@ export class Director {
   swarm() {
     const sc = this.sc;
     const p = sc.player;
-    const realm = realmAt(p.y);
-    const def = realm === 'heaven' ? ENEMY_MAP.mite : ENEMY_MAP.imp;
+    const b = biomeAt(p.x, p.y);
+    const swarmers = Object.keys(b.enemies).map((id) => ENEMY_MAP[id]).filter((d) => d.behaviour === 'swarm' || d.behaviour === 'chaser');
+    const def = swarmers[0] ?? ENEMY_MAP[b.realm === 'heaven' ? 'mite' : 'imp'];
     const n = 12 + Math.floor(sc.run.time / 40);
     const R = this.viewRadius() * 0.85;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      sc.enemies.spawn(def, Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), Phaser.Math.Clamp(p.y + Math.sin(a) * R, 30, WORLD.H - 30), this.hpMult, this.dmgMult);
+      sc.enemies.spawn(def, Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), Phaser.Math.Clamp(p.y + Math.sin(a) * R, 30, WORLD.H - 30), this.hpMult * b.hp, this.dmgMult * b.dmg, false, { rich: b.riches });
     }
-    sc.hud?.toast(realm === 'heaven' ? 'A glittering swarm descends!' : 'The imps are howling!', realm === 'heaven' ? '#ffe9a0' : '#ff8a6a');
+    sc.hud?.toast(`A swarm of ${def.name}s!`, b.title);
   }
 
   spawnBoss() {
     const sc = this.sc;
     sc.run.bossSpawned = true;
     const pt = this.spawnPoint(-60);
-    const bossHp = (2600 / 3200) * (1 + (sc.run.level - 1) * 0.03); // scales gently with how evolved you are
+    const bossHp = (2600 / 3200) * (1 + (sc.run.level - 1) * 0.03);
     sc.enemies.spawn(ENEMY_MAP.gatekeeper, pt.x, pt.y, bossHp, 1);
     sc.fx.shake(600, 0.01);
     sc.hud?.bossIntro('THE GATEKEEPER', 'Warden of the Rift');

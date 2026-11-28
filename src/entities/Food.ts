@@ -14,6 +14,8 @@ export class Food {
   age = 0;
   /** dropped food expires so the world doesn't fill up */
   life = Infinity;
+  /** xp multiplier from the biome it grew in */
+  rich = 1;
 
   constructor(scene: Phaser.Scene) {
     this.glow = scene.add.image(0, 0, 'soft').setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
