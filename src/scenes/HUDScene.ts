@@ -75,8 +75,8 @@ export class HUDScene extends Phaser.Scene {
       const ty = H * 0.16, tx = W * 0.14;
       v.fillGradientStyle(color, color, color, color, a, a, 0, 0).fillRect(0, 0, W, ty);
       v.fillGradientStyle(color, color, color, color, 0, 0, a, a).fillRect(0, H - ty, W, ty);
-      v.fillGradientStyle(color, color, color, color, a * 0.8, 0, a * 0.8, 0).fillRect(0, ty, tx, H - ty * 2);
-      v.fillGradientStyle(color, color, color, color, 0, a * 0.8, 0, a * 0.8).fillRect(W - tx, ty, tx, H - ty * 2);
+      v.fillGradientStyle(color, color, color, color, a * 0.8, 0, a * 0.8, 0).fillRect(0, 0, tx, H);
+      v.fillGradientStyle(color, color, color, color, 0, a * 0.8, 0, a * 0.8).fillRect(W - tx, 0, tx, H);
       return v;
     };
     this.vignette = edges(0x000000, 0.55).setVisible(!Quality.low);

@@ -21,6 +21,7 @@ import { AllyManager } from '../systems/AllyManager';
 import type { BranchKey } from '../data/evoTypes';
 import { buildWorld, type World } from '../world/WorldBuilder';
 import { Environment } from '../systems/Environment';
+import { Atmosphere } from '../world/Atmosphere';
 import { PoiSystem } from '../systems/PoiSystem';
 import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { EvolutionDef } from '../data/evolutions';
@@ -109,6 +110,7 @@ export class GameScene extends Phaser.Scene {
   private biome: BiomeDef | null = null;
   world!: World;
   env!: Environment;
+  atmo!: Atmosphere;
   poi!: PoiSystem;
   private onVis = () => { if (document.hidden) this.openPause(); };
 
@@ -137,6 +139,7 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.world = buildWorld(this);
+    this.atmo = new Atmosphere(this);
     this.fx = new FX(this);
     this.env = new Environment(this);
     this.poi = new PoiSystem(this);
@@ -571,6 +574,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (Quality.sample(this.game.loop.actualFps, dt)) this.hud?.toast('Graphics lowered for smoother play', '#9a8fa8');
     this.world.update(dt, this.cameras.main);
+    this.atmo.update(dt, this.cameras.main, this.env.night > 0.5);
     this.director.update(dt);
     this.enemies.update(dt);
     this.poi.update(dt);

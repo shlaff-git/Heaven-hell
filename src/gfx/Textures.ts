@@ -547,34 +547,124 @@ export function generateTextures(scene: Phaser.Scene) {
   I('ic_reroll', (g) => { g.lineStyle(7, W); g.beginPath(); g.arc(40, 40, 26, -2.6, 1.8); g.strokePath(); poly(g, [{ x: 8, y: 22 }, { x: 28, y: 18 }, { x: 16, y: 38 }], W); });
 
 
-  // ═════ Phase 3: biome grounds ═════
-  const ground = (key: string, base: number, blobs: number[], specks: number[], extra?: (g: G, rnd: Phaser.Math.RandomDataGenerator) => void) =>
-    make(scene, key, 256, 256, (g) => {
-      const rnd = new Phaser.Math.RandomDataGenerator([key]);
-      g.fillStyle(base); g.fillRect(0, 0, 256, 256);
-      // calm, low-contrast ground so outlined creatures read clearly on top of it
-      for (let i = 0; i < 14; i++) { g.fillStyle(rnd.pick(blobs), 0.3); g.fillEllipse(rnd.between(0, 256), rnd.between(0, 256), rnd.between(60, 130), rnd.between(36, 70)); }
-      for (let i = 0; i < 36; i++) { g.fillStyle(rnd.pick(specks), 0.35); g.fillCircle(rnd.between(0, 256), rnd.between(0, 256), rnd.between(1, 2)); }
-      extra?.(g, rnd);
-    });
-  ground('gr_gardens', 0x97a88e, [0xa4b39a, 0x8c9d85, 0xaab49a], [0xd8e0c0, 0x7d8f78, 0xfff4d8], (g, r) => { for (let i = 0; i < 50; i++) { g.fillStyle(r.pick([0xb8c6a8, 0x84967e]), 1); g.fillRect(r.between(0, 256), r.between(0, 256), 2, r.between(4, 7)); } });
-  ground('gr_sanctuary', 0xb8a57a, [0xc4b285, 0xaa9870, 0xcdbd90], [0xe8d8a8, 0x8a7a58, 0xffe9a0], (g, r) => {
-    g.lineStyle(2, 0x8a7a58, 0.25); for (let x = 0; x <= 256; x += 64) g.lineBetween(x, 0, x, 256); for (let y = 0; y <= 256; y += 64) g.lineBetween(0, y, 256, y);
-    for (let i = 0; i < 4; i++) { g.lineStyle(2, 0xffe27a, 0.25); g.strokeCircle(r.between(20, 236), r.between(20, 236), r.between(6, 14)); }
+  // ═════ Biome grounds (art pass) ═════
+  // Heaven: stained glass & illuminated manuscript. Hell: woodcut over embers. All mid-value and low-contrast
+  // so outlined creatures stay readable on top. Every pattern is built to tile seamlessly (edge points fixed).
+  const T = 256;
+  /** jittered grid whose border points stay on the tile edge, so the pattern tiles */
+  const cells = (rnd: Phaser.Math.RandomDataGenerator, n: number, jitter: number) => {
+    const step = T / n;
+    const pt: P[][] = [];
+    for (let j = 0; j <= n; j++) {
+      pt.push([]);
+      for (let i = 0; i <= n; i++) {
+        const edge = i === 0 || j === 0 || i === n || j === n;
+        pt[j].push({ x: i * step + (edge ? 0 : rnd.realInRange(-jitter, jitter)), y: j * step + (edge ? 0 : rnd.realInRange(-jitter, jitter)) });
+      }
+    }
+    const quads: P[][] = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) quads.push([pt[j][i], pt[j][i + 1], pt[j + 1][i + 1], pt[j + 1][i]]);
+    return quads;
+  };
+  const shrink = (q: P[], k: number) => { const cx = q.reduce((a, p) => a + p.x, 0) / q.length, cy = q.reduce((a, p) => a + p.y, 0) / q.length; return q.map((p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k })); };
+  const hatch = (g: G, rnd: Phaser.Math.RandomDataGenerator, clusters: number, color: number, alpha: number) => {
+    g.lineStyle(1.5, color, alpha);
+    for (let c = 0; c < clusters; c++) {
+      const x = rnd.between(8, T - 24), y = rnd.between(8, T - 24), len = rnd.between(6, 12);
+      for (let k = 0; k < 5; k++) g.lineBetween(x + k * 3, y + len, x + k * 3 + len * 0.6, y);
+    }
+  };
+  const crack = (g: G, rnd: Phaser.Math.RandomDataGenerator, n: number, color: number, alpha: number, width: number) => {
+    for (let i = 0; i < n; i++) {
+      let x = rnd.between(20, T - 20), y = rnd.between(20, T - 20);
+      g.lineStyle(width, color, alpha); g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { x = Phaser.Math.Clamp(x + rnd.between(-22, 22), 4, T - 4); y = Phaser.Math.Clamp(y + rnd.between(-22, 22), 4, T - 4); g.lineTo(x, y); }
+      g.strokePath();
+    }
+  };
+  const tile = (key: string, base: number, draw: (g: G, rnd: Phaser.Math.RandomDataGenerator) => void) =>
+    make(scene, key, T, T, (g) => { const rnd = new Phaser.Math.RandomDataGenerator([key + 'v2']); g.fillStyle(base); g.fillRect(0, 0, T, T); draw(g, rnd); });
+
+  // ── HEAVEN ──
+  tile('gr_gardens', 0x9aab90, (g, r) => {
+    // a meadow seen through leaded glass: soft panes, thin lead lines, scattered blossoms
+    const panes = cells(r, 4, 14);
+    for (const q of panes) { g.fillStyle(r.pick([0xa6b69a, 0x93a68c, 0xaebc9e, 0x9eb2a6]), 0.55); g.fillPoints(shrink(q, 0.96) as Phaser.Types.Math.Vector2Like[], true); }
+    g.lineStyle(2, 0x6f8066, 0.22);
+    for (const q of panes) g.strokePoints(q as Phaser.Types.Math.Vector2Like[], true);
+    for (let i = 0; i < 40; i++) { g.fillStyle(r.pick([0xbac8a6, 0x86987e]), 0.7); g.fillRect(r.between(0, T), r.between(0, T), 2, r.between(4, 7)); }
+    for (let i = 0; i < 10; i++) { g.fillStyle(r.pick([0xfff0c0, 0xdcecff, 0xffffff]), 0.8); g.fillCircle(r.between(6, T - 6), r.between(6, T - 6), 1.8); }
   });
-  ground('gr_clouds', 0xc8d8ec, [0xdae6f4, 0xb8cce4, 0xe8f0fa], [0xffffff, 0xa8bcd8], (g, r) => { for (let i = 0; i < 12; i++) { g.fillStyle(0xffffff, 0.2); g.fillCircle(r.between(0, 256), r.between(0, 256), r.between(18, 40)); } });
-  ground('gr_crystal', 0x5a6a9a, [0x6a7cb0, 0x4a5a88, 0x7a8ac0], [0xcfe0ff, 0x9ab8ff, 0xffffff], (g, r) => {
-    for (let i = 0; i < 14; i++) { const x = r.between(0, 256), y = r.between(0, 256), s = r.between(6, 14); poly(g, [{ x, y: y - s }, { x: x + s * 0.6, y }, { x, y: y + s }, { x: x - s * 0.6, y }], r.pick([0x9ab8ff, 0xc8a0ff, 0xbfe8ff]), 0.25); }
+  tile('gr_sanctuary', 0xbcab84, (g, r) => {
+    // gold-inlaid marble: veined tiles, inlay rings, a small cross-star where tiles meet
+    for (let x = 0; x < T; x += 64) for (let y = 0; y < T; y += 64) { g.fillStyle(r.pick([0xc4b48c, 0xb6a47c, 0xc8b892]), 0.5); g.fillRect(x + 2, y + 2, 60, 60); }
+    g.lineStyle(1.5, 0x98886a, 0.35);
+    for (let i = 0; i < 8; i++) { const x = r.between(10, T - 30), y = r.between(10, T - 30); g.lineBetween(x, y, x + r.between(10, 26), y + r.between(-8, 8)); }
+    g.lineStyle(2, 0x7e6e50, 0.3); for (let x = 0; x <= T; x += 64) { g.lineBetween(x, 0, x, T); g.lineBetween(0, x, T, x); }
+    for (let x = 0; x <= T; x += 64) for (let y = 0; y <= T; y += 64) poly(g, star(x, y, 7, 2.5, 4), 0xffd86a, 0.45);
+    g.lineStyle(2, 0xffe27a, 0.28); for (let x = 32; x < T; x += 64) for (let y = 32; y < T; y += 64) g.strokeCircle(x, y, 12);
   });
-  ground('gr_ashen', 0x2c1c1e, [0x34201f, 0x261719, 0x3a2422], [0x4a3a38, 0x1a1012, 0xff7a2a], (g, r) => {
-    for (let i = 0; i < 6; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(2, 0x6a2a18, 0.4); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += r.between(-22, 22); y += r.between(-22, 22); g.lineTo(x, y); } g.strokePath(); }
+  tile('gr_clouds', 0xa9bcd6, (g, r) => {
+    // the tops of clouds: soft billows with pale-blue shadow and warm light on top
+    for (let i = 0; i < 16; i++) { const x = r.between(20, T - 20), y = r.between(20, T - 20), rr = r.between(16, 34); g.fillStyle(0x8ea3c2, 0.25); g.fillCircle(x + 4, y + 5, rr); g.fillStyle(0xc4d4ea, 0.45); g.fillCircle(x, y, rr); g.fillStyle(0xe6eef8, 0.25); g.fillCircle(x - rr * 0.3, y - rr * 0.35, rr * 0.5); }
+    for (let i = 0; i < 6; i++) { g.fillStyle(0xfff0c0, 0.6); g.fillCircle(r.between(6, T - 6), r.between(6, T - 6), 1.6); }
   });
-  ground('gr_forest', 0x2a1210, [0x381814, 0x200c0a, 0x3a1a10], [0x5a2a18, 0x140806, 0xff5a1a], (g, r) => { for (let i = 0; i < 20; i++) { g.fillStyle(r.pick([0x4a1a10, 0x6a2a14]), 0.35); g.fillEllipse(r.between(0, 256), r.between(0, 256), 8, 4); } });
-  ground('gr_marsh', 0x3a0c14, [0x4a1018, 0x2a080e, 0x5a1420], [0x7a1a24, 0x1a0408, 0xff4a5a], (g, r) => { for (let i = 0; i < 7; i++) { g.lineStyle(2, 0x6a1420, 0.3); g.strokeEllipse(r.between(0, 256), r.between(0, 256), r.between(20, 40), r.between(8, 14)); } });
-  ground('gr_volcanic', 0x1a1210, [0x221614, 0x120c0a, 0x2a1a14], [0x3a2a24, 0x0a0606, 0xff6a1a], (g, r) => {
-    for (let i = 0; i < 5; i++) { let x = r.between(0, 256), y = r.between(0, 256); g.lineStyle(3, 0xff5a1a, 0.45); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += r.between(-24, 24); y += r.between(-24, 24); g.lineTo(x, y); } g.strokePath(); }
+  tile('gr_crystal', 0x56679a, (g, r) => {
+    // a cathedral floor of crystal: faceted panes, dark leading, cold highlights on one edge
+    const facets = cells(r, 5, 12);
+    for (const q of facets) {
+      g.fillStyle(r.pick([0x6276aa, 0x4c5c90, 0x6668a6, 0x5a78ae]), 0.6); g.fillPoints(shrink(q, 0.94) as Phaser.Types.Math.Vector2Like[], true);
+      g.lineStyle(1.5, 0xcfe0ff, 0.16); g.lineBetween(q[0].x + 3, q[0].y + 3, q[1].x - 3, q[1].y + 3);
+    }
+    g.lineStyle(2.5, 0x34406a, 0.35);
+    for (const q of facets) g.strokePoints(q as Phaser.Types.Math.Vector2Like[], true);
   });
-  // pools (tinted soft blobs with a rim)
+
+  // ── HELL ──
+  tile('gr_ashen', 0x2a2224, (g, r) => {
+    // charcoal ground carved like a woodcut, faint embers glowing in the cracks
+    for (let i = 0; i < 10; i++) { g.fillStyle(r.pick([0x332a2c, 0x241c1e]), 0.6); g.fillEllipse(r.between(0, T), r.between(0, T), r.between(60, 120), r.between(30, 60)); }
+    hatch(g, r, 16, 0x3e3436, 0.55);
+    crack(g, r, 5, 0x1a1214, 0.8, 3);
+    crack(g, r, 3, 0xb4461c, 0.4, 1.5);
+    for (let i = 0; i < 26; i++) { g.fillStyle(r.pick([0x5a5052, 0x1a1214]), 0.8); g.fillCircle(r.between(0, T), r.between(0, T), 1.2); }
+    for (let i = 0; i < 5; i++) { g.fillStyle(0xff7a2a, 0.55); g.fillCircle(r.between(4, T - 4), r.between(4, T - 4), 1.4); }
+  });
+  tile('gr_forest', 0x291513, (g, r) => {
+    // a forest floor of roots, carved in dark relief
+    g.lineStyle(4, 0x3e1c14, 0.6);
+    for (let i = 0; i < 7; i++) {
+      let x = r.between(0, T), y = r.between(0, T); g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += r.between(-26, 26); y += r.between(8, 26); g.lineTo(x, y); }
+      g.strokePath();
+    }
+    hatch(g, r, 12, 0x3a1a14, 0.5);
+    for (let i = 0; i < 16; i++) { g.fillStyle(0x4a2216, 0.5); g.fillEllipse(r.between(0, T), r.between(0, T), 9, 4); }
+    for (let i = 0; i < 6; i++) { g.fillStyle(0xff5a1a, 0.55); g.fillCircle(r.between(4, T - 4), r.between(4, T - 4), 1.3); }
+  });
+  tile('gr_marsh', 0x380c14, (g, r) => {
+    // a still, oxblood mire: ripple rings, dark eddies, a few bubbles
+    for (let i = 0; i < 9; i++) { g.fillStyle(r.pick([0x420f18, 0x2c0810]), 0.55); g.fillEllipse(r.between(0, T), r.between(0, T), r.between(50, 110), r.between(24, 50)); }
+    for (let i = 0; i < 6; i++) { const x = r.between(30, T - 30), y = r.between(30, T - 30); for (let k = 1; k <= 3; k++) { g.lineStyle(1.5, 0x6a1a26, 0.35 - k * 0.08); g.strokeEllipse(x, y, k * 16, k * 7); } }
+    hatch(g, r, 8, 0x22060c, 0.5);
+    for (let i = 0; i < 10; i++) { g.fillStyle(0x8a2a3a, 0.6); g.fillCircle(r.between(4, T - 4), r.between(4, T - 4), r.between(1, 2)); }
+  });
+  tile('gr_volcanic', 0x161010, (g, r) => {
+    // cooled basalt: dark polygonal columns with lava glowing in some seams
+    const qs = cells(r, 5, 13);
+    for (const q of qs) { g.fillStyle(r.pick([0x221a18, 0x1c1514, 0x281e1a]), 1); g.fillPoints(shrink(q, 0.9) as Phaser.Types.Math.Vector2Like[], true); }
+    for (const q of qs) {
+      if (r.frac() < 0.35) { g.lineStyle(2.5, 0xff5a1a, 0.5); g.lineBetween(q[0].x, q[0].y, q[1].x, q[1].y); g.lineStyle(6, 0xff3a0a, 0.12); g.lineBetween(q[0].x, q[0].y, q[1].x, q[1].y); }
+    }
+    for (let i = 0; i < 8; i++) { g.fillStyle(0xffa040, 0.55); g.fillCircle(r.between(4, T - 4), r.between(4, T - 4), 1.3); }
+  });
+
+  // ── THE RIFT (Abyss) ──
+  tile('gr_rift', 0x150c2a, (g, r) => {
+    for (let i = 0; i < 8; i++) { g.fillStyle(r.pick([0x2a1650, 0x1a2a5a, 0x3a1a5a]), 0.35); const x = r.between(0, T), y = r.between(0, T), w = r.between(70, 140), h = r.between(30, 60); for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) g.fillEllipse(x + dx, y + dy, w, h); }
+    for (let i = 0; i < 70; i++) { g.fillStyle(r.pick([0xffffff, 0xd8c0ff, 0xa8d0ff]), r.realInRange(0.3, 0.9)); g.fillCircle(r.between(0, T), r.between(0, T), r.frac() < 0.85 ? 0.9 : 1.8); }
+    for (let i = 0; i < 4; i++) poly(g, star(r.between(10, T - 10), r.between(10, T - 10), 4, 1, 4), 0xffffff, 0.8);
+  });
   make(scene, 'pool', 128, 96, (g) => { g.fillStyle(0xffffff, 0.35); g.fillEllipse(64, 48, 124, 92); g.fillStyle(0xffffff, 0.75); g.fillEllipse(64, 48, 108, 78); g.fillStyle(0xffffff, 1); g.fillEllipse(62, 46, 90, 62); });
 
   // ═════ Phase 3: props ═════
@@ -589,6 +679,69 @@ export function generateTextures(scene: Phaser.Scene) {
   });
   make(scene, 'pr_reeds', 50, 60, (g) => { for (let i = 0; i < 7; i++) { poly(g, crescent(10 + i * 5, 60, 6 + i * 6, 4 + (i % 2) * 10, 3, 5), 0x5a1018, 1, 1.5); } for (let i = 0; i < 3; i++) poly(g, ell(12 + i * 12, 10 + i * 4, 3, 7), 0x8a2a1a, 1, 1.5); });
   make(scene, 'pr_obsidian', 70, 80, (g) => { g.fillStyle(0x000000, 0.3); g.fillEllipse(35, 74, 60, 12); poly(g, [{ x: 10, y: 74 }, { x: 18, y: 20 }, { x: 34, y: 4 }, { x: 52, y: 24 }, { x: 60, y: 74 }], 0x140a10, 1, 3); poly(g, [{ x: 34, y: 4 }, { x: 52, y: 24 }, { x: 36, y: 34 }], 0x4a3a5a); g.lineStyle(2, 0xff5a1a, 0.8); g.lineBetween(24, 70, 30, 40); });
+
+  // ═════ Art-pass props ═════
+  // Heaven (stained glass / manuscript): ivory and gold with pale-blue shadows
+  make(scene, 'pr_halo_stone', 50, 96, (g) => {
+    g.fillStyle(0x6a7aa0, 0.35); g.fillEllipse(25, 90, 44, 10);
+    poly(g, [{ x: 12, y: 88 }, { x: 10, y: 40 }, { x: 18, y: 26 }, { x: 32, y: 26 }, { x: 40, y: 40 }, { x: 38, y: 88 }], 0xf2ead2, 1, 3);
+    g.fillStyle(0xc8d6ec, 0.6); g.fillRect(30, 40, 6, 46);
+    g.lineStyle(2, 0xd8b060, 0.8); g.lineBetween(16, 50, 34, 50); g.lineBetween(16, 70, 34, 70);
+    glow(g, 25, 12, 12, 0xfff0a0, 0.1, 6);
+    g.lineStyle(3.5, 0xffd86a, 1); g.strokeEllipse(25, 12, 26, 8);
+  });
+  make(scene, 'pr_lantern', 34, 90, (g) => {
+    g.fillStyle(0x6a7aa0, 0.3); g.fillEllipse(17, 86, 26, 7);
+    g.fillStyle(0xb08a40); g.fillRect(15, 30, 4, 56);
+    glow(g, 17, 18, 16, 0xfff0a0, 0.12, 6);
+    poly(g, [{ x: 8, y: 10 }, { x: 26, y: 10 }, { x: 24, y: 30 }, { x: 10, y: 30 }], 0xfff6d8, 1, 2.5);
+    poly(g, [{ x: 6, y: 10 }, { x: 17, y: 2 }, { x: 28, y: 10 }], 0xd8b060, 1, 2);
+    g.fillStyle(0xffe27a); g.fillCircle(17, 20, 4);
+  });
+  make(scene, 'pr_glass', 60, 70, (g) => {
+    g.fillStyle(0x6a7aa0, 0.3); g.fillEllipse(30, 64, 50, 10);
+    const panes: [P[], number][] = [
+      [[{ x: 14, y: 62 }, { x: 20, y: 16 }, { x: 30, y: 62 }], 0x9fd0ff],
+      [[{ x: 26, y: 62 }, { x: 34, y: 6 }, { x: 44, y: 62 }], 0xffe27a],
+      [[{ x: 40, y: 62 }, { x: 48, y: 28 }, { x: 54, y: 62 }], 0xd8a0ff],
+    ];
+    for (const [pts, col] of panes) poly(g, pts, col, 0.75, 2.5, 0x3a3020);
+    g.lineStyle(1.5, 0x3a3020, 0.6); g.lineBetween(22, 40, 26, 44); g.lineBetween(36, 30, 40, 36);
+  });
+  make(scene, 'pr_lily', 40, 36, (g) => {
+    for (const [x, y, s] of [[12, 22, 1], [26, 18, 1.2], [20, 28, 0.9]]) {
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; poly(g, ell(x + Math.cos(a) * 4 * s, y + Math.sin(a) * 4 * s, 4.5 * s, 2.2 * s, a), 0xffffff, 1, 1.2); }
+      g.fillStyle(0xffd86a); g.fillCircle(x, y, 1.8 * s);
+    }
+  });
+  // Hell (woodcut over embers): near-black, jagged, light only from cracks
+  make(scene, 'pr_spire', 64, 110, (g) => {
+    g.fillStyle(0x000000, 0.35); g.fillEllipse(32, 104, 56, 12);
+    poly(g, [{ x: 8, y: 104 }, { x: 18, y: 40 }, { x: 24, y: 70 }, { x: 32, y: 4 }, { x: 40, y: 60 }, { x: 46, y: 30 }, { x: 56, y: 104 }], 0x120a0c, 1, 3);
+    g.lineStyle(1.5, 0x3a2a30, 0.9); for (let i = 0; i < 6; i++) g.lineBetween(22 + i * 4, 96, 28 + i * 3, 60 - i * 4);
+    g.lineStyle(2, 0xff5a1a, 0.85); g.lineBetween(31, 20, 29, 60); g.lineBetween(29, 60, 34, 96);
+  });
+  make(scene, 'pr_ember_rock', 76, 56, (g) => {
+    g.fillStyle(0x000000, 0.35); g.fillEllipse(38, 50, 70, 12);
+    poly(g, [{ x: 6, y: 48 }, { x: 12, y: 22 }, { x: 30, y: 8 }, { x: 52, y: 12 }, { x: 70, y: 36 }, { x: 62, y: 50 }, { x: 14, y: 52 }], 0x1c1416, 1, 3);
+    g.lineStyle(1.5, 0x3a2e30, 0.9); for (let i = 0; i < 5; i++) g.lineBetween(18 + i * 8, 44, 24 + i * 8, 24);
+    g.lineStyle(2.5, 0xff6a1a, 0.9); g.beginPath(); g.moveTo(22, 46); g.lineTo(32, 30); g.lineTo(44, 34); g.lineTo(54, 18); g.strokePath();
+    g.lineStyle(6, 0xff3a0a, 0.18); g.beginPath(); g.moveTo(22, 46); g.lineTo(32, 30); g.lineTo(44, 34); g.lineTo(54, 18); g.strokePath();
+  });
+  make(scene, 'pr_thornbush', 70, 54, (g) => {
+    g.fillStyle(0x000000, 0.3); g.fillEllipse(35, 50, 60, 10);
+    g.lineStyle(3.5, 0x1a0c0a, 1);
+    for (let i = 0; i < 7; i++) { const a = -Math.PI + (i / 6) * Math.PI; g.beginPath(); g.moveTo(35, 48); g.lineTo(35 + Math.cos(a) * 20, 48 + Math.sin(a) * 18); g.lineTo(35 + Math.cos(a) * 32, 48 + Math.sin(a) * 30); g.strokePath(); }
+    for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; const x = 35 + Math.cos(a) * 26, y = 48 + Math.sin(a) * 24; poly(g, [{ x: x - 3, y }, { x: x + Math.cos(a) * 7, y: y + Math.sin(a) * 7 }, { x: x + 3, y }], 0x2a1410); }
+    for (let i = 0; i < 4; i++) { g.fillStyle(0xc8323c, 0.9); g.fillCircle(20 + i * 10, 26 + (i % 2) * 8, 2.5); }
+  });
+  // Abyss: floating violet shard
+  make(scene, 'pr_void_shard', 40, 70, (g) => {
+    glow(g, 20, 30, 20, 0x8a5cff, 0.08, 8);
+    poly(g, [{ x: 20, y: 4 }, { x: 32, y: 30 }, { x: 20, y: 60 }, { x: 8, y: 30 }], 0x3a1a6a, 1, 2.5, 0x0a0418);
+    poly(g, [{ x: 20, y: 4 }, { x: 32, y: 30 }, { x: 20, y: 28 }], 0x9a6aff, 0.9);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(17, 22, 1.5);
+  });
 
   // ═════ Phase 3: creatures ═════
   make(scene, 'en_warden', 80, 74, (g) => {

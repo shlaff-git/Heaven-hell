@@ -9,12 +9,6 @@ export function realmAt(y: number): Realm {
   return y < WORLD.RIFT_Y ? 'heaven' : 'hell';
 }
 
-/** Ground colours used to blend the seams between biome bands. */
-const GROUND_COLOR: Record<string, number> = {
-  gardens: 0x97a88e, sanctuaries: 0xb8a57a, clouds: 0xc8d8ec, crystal: 0x5a6a9a,
-  ashen: 0x2c1c1e, forest: 0x2a1210, marsh: 0x3a0c14, volcanic: 0x1a1210,
-};
-
 export interface PoolZone { kind: 'blood' | 'lava' | 'cloudhole'; x: number; y: number; r: number; life: number; img: Phaser.GameObjects.Image; }
 
 export interface PoiInstance {
@@ -75,31 +69,38 @@ export class World {
     const scene = this.scene;
     const { W, H, RIFT_Y } = WORLD;
     const scale = (1 / TS) * 1.6;
-    // ground bands
+    // ground bands: each band's texture crossfades into its neighbours (no hard seams)
+    const RH = WORLD.RIFT_HALF;
+    const FADE = 150;
+    const TEX = 256 * scale; // world size of one texture repeat
+    const strip = (key: string, y0: number, y1: number, origin: number, fadeDown: boolean | null, depth: number) => {
+      const ts = scene.add.tileSprite(0, y0, W / scale, (y1 - y0) / scale, key).setOrigin(0).setScale(scale).setDepth(depth);
+      ts.tilePositionY = (((y0 - origin) % TEX) + TEX) % TEX / scale;
+      if (fadeDown === true) ts.setAlpha(1, 1, 0, 0);
+      else if (fadeDown === false) ts.setAlpha(0, 0, 1, 1);
+      return ts;
+    };
     for (const b of BIOMES) {
       const c = bandCenter(b);
-      const top = Math.max(0, c - BAND / 2 - 60), bottom = Math.min(H, c + BAND / 2 + 60);
-      scene.add.tileSprite(0, top, W / scale, (bottom - top) / scale, b.ground).setOrigin(0).setScale(scale).setDepth(b.depth === 0 ? -1000 : -1000 + b.depth * 0.1);
+      let top = Math.max(0, c - BAND / 2), bottom = Math.min(H, c + BAND / 2);
+      if (b.depth === 0) { if (b.realm === 'heaven') bottom = RIFT_Y - RH; else top = RIFT_Y + RH; }
+      strip(b.ground, top, bottom, top, null, -1000);
+      // one-sided: each band bleeds toward the rift side's neighbour (Heaven downward, Hell upward)
+      if (b.realm === 'heaven' && bottom < H) strip(b.ground, bottom, bottom + FADE, top, true, -995);
+      if (b.realm === 'hell' && top > 0) strip(b.ground, top - FADE, top, top, false, -995);
     }
-    // seams between bands of the same realm
-    const g = scene.add.graphics().setDepth(-990);
-    for (const realm of ['heaven', 'hell'] as const) {
-      for (let d = 1; d <= 3; d++) {
-        const a = BIOMES.find((x) => x.realm === realm && x.depth === d - 1)!, b = BIOMES.find((x) => x.realm === realm && x.depth === d)!;
-        const edge = realm === 'heaven' ? RIFT_Y - BAND * d : RIFT_Y + BAND * d;
-        const ca = GROUND_COLOR[a.id], cb = GROUND_COLOR[b.id];
-        const [top, bot] = realm === 'heaven' ? [cb, ca] : [ca, cb];
-        g.fillGradientStyle(top, top, bot, bot, 1, 1, 1, 1);
-        g.fillRect(0, edge - 70, W, 140);
-      }
+    // the rift: a band of open sky between the realms (the Abyss); the realms fade into it from either side
+    scene.add.tileSprite(0, RIFT_Y - RH, W / scale, (RH * 2) / scale, 'gr_rift').setOrigin(0).setScale(scale).setDepth(-1001);
+    for (let i = 0; i < 24; i++) {
+      this.props.push(scene.add.image((i / 24) * W + Phaser.Math.Between(-30, 30), RIFT_Y + Phaser.Math.Between(-10, 10), 'soft')
+        .setScale(Phaser.Math.FloatBetween(2.5, 4), 1.1).setTint(i % 3 ? 0x8a5cff : 0x4a6aff).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(-980));
     }
-    // the rift
-    const top = GROUND_COLOR.gardens, mid = 0x2a1440, bot = GROUND_COLOR.ashen;
-    g.fillGradientStyle(top, top, mid, mid, 1, 1, 1, 1); g.fillRect(0, RIFT_Y - WORLD.RIFT_HALF, W, WORLD.RIFT_HALF);
-    g.fillGradientStyle(mid, mid, bot, bot, 1, 1, 1, 1); g.fillRect(0, RIFT_Y, W, WORLD.RIFT_HALF);
-    for (let i = 0; i < 40; i++) {
-      scene.add.image((i / 40) * W + Phaser.Math.Between(-20, 20), RIFT_Y + Phaser.Math.Between(-12, 12), 'soft')
-        .setScale(Phaser.Math.FloatBetween(2, 3.5), 1).setTint(0x8a5cff).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD).setDepth(-980);
+    // void shards drift over the rift
+    for (let i = 0; i < 26; i++) {
+      const sx = Phaser.Math.Between(60, W - 60), sy = RIFT_Y + Phaser.Math.Between(-RH - 40, RH + 40);
+      const shard = scene.add.image(sx, sy, 'pr_void_shard').setScale(Phaser.Math.FloatBetween(0.25, 0.45)).setDepth(sy).setRotation(Phaser.Math.FloatBetween(-0.4, 0.4));
+      scene.tweens.add({ targets: shard, y: sy - 8, rotation: shard.rotation + 0.2, duration: Phaser.Math.Between(1800, 3200), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.props.push(shard);
     }
     const crack = scene.add.graphics().setDepth(-979);
     crack.lineStyle(3, 0xc9a2ff, 0.9);
@@ -137,7 +138,7 @@ export class World {
         if (nearSpawn(x, y, 120)) continue;
         if (biomeAt(x, y) !== b) continue;
         const [key, , s0, s1] = pick;
-        const flat = key === 'pr_flower' || key === 'pr_grass' || key === 'pr_cloud' || key === 'pr_bone' || key === 'pr_vent' || key === 'pr_reeds';
+        const flat = key === 'pr_flower' || key === 'pr_grass' || key === 'pr_cloud' || key === 'pr_bone' || key === 'pr_vent' || key === 'pr_reeds' || key === 'pr_lily';
         const im = scene.add.image(x, y, key).setScale(rnd.realInRange(s0, s1) / TS).setDepth(flat ? -900 : y).setFlipX(rnd.frac() < 0.5);
         if (!flat) im.setOrigin(0.5, 0.9);
         if (key === 'pr_cloud') im.setAlpha(0.8);
@@ -145,6 +146,8 @@ export class World {
         this.props.push(im);
         if (Quality.low) continue;
         if (key === 'pr_vent' || key === 'pr_brazier') this.props.push(scene.add.image(x, y - (key === 'pr_brazier' ? 18 : 0), 'soft').setScale(1.2).setTint(key === 'pr_vent' ? 0xff4a1a : 0xffd86a).setAlpha(0.25).setBlendMode(Phaser.BlendModes.ADD).setDepth(-899));
+        if (key === 'pr_lantern' || key === 'pr_halo_stone') this.props.push(scene.add.image(x, y - im.displayHeight * 0.75, 'soft').setScale(0.9).setTint(0xfff0a0).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(y + 1));
+        if (key === 'pr_ember_rock' || key === 'pr_spire') this.props.push(scene.add.image(x, y - im.displayHeight * 0.3, 'soft').setScale(0.9).setTint(0xff4a1a).setAlpha(0.22).setBlendMode(Phaser.BlendModes.ADD).setDepth(-899));
         if (key === 'pr_crystal') this.props.push(scene.add.image(x, y - 14, 'soft').setScale(1).setTint(0x9ab8ff).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(-899));
       }
       // points of interest: two per biome, one close to the start in the first band of each realm

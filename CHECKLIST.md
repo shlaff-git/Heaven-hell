@@ -94,5 +94,5 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] 2 HUD declutter: compact top bar, last-3 evolution strip, thin boss band, queued toasts, Cinzel for titles only
 - [x] 3 Live creature preview on evolution cards and specialisation paths (new part pulses; weapons shown as stand-ins)
 - [x] 4 Bolder mutations: body areas with a dominant feature and limits, four body forms (Hatchling → Juvenile → Beast → Abomination) with a "form grows" moment, affinity rim light / ember cracks / void flecks, branch-specific visuals
-- [ ] 5 Biome art redraw in the Heaven / Hell / Abyss motifs
+- [x] 5 Biome art redraw: stained-glass / marble / cloud / crystal grounds for Heaven, woodcut-over-embers for Hell, star-flecked Abyss rift with void shards; 8 new props with glows; textures crossfade between bands; ambient motes, ash, embers, rift stars and daytime god rays (High quality)
 - [ ] 6 Hand-made art and music
