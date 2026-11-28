@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { hex } from '../config';
 import { Layout } from '../core/Layout';
+import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
 import { CREATURES, DESCENTS, descentEffects } from '../data/meta';
 import { EVOLUTION_MAP } from '../data/evolutions';
@@ -19,6 +20,7 @@ export class NewRunScene extends Phaser.Scene {
     const ins = Layout.insets;
     Progression.checkAchievements();
     realmBackdrop(this, W, H);
+    Music.play('menu');
     this.add.rectangle(0, 0, W, H, 0x05030a, 0.45).setOrigin(0);
     const meta = SaveManager.data.meta;
     let ci = Math.max(0, CREATURES.findIndex((c) => c.id === meta.selected.creature));

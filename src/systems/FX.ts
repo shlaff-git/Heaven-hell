@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { FONT_BODY } from '../config';
 import { SaveManager } from '../core/SaveManager';
+import { Quality } from '../core/Quality';
+import { NUM_FONT } from '../gfx/NumberFont';
 
 interface SpriteFx {
   img: Phaser.GameObjects.Image;
@@ -18,7 +20,7 @@ interface SpriteFx {
   oy: number;
 }
 
-interface NumberFx { txt: Phaser.GameObjects.Text; life: number; vy: number; x: number; y: number; }
+interface NumberFx { txt: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; life: number; vy: number; x: number; y: number; bmp: boolean; }
 interface Bolt { pts: { x: number; y: number }[]; life: number; color: number; width: number; }
 
 /** Visual feedback: particles, slashes, rings, lightning, damage numbers, screen shake. */
@@ -30,6 +32,7 @@ export class FX {
   private spritePool: Phaser.GameObjects.Image[] = [];
   private numbers: NumberFx[] = [];
   private numberPool: Phaser.GameObjects.Text[] = [];
+  private bmpPool: Phaser.GameObjects.BitmapText[] = [];
   private bolts: Bolt[] = [];
   private boltGfx: Phaser.GameObjects.Graphics;
 
@@ -51,20 +54,20 @@ export class FX {
   burst(x: number, y: number, color: number, count = 8, sparks = false) {
     const em = sparks ? this.sparkEmitter : this.emitter;
     em.particleTint = color;
-    em.explode(count, x, y);
+    em.explode(Math.max(1, Math.round(count * Quality.particles)), x, y);
   }
 
   private getImg(key: string): Phaser.GameObjects.Image {
     const img = this.spritePool.pop() || this.scene.add.image(0, 0, key);
-    img.setTexture(key).setVisible(true).setActive(true).setAlpha(1).setRotation(0).setBlendMode(Phaser.BlendModes.ADD).clearTint();
+    img.setTexture(key).setVisible(true).setActive(true).setAlpha(1).setRotation(0).setBlendMode(Phaser.BlendModes.ADD).clearTint().setOrigin(0.5);
     return img;
   }
 
-  sprite(key: string, x: number, y: number, o: { life?: number; s0?: number; s1?: number; alpha?: number; tint?: number; rot?: number; spin?: number; vx?: number; vy?: number; depth?: number; follow?: { x: number; y: number }; normal?: boolean; flipY?: boolean; sx?: number } = {}) {
+  sprite(key: string, x: number, y: number, o: { life?: number; s0?: number; s1?: number; alpha?: number; tint?: number; rot?: number; spin?: number; vx?: number; vy?: number; depth?: number; follow?: { x: number; y: number }; normal?: boolean; flipY?: boolean; flipX?: boolean; sx?: number } = {}) {
     const img = this.getImg(key);
     if (o.tint !== undefined) img.setTint(o.tint);
     if (o.normal) img.setBlendMode(Phaser.BlendModes.NORMAL);
-    img.setFlipY(!!o.flipY);
+    img.setFlipY(!!o.flipY).setFlipX(!!o.flipX);
     img.setRotation(o.rot || 0).setDepth(o.depth ?? 8000).setPosition(x, y).setScale(o.s0 ?? 1);
     const life = o.life ?? 0.3;
     this.sprites.push({ img, life, max: life, vx: o.vx || 0, vy: o.vy || 0, s0: o.s0 ?? 1, s1: o.s1 ?? o.s0 ?? 1, a0: o.alpha ?? 1, rot: o.spin || 0, follow: o.follow, sx: o.sx ?? 1, ox: o.follow ? x - o.follow.x : 0, oy: o.follow ? y - o.follow.y : 0 });
@@ -119,20 +122,21 @@ export class FX {
   }
 
   number(x: number, y: number, value: number, crit = false, color?: number) {
-    if (this.numbers.length > 40) return;
-    const txt = this.numberPool.pop() || this.scene.add.text(0, 0, '', { fontFamily: FONT_BODY, fontStyle: '800', fontSize: '24px', stroke: '#140a10', strokeThickness: 5 }).setOrigin(0.5).setDepth(9500);
+    if (!SaveManager.settings.numbers || this.numbers.length > (Quality.low ? 20 : 40)) return;
+    if (Quality.low && !crit && value < 8 && color === undefined) return;
+    const txt = this.bmpPool.pop() || this.scene.add.bitmapText(0, 0, NUM_FONT, '', 44).setOrigin(0.5).setDepth(9500);
     txt.setText(String(Math.max(1, Math.round(value)))).setVisible(true).setActive(true).setAlpha(1);
-    txt.setColor(color !== undefined ? '#' + color.toString(16).padStart(6, '0') : crit ? '#ffd23a' : '#ffffff');
-    txt.setScale(crit ? 0.62 : 0.42);
+    txt.setTint(color !== undefined ? color : crit ? 0xffd23a : 0xffffff);
+    txt.setScale(crit ? 0.36 : 0.25);
     const ox = (Math.random() - 0.5) * 10;
-    this.numbers.push({ txt, life: 0.6, vy: -40, x: x + ox, y: y - 10 });
+    this.numbers.push({ txt, life: 0.6, vy: -40, x: x + ox, y: y - 10, bmp: true });
   }
 
   text(x: number, y: number, s: string, color: string, scale = 0.5) {
     if (this.numbers.length > 40) return;
     const txt = this.numberPool.pop() || this.scene.add.text(0, 0, '', { fontFamily: FONT_BODY, fontStyle: '800', fontSize: '24px', stroke: '#140a10', strokeThickness: 5 }).setOrigin(0.5).setDepth(9500);
     txt.setText(s).setColor(color).setScale(scale).setVisible(true).setActive(true).setAlpha(1);
-    this.numbers.push({ txt, life: 0.9, vy: -30, x, y: y - 14 });
+    this.numbers.push({ txt, life: 0.9, vy: -30, x, y: y - 14, bmp: false });
   }
 
   shake(duration = 120, intensity = 0.006) {
@@ -163,7 +167,7 @@ export class FX {
       n.life -= dt;
       if (n.life <= 0) {
         n.txt.setVisible(false).setActive(false);
-        this.numberPool.push(n.txt);
+        if (n.bmp) this.bmpPool.push(n.txt as Phaser.GameObjects.BitmapText); else this.numberPool.push(n.txt as Phaser.GameObjects.Text);
         this.numbers.splice(i, 1);
         continue;
       }

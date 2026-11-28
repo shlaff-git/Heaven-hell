@@ -55,11 +55,11 @@ export class PauseScene extends Phaser.Scene {
     y += rows * (size + 22 * u) + 12 * u;
 
     const bw = Math.min(W - 60 * u, 300 * u), bh = 50 * u;
-    const bottomBlock = bh + 12 * u + (3 * 44 * u + 2 * 8 * u) + 16 * u + bh;
+    const bottomBlock = bh + 12 * u + (4 * 40 * u + 3 * 8 * u) + 16 * u + bh;
     let by = Math.max(y, H - ins.bottom - 24 * u - bottomBlock);
     button(this, W / 2, by + bh / 2, bw, bh, 'RESUME', () => this.resume(), { style: 'primary' });
     by += bh + 12 * u;
-    by += settingsToggles(this, W / 2, by, bw, 44 * u, 8 * u) + 16 * u;
+    by += settingsToggles(this, W / 2, by, bw, 40 * u, 8 * u) + 16 * u;
     button(this, W / 2, by + bh / 2, bw, bh, 'ABANDON RUN', () => {
       this.scene.stop();
       this.scene.resume('Game');

@@ -17,8 +17,8 @@ export class SettingsScene extends Phaser.Scene {
     text(this, W / 2, y, 'SETTINGS', 32 * u, '#ffe9a0', { title: true, stroke: true });
     y += 60 * u;
     const bw = Math.min(W - 60 * u, 320 * u);
-    y += settingsToggles(this, W / 2, y, bw, 52 * u, 12 * u) + 20 * u;
-    text(this, W / 2, y, 'Auto-attack: your creature attacks the nearest enemy.\nTurn it off to aim by dragging on the right side of the screen.\n(Dragging right always overrides auto-aim.)', 12 * u, '#9a8fa8', { wrap: W - 50 * u });
+    y += settingsToggles(this, W / 2, y, bw, 48 * u, 10 * u) + 16 * u;
+    text(this, W / 2, y, 'Auto-attack: your creature attacks the nearest enemy.\nTurn it off to aim by dragging on the right side of the screen.\n(Dragging right always overrides auto-aim.)', 12 * u, '#9a8fa8', { wrap: W - 50 * u, origin: [0.5, 0] });
     y += 80 * u;
     let confirm = false;
     const reset = button(this, W / 2, y, bw, 46 * u, 'Erase all progress', () => {

@@ -6,6 +6,7 @@ import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { GameScene } from '../scenes/GameScene';
 import type { Enemy } from '../entities/Enemy';
 import { Sfx } from '../core/Audio';
+import { Haptics } from '../core/Haptics';
 
 /**
  * Run director: pacing. Population, biome spawn tables, packs, alphas, evolved variants, swarm waves,
@@ -163,5 +164,6 @@ export class Director {
     sc.fx.shake(600, 0.01);
     sc.hud?.bossIntro(def.boss!.title, def.boss!.sub);
     Sfx.boss();
+    Haptics.pulse([60, 40, 160]);
   }
 }

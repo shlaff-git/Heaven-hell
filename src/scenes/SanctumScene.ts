@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
+import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
 import { Sfx } from '../core/Audio';
 import { BLESSINGS, CREATURES, SEED_COSTS } from '../data/meta';
@@ -24,6 +25,7 @@ export class SanctumScene extends Phaser.Scene {
     const ins = Layout.insets;
     Progression.checkAchievements();
     realmBackdrop(this, W, H);
+    Music.play('menu');
     this.add.rectangle(0, 0, W, H, 0x05030a, 0.6).setOrigin(0);
     text(this, W / 2, ins.top + 34 * u, 'THE SANCTUM', 28 * u, '#c9a2ff', { title: true, stroke: true });
     text(this, W / 2, ins.top + 62 * u, `${SaveManager.data.essence} Essence`, 15 * u, '#e6d0ff', { bold: true });

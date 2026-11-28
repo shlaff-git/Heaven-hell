@@ -7,6 +7,8 @@ import type { Food } from '../entities/Food';
 import type { GameScene } from '../scenes/GameScene';
 import { SpatialGrid } from './SpatialGrid';
 import { updateBoss } from './BossAI';
+import { Sfx } from '../core/Audio';
+import { Haptics } from '../core/Haptics';
 
 const MAX_ENEMIES = 160;
 const MAX_CHARMED = 3;
@@ -57,6 +59,7 @@ export class EnemyManager {
     e.flash = 0; e.slow = 0; e.stun = 0; e.fear = 0; e.burn = 0; e.burnT = 0; e.bleed = 0; e.bleedT = 0; e.tick = 0; e.poison = 0; e.poisonT = 0; e.pullX = 0; e.pullY = 0;
     e.hitCd = {};
     e.phase = 0;
+    e.spawnT = def.behaviour === 'boss' ? 0 : 0.25;
     e.baseScale = (1 / TS) * sizeK;
     e.sprite.setTexture(def.texture).setVisible(true).setActive(true).setScale(e.baseScale).setAlpha(1).setRotation(0).clearTint();
     if (e.alpha) {
@@ -327,6 +330,7 @@ export class EnemyManager {
               if (e.charm >= 1.5) {
                 sc.allies.summon(e.def.charmAs!, 'charmed', { damage: 12, cooldown: e.def.charmAs === 'pup' ? 0.55 : 0.9, burn: e.def.charmAs === 'pup' ? 6 : 0 }, e.x, e.y);
                 sc.hud?.toast(`${e.def.name} joins you!`, '#7affc0');
+                Sfx.charm(); Haptics.pulse(30);
                 sc.run.charmed++;
                 this.despawn(e);
                 continue;
@@ -406,7 +410,15 @@ export class EnemyManager {
       else if (e.elite || e.alpha) s.setTint(0xffe9b0);
       else if (e.variant) s.setTint(e.def.realm === 'heaven' ? 0xd8e8ff : 0xc890ff);
       else s.clearTint();
-      s.setAlpha(e.state === 'hidden' ? 0.18 : 1);
+      // pop in on spawn, squash on hit (bosses and charging shooters animate their own scale)
+      if (e.spawnT > 0) e.spawnT -= dt;
+      const animates = e.def.behaviour === 'boss' || (e.def.behaviour === 'ranged' && e.shotTimer < 0.35);
+      if (!animates) {
+        const pop = e.spawnT > 0 ? 1 - (e.spawnT / 0.25) * 0.6 : 1;
+        const sq = e.flash > 0 ? 0.14 : 0;
+        s.setScale(e.baseScale * pop * (1 + sq), e.baseScale * pop * (1 - sq * 0.8));
+      }
+      s.setAlpha(e.state === 'hidden' ? 0.18 : e.spawnT > 0 ? 1 - e.spawnT / 0.25 : 1);
       if (e.def.behaviour === 'grazer' || e.def.behaviour === 'charmable' || e.def.id === 'sentinel' || e.def.id === 'prism_wisp') s.y = e.y + Math.sin(sc.run.time * 5 + e.id) * 2;
       if (e.def.behaviour === 'diver' && e.state !== 'dive') s.y = e.y - 8 + Math.sin(sc.run.time * 4 + e.id) * 3;
       if (e.badge) e.badge.setPosition(e.x, e.y - e.r - 10).setDepth(e.y + 1);

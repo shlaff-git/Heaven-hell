@@ -8,6 +8,8 @@ import type { GameScene } from './GameScene';
 import { RUN_LENGTH, WORLD } from '../config';
 import { BIOMES, bandCenter, BAND, biomeAt } from '../data/biomes';
 import { CYCLE } from '../systems/Environment';
+import { Quality } from '../core/Quality';
+import { Sfx } from '../core/Audio';
 
 export class HUDScene extends Phaser.Scene {
   game2!: GameScene;
@@ -23,7 +25,8 @@ export class HUDScene extends Phaser.Scene {
   private bossName!: Phaser.GameObjects.Text;
   private ultIcon!: Phaser.GameObjects.Image;
   private dashIcon!: Phaser.GameObjects.Image;
-  private vignette!: Phaser.GameObjects.Image;
+  private vignette!: Phaser.GameObjects.Graphics;
+  private redVignette!: Phaser.GameObjects.Graphics;
   private hurt!: Phaser.GameObjects.Rectangle;
   private buildIcons: Phaser.GameObjects.GameObject[] = [];
   private toasts: Phaser.GameObjects.Text[] = [];
@@ -66,8 +69,19 @@ export class HUDScene extends Phaser.Scene {
     const top = ins.top + 10 * u;
     const bottom = H - ins.bottom - 14 * u;
 
-    this.vignette = this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.25, H * 1.25).setAlpha(0.85).setDepth(-10);
-    this.hurt = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setDepth(-9);
+    // edge-only vignette: four gradient strips instead of a full-screen translucent image (much cheaper to fill)
+    const edges = (color: number, a: number) => {
+      const v = this.add.graphics().setDepth(-10);
+      const ty = H * 0.16, tx = W * 0.14;
+      v.fillGradientStyle(color, color, color, color, a, a, 0, 0).fillRect(0, 0, W, ty);
+      v.fillGradientStyle(color, color, color, color, 0, 0, a, a).fillRect(0, H - ty, W, ty);
+      v.fillGradientStyle(color, color, color, color, a * 0.8, 0, a * 0.8, 0).fillRect(0, ty, tx, H - ty * 2);
+      v.fillGradientStyle(color, color, color, color, 0, a * 0.8, 0, a * 0.8).fillRect(W - tx, ty, tx, H - ty * 2);
+      return v;
+    };
+    this.vignette = edges(0x000000, 0.55).setVisible(!Quality.low);
+    this.redVignette = edges(0xff1010, 0.6).setVisible(false);
+    this.hurt = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setDepth(-9).setVisible(false);
     this.night = this.add.rectangle(0, 0, W, H, 0x0a0626, 0).setOrigin(0).setDepth(-11);
     this.cycleIcon = this.add.image(W / 2 - 46 * u, top + 54 * u, 'ic_sun').setDisplaySize(18 * u, 18 * u);
     this.map = { x: W - ins.right - 12 * u, y: top + 150 * u, h: Math.min(190 * u, H * 0.26) };
@@ -169,15 +183,22 @@ export class HUDScene extends Phaser.Scene {
     this.tweens.add({ targets: [band, t1, t2], alpha: 0, delay: 2600, duration: 600, onComplete: () => { band.destroy(); t1.destroy(); t2.destroy(); } });
   }
 
-  hurtFlash() {
-    this.hurt.setFillStyle(0xff0000, 0.22);
+  /** full-screen colour flash (boss deaths) */
+  flash(color: number) {
+    this.hurt.setFillStyle(color, 0.55).setVisible(true);
     this.tweens.killTweensOf(this.hurt);
-    this.tweens.add({ targets: this.hurt, fillAlpha: 0, duration: 260 });
+    this.tweens.add({ targets: this.hurt, fillAlpha: 0, duration: 700, onComplete: () => this.hurt.setVisible(false) });
+  }
+
+  hurtFlash() {
+    this.hurt.setFillStyle(0xff0000, 0.22).setVisible(true);
+    this.tweens.killTweensOf(this.hurt);
+    this.tweens.add({ targets: this.hurt, fillAlpha: 0, duration: 260, onComplete: () => this.hurt.setVisible(false) });
   }
 
   update(_t: number, deltaMs: number) {
     const sc = this.game2;
-    if (!sc || !sc.player || !this.controls) return;
+    if (!sc || !sc.player || !this.controls || !sc.cameras?.main || !sc.run) return;
     const dt = deltaMs / 1000;
     this.controls.ultEnabled = !!sc.weapons.ult;
     this.controls.update(dt);
@@ -293,7 +314,7 @@ export class HUDScene extends Phaser.Scene {
 
     // ── environment: night, cycle, depth map, warnings, POI compass ──
     const env = sc.env;
-    this.night.setFillStyle(0x0a0626, env.night * 0.38);
+    this.night.setFillStyle(0x0a0626, env.night * 0.38).setVisible(env.night > 0.01);
     this.cycleIcon.setTexture(env.phase === 'night' ? 'ic_moon' : 'ic_sun').setTint(env.phase === 'night' ? 0xff8a6a : 0xffe27a);
     const cyc = (env.time % CYCLE) / CYCLE;
     g.lineStyle(2 * u, env.phase === 'night' ? 0xff8a6a : 0xffe27a, 0.7);
@@ -335,8 +356,10 @@ export class HUDScene extends Phaser.Scene {
     } else this.poiArrow.setVisible(false);
 
     // low health pulse
-    if (hpK < 0.3 && p.alive) this.vignette.setTint(0xff2020).setAlpha(0.7 + Math.sin(r.time * 6) * 0.2);
-    else this.vignette.clearTint().setAlpha(0.85);
+    const low = hpK < 0.3 && p.alive;
+    this.redVignette.setVisible(low);
+    if (low) Sfx.heartbeat();
+    if (low) this.redVignette.setAlpha(0.6 + Math.sin(r.time * 6) * 0.35);
     void hex; void FONT_TITLE;
   }
 }

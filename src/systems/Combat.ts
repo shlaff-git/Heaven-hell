@@ -2,7 +2,9 @@ import { FOOD_MAP } from '../data/foods';
 import type { Enemy } from '../entities/Enemy';
 import type { GameScene } from '../scenes/GameScene';
 import { Sfx } from '../core/Audio';
+import { Haptics } from '../core/Haptics';
 import { BOSS_IMMUNE } from './BossAI';
+import { Quality } from '../core/Quality';
 
 export interface HitOpts {
   raw?: boolean;       // skip the player's damage multipliers (already-scaled ticks)
@@ -77,6 +79,10 @@ export class Combat {
     e.hp = 0;
     const color = def.realm === 'heaven' ? 0xffe9a0 : def.realm === 'hell' ? 0xff6a3a : 0xb080ff;
     sc.fx.burst(e.x, e.y, color, e.elite || def.behaviour === 'boss' ? 40 : 10);
+    // the body collapses rather than vanishing
+    if (!Quality.low || e.elite || def.behaviour === 'boss') {
+      sc.fx.sprite(def.texture, e.x, e.y, { life: 0.28, s0: e.baseScale * 1.1, s1: e.baseScale * 0.15, normal: true, spin: (Math.random() - 0.5) * 8, depth: e.y, tint: 0xffe0d0, flipX: e.sprite.flipX });
+    }
     Sfx.kill();
     const drop = (id: string, spread: number) => { const f = FOOD_MAP[id]; if (f) sc.food.spawn(f, e.x + (Math.random() - 0.5) * spread, e.y + (Math.random() - 0.5) * spread, true, e.rich); };
     const rolls = e.grown ? 3 : 1;
@@ -133,6 +139,7 @@ export class Combat {
     sc.fx.shake(140, 0.008);
     sc.hud?.hurtFlash();
     Sfx.hurt();
+    Haptics.pulse(dmg > p.stats.maxHp * 0.15 ? 60 : 25);
     if (p.hp <= 0) {
       let saved = false;
       sc.evo.each('onLethal', (h, l) => { if (!saved) saved = h(sc, l); });

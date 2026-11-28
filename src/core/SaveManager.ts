@@ -1,8 +1,14 @@
 /** Persistent save data (localStorage). Every access is guarded so private mode / blocked storage never breaks the game. */
+export type QualitySetting = 'auto' | 'high' | 'low';
+
 export interface Settings {
   autoAttack: boolean;
   sound: boolean;
+  music: boolean;
   shake: boolean;
+  vibration: boolean;
+  numbers: boolean;
+  quality: QualitySetting;
 }
 
 export interface SaveData {
@@ -35,7 +41,7 @@ const KEY = 'heavenhell_save_v1';
 
 const fresh = (): SaveData => ({
   version: 1,
-  settings: { autoAttack: true, sound: true, shake: true },
+  settings: { autoAttack: true, sound: true, music: true, shake: true, vibration: true, numbers: true, quality: 'auto' },
   essence: 0,
   stats: { runs: 0, victories: 0, bestTime: 0, bestLevel: 0, totalKills: 0, totalEaten: 0 },
   discovered: [],

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { generateTextures } from '../gfx/Textures';
 import { SaveManager } from '../core/SaveManager';
+import { createNumberFont } from '../gfx/NumberFont';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -16,6 +17,7 @@ export class BootScene extends Phaser.Scene {
         ])
       : Promise.resolve();
     ready.catch(() => undefined).then(() => {
+      createNumberFont(this);
       document.getElementById('loading')?.remove();
       const start = new URLSearchParams(location.search).get('scene');
       this.scene.start(start === 'game' ? 'Game' : 'Menu');

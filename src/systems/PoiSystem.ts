@@ -51,7 +51,7 @@ export class PoiSystem {
 
   private open(poi: PoiInstance) {
     const sc = this.sc;
-    Sfx.select();
+    Sfx.poi();
     sc.hud?.controls?.reset();
     sc.scene.pause();
     sc.scene.launch('Poi', { index: sc.world.pois.indexOf(poi) });

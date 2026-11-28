@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, RUN_LENGTH, hex } from '../config';
 import { Layout } from '../core/Layout';
+import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
@@ -25,6 +26,7 @@ export class GameOverScene extends Phaser.Scene {
     const u = Layout.unit(W, H);
     const ins = Layout.insets;
     realmBackdrop(this, W, H);
+    Music.play('menu');
     this.add.rectangle(0, 0, W, H, 0x05030a, 0.55).setOrigin(0);
     const r = data.run;
     let y = ins.top + 46 * u;

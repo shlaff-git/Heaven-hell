@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Layout } from './core/Layout';
+import { Quality } from './core/Quality';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
@@ -25,7 +26,6 @@ import { Progression } from './meta/Progression';
  * CSS size via Phaser's zoom. On wide screens (desktop) the game becomes a centred portrait column.
  */
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const DPR_CAP = 2.5;
 
 function measure() {
   // measure the body, so hosts that pad the root for system bars are respected
@@ -33,7 +33,7 @@ function measure() {
   let w = vw, h = vh;
   if (!isTouch || vw > vh) w = Math.min(vw, Math.round(vh * 0.5625));
   if (isTouch && vw > vh) { w = vw; h = vh; }
-  const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+  const dpr = Math.min(window.devicePixelRatio || 1, Quality.dprCap);
   return { w, h, dpr };
 }
 
@@ -71,6 +71,8 @@ function resize() {
   game.scale.resize(Math.round(w * dpr), Math.round(h * dpr));
   game.scale.setZoom(1 / dpr);
 }
+
+Quality.onChange(() => resize());
 
 let rt = 0;
 window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(resize, 120); });

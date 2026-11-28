@@ -3,6 +3,9 @@ import { VIEW_WIDTH, WORLD } from '../config';
 import { createInputState, type InputState, type Realm } from '../core/types';
 import { SaveManager } from '../core/SaveManager';
 import { Sfx } from '../core/Audio';
+import { Music } from '../core/Music';
+import { Haptics } from '../core/Haptics';
+import { Quality } from '../core/Quality';
 import { EVOLUTION_MAP } from '../data/evolutions';
 import type { FoodDef } from '../data/foods';
 import { Player } from '../entities/Player';
@@ -159,6 +162,10 @@ export class GameScene extends Phaser.Scene {
     this.director.seed();
 
     this.scene.launch('HUD');
+    Music.play(this.player.y < WORLD.RIFT_Y ? 'heaven' : 'hell');
+    Music.duck(false);
+    this.events.on('pause', () => Music.duck(true));
+    this.events.on('resume', () => Music.duck(false));
     document.addEventListener('visibilitychange', this.onVis);
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.applyZoom, this);
@@ -166,6 +173,16 @@ export class GameScene extends Phaser.Scene {
       this.hud = null;
     });
     SaveManager.data.stats.runs++;
+    this.ultHinted = SaveManager.data.stats.runs > 2;
+    this.hints = SaveManager.data.stats.runs <= 2 ? [
+      [1.5, 'Drag on the left side to move'],
+      [7, 'Eat glowing food to grow. Every level, you evolve'],
+      [17, 'Tap the ≫ button to dash through danger'],
+      [30, 'Drag on the right side to aim your attacks'],
+      [46, 'Stand on a glowing shrine to see what it offers'],
+      [62, 'Stay beside a Lost Cherub or Hellpup to befriend it'],
+      [90, 'Go deeper for richer food, and deadlier hazards'],
+    ] : [];
     SaveManager.save();
     (window as any).__HH_GAME = this;
   }
@@ -187,6 +204,7 @@ export class GameScene extends Phaser.Scene {
       this.run.xpNext = xpFor(this.run.level);
       this.pendingLevels++;
       if (this.pendingLevels === 1) this.levelDelay = 0.12;
+      if (!this.debugAutoPick) { this.fx.text(this.player.x, this.player.y - 30, 'LEVEL UP', '#ffe9a0', 0.6); this.fx.glow(this.player.x, this.player.y, 50, 0xffe9a0, 0.5, 0.8); Haptics.pulse(15); }
     }
   }
 
@@ -362,6 +380,7 @@ export class GameScene extends Phaser.Scene {
     this.hud?.refreshBuild();
     if (!wasAwake && this.evo.abyssAwake) {
       if (!SaveManager.data.meta.abyssAwakened) { SaveManager.data.meta.abyssAwakened = true; SaveManager.save(); }
+      Sfx.abyss(); Haptics.pulse([40, 60, 120]);
       this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff');
       this.fx.ring(p.x, p.y, 10, 220, 0x8a5cff, 1);
       this.fx.burst(p.x, p.y, 0x8a5cff, 50, true);
@@ -371,6 +390,7 @@ export class GameScene extends Phaser.Scene {
       if (this.run.announced.includes(syn.id)) continue;
       this.run.announced.push(syn.id);
       this.hud?.toast('Your mutations resonate... a synergy is possible', '#7affc0');
+      Sfx.synergy();
     }
     // evolution burst
     const col = def.affinity === 'heaven' ? 0xffe9a0 : def.affinity === 'hell' ? 0xff5a3a : def.affinity === 'abyss' ? 0x8a5cff : 0xffffff;
@@ -379,6 +399,11 @@ export class GameScene extends Phaser.Scene {
     this.fx.burst(p.x, p.y, col, 30, true);
     p.visual.squash();
     p.invuln = Math.max(p.invuln, 0.8);
+    if (!this.debugAutoPick) {
+      this.slowmo(0.35, 0.4);
+      const cam = this.cameras.main, z = this.scale.width / VIEW_WIDTH;
+      cam.zoomTo(z * 1.12, 140, 'Sine.easeOut', true, (_c: unknown, k: number) => { if (k >= 1) cam.zoomTo(z, 420, 'Sine.easeInOut', true); });
+    }
     // brief shockwave pushes enemies away so the player isn't punished for reading cards
     for (const e of this.enemies.inRadius(p.x, p.y, 90, [])) {
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
@@ -405,7 +430,10 @@ export class GameScene extends Phaser.Scene {
     this.fx.burst(x, y, 0xffe9a0, 60, true);
     this.fx.shake(800, 0.015);
     this.hud?.toast(`${def.boss!.title} FALLS`, '#ffe9a0');
+    this.slowmo(0.25, 1.4);
+    this.hud?.flash(0xffffff);
     if (def.boss!.final) {
+      Sfx.victory(); Haptics.pulse([60, 40, 60, 40, 200]);
       this.run.bossDefeated = true;
       this.env.forceNight = false;
       this.player.invuln = 99;
@@ -425,7 +453,7 @@ export class GameScene extends Phaser.Scene {
     if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? 'a' : undefined, true); return; }
     this.levelUpOpen = true;
     this.hud?.controls?.reset();
-    Sfx.levelUp();
+    Sfx.relic();
     this.scene.pause();
     this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title: `SPOILS OF ${bossTitle.replace('THE ', '')}`, special: true });
   }
@@ -434,6 +462,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended || !this.player.alive) return;
     this.player.alive = false;
     Sfx.death();
+    Haptics.pulse([80, 50, 200]);
     const p = this.player;
     this.fx.burst(p.x, p.y, 0xffffff, 40, true);
     this.fx.ring(p.x, p.y, 6, 120, 0xff3a3a, 0.8);
@@ -469,6 +498,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private errorsLogged = 0;
+  private musicT = 0;
+  private slowT = 0;
+  private dustT = 0;
+  /** onboarding hints, shown during a player's first two runs */
+  private hints: [number, string][] = [];
+  private ultHinted = false;
+
+  /** brief slow motion (scale for `seconds` of real time) */
+  slowmo(scale: number, seconds: number) { this.timeScaleK = Math.min(this.timeScaleK, scale); this.slowT = Math.max(this.slowT, seconds); }
 
   /** One bad frame must never freeze the whole game: log it and carry on with the next frame. */
   update(time: number, deltaMs: number) {
@@ -481,6 +519,7 @@ export class GameScene extends Phaser.Scene {
 
   private step(_time: number, deltaMs: number) {
     if (this.ended) return;
+    if (this.slowT > 0) { this.slowT -= deltaMs / 1000; if (this.slowT <= 0 && this.player.alive) this.timeScaleK = 1; }
     const dt = Math.min(deltaMs / 1000, 1 / 20) * this.timeScaleK;
     const r = this.run;
     if (this.player.alive) r.time += dt;
@@ -494,12 +533,29 @@ export class GameScene extends Phaser.Scene {
     if (this.player.alive) this.player.update(dt, inp);
     else this.player.visual.setPosition(this.player.x, this.player.y);
 
+    if (!Quality.low && this.player.alive && Math.hypot(this.player.vx, this.player.vy) > 70) {
+      this.dustT -= dt;
+      if (this.dustT <= 0) {
+        this.dustT = 0.16;
+        const p = this.player, heaven = p.y < WORLD.RIFT_Y;
+        this.fx.sprite('soft', p.x - p.vx * 0.04, p.y + 9 * p.stats.size, { life: 0.45, s0: 0.22, s1: 0.45, tint: heaven ? 0xfff6d8 : 0x8a6a5a, alpha: heaven ? 0.5 : 0.6, normal: !heaven, depth: p.y - 1, vy: -8 });
+      }
+    }
     if (this.player.dashing && Math.random() < 0.7) {
       const col = this.evo.heaven >= this.evo.hell ? 0xffe9a0 : 0xff6a3a;
       this.fx.sprite('soft', this.player.x, this.player.y, { life: 0.25, s0: 0.5 * this.player.stats.size, s1: 0.1, tint: col, alpha: 0.6 });
     }
 
+    if (this.hints.length && r.time >= this.hints[0][0]) this.hud?.toast(this.hints.shift()![1], '#e6dcf0');
+    if (!this.ultHinted && this.weapons.ult) { this.ultHinted = true; this.hud?.toast('Your ULTIMATE is ready: tap the glowing button', '#ffe9a0'); }
     this.env.update(dt);
+    this.musicT -= dt;
+    if (this.musicT <= 0) {
+      this.musicT = 0.5;
+      Music.play(this.enemies.boss ? 'boss' : this.player.y < WORLD.RIFT_Y ? 'heaven' : 'hell');
+      Music.setNight(this.env.night);
+    }
+    if (Quality.sample(this.game.loop.actualFps, dt)) this.hud?.toast('Graphics lowered for smoother play', '#9a8fa8');
     this.world.update(dt, this.cameras.main);
     this.director.update(dt);
     this.enemies.update(dt);

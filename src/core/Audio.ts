@@ -9,6 +9,9 @@ class AudioEngine {
   private master: GainNode | null = null;
   private last: Record<string, number> = {};
 
+  /** shared context for the music engine (null until the first user gesture) */
+  get context(): AudioContext | null { return this.ctx; }
+
   unlock() {
     if (!this.ctx) {
       const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
@@ -120,6 +123,37 @@ class AudioEngine {
   boss() {
     if (!this.ok('boss', 1000)) return;
     [110, 104, 98].forEach((f, i) => this.tone(f, 0.9, 'sawtooth', 0.18, f * 0.8, i * 0.35));
+  }
+  poi() {
+    if (!this.ok('poi', 300)) return;
+    [392, 523, 659].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.14, f * 1.01, i * 0.09));
+  }
+  charm() {
+    if (!this.ok('charm', 300)) return;
+    [659, 784, 988, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.12, undefined, i * 0.06));
+  }
+  relic() {
+    if (!this.ok('relic', 500)) return;
+    [262, 330, 392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.6, 'triangle', 0.12, undefined, i * 0.07));
+    this.noise(0.8, 0.08, 6000, 0.1);
+  }
+  abyss() {
+    if (!this.ok('abyss', 1000)) return;
+    [55, 58.3, 82.4].forEach((f, i) => this.tone(f, 1.8, 'sawtooth', 0.12, f * 0.5, i * 0.05));
+    this.tone(880, 1.4, 'sine', 0.06, 440, 0.2);
+  }
+  victory() {
+    if (!this.ok('victory', 2000)) return;
+    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, i === 6 ? 1.2 : 0.3, 'triangle', 0.16, undefined, i * 0.13));
+  }
+  heartbeat() {
+    if (!this.ok('heart', 600)) return;
+    this.tone(70, 0.12, 'sine', 0.3, 45);
+    this.tone(65, 0.12, 'sine', 0.22, 40, 0.18);
+  }
+  synergy() {
+    if (!this.ok('syn', 800)) return;
+    [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.1, undefined, i * 0.05));
   }
   death() {
     if (!this.ok('death', 1000)) return;

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Layout } from '../core/Layout';
+import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTIONS } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
@@ -16,6 +17,7 @@ export class MenuScene extends Phaser.Scene {
     const u = Layout.unit(W, H);
     const ins = Layout.insets;
     realmBackdrop(this, W, H);
+    Music.play('menu');
 
     const ty = ins.top + Math.max(60 * u, H * 0.11);
     text(this, W / 2, ty, 'HEAVEN', 46 * u, '#ffe9a0', { title: true, stroke: true });

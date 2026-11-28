@@ -75,8 +75,16 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] `scripts/boss-test.mjs` (26 checks); rebalanced bosses with the bot
 - [ ] More biome-specific mini-bosses (optional future content)
 
-## Phase 5 — Polish
-- [~] SFX (procedural) → music
-- [ ] Animation pass, real art pass, haptics
-- [~] Balance (bot-driven baseline done)
-- [ ] Real-device performance profiling (iOS Safari, mid-range Android)
+## Phase 5 — Polish ✅
+- [x] Adaptive procedural music (`src/core/Music.ts`): menu / Heaven / Hell / boss tracks, crossfades, darker filter at night, ducks when paused
+- [x] New sound effects: shrines, befriending, relics, synergy unlocks, Abyss awakening, victory fanfare, low-health heartbeat
+- [x] Haptics (Android): hits, level-ups, bosses, death, befriending
+- [x] Animation: enemy pop-in, hit squash, death collapse; walking dust; LEVEL UP flourish; evolution slow-mo + camera pulse; boss-death slow-mo + flash
+- [x] Performance (measured with `scripts/perf.mjs`): game is fill-rate bound → edge-strip vignette, invisible overlays hidden, High capped at 2× resolution, bitmap-font damage numbers (no per-hit texture uploads); heavy scene +50% fps
+- [x] Graphics quality Auto / High / Low (Low: 1.5× resolution, half particles, no ambient glows); Auto drops to Low when fps stays under 40
+- [x] Settings: music, vibration, damage numbers, graphics (two-column panel fits small phones)
+- [x] First-run hints teaching controls, food, dashing, aiming, shrines, befriending, depth; ultimate hint
+- [x] Frame-error safety net (no more freezes) and `scripts/fuzz.mjs` soak test
+- [x] Final balance pass (bot: strong ~25% wins, weak 3–6 min); layouts checked at 320px, iPhone SE, Galaxy S8, Pixel 7, iPhone 15 Pro Max, iPad, desktop
+- [ ] Real-device profiling on low-end Android (needs a physical device)
+- [ ] Hand-made art/music to replace procedural placeholders (architecture supports swapping by texture key)

@@ -27,6 +27,7 @@ node scripts/evo-test.mjs             # every evolution & path changes gameplay 
 node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
 node scripts/boss-test.mjs            # all four bosses, phases, relics, victory; Sanctum purchases, creatures, Descent
 node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
+node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
 ```
 
 ## Controls
@@ -47,7 +48,7 @@ Auto-attack is on by default (Settings → Auto-attack). With it off, directiona
 src/
   main.ts                 Phaser config, device-pixel sizing, rotate overlay, service worker
   config.ts               world/engine constants, palette
-  core/                   Stats model, SaveManager (localStorage), procedural Audio, Layout (safe areas, UI unit)
+  core/                   Stats, SaveManager, procedural Audio (sfx) and Music (adaptive tracks), Haptics, Quality, Layout
   data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts, meta.ts  ← add content here
   meta/Progression.ts     Sanctum purchases and achievement unlocks
   entities/               Player, Enemy, Food, Projectile/Hazard (plain pooled objects + sprites)

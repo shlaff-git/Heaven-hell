@@ -3,6 +3,7 @@ import { TS, WORLD } from '../config';
 import type { Realm } from '../core/types';
 import { BIOMES, BAND, biomeAt, bandCenter, type BiomeDef } from '../data/biomes';
 import { POI_MAP, type PoiDef } from '../data/pois';
+import { Quality } from '../core/Quality';
 
 export function realmAt(y: number): Realm {
   return y < WORLD.RIFT_Y ? 'heaven' : 'hell';
@@ -142,6 +143,7 @@ export class World {
         if (key === 'pr_cloud') im.setAlpha(0.8);
         if (key === 'pr_bone') im.setRotation(rnd.realInRange(-1, 1));
         this.props.push(im);
+        if (Quality.low) continue;
         if (key === 'pr_vent' || key === 'pr_brazier') this.props.push(scene.add.image(x, y - (key === 'pr_brazier' ? 18 : 0), 'soft').setScale(1.2).setTint(key === 'pr_vent' ? 0xff4a1a : 0xffd86a).setAlpha(0.25).setBlendMode(Phaser.BlendModes.ADD).setDepth(-899));
         if (key === 'pr_crystal') this.props.push(scene.add.image(x, y - 14, 'soft').setScale(1).setTint(0x9ab8ff).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(-899));
       }

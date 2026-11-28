@@ -56,6 +56,8 @@ export class Enemy {
   /** food target for grazers / scavengers */
   food: { x: number; y: number; active: boolean } | null = null;
   badge: Phaser.GameObjects.Image | null = null;
+  /** spawn pop-in animation timer */
+  spawnT = 0;
   phase = 0;
   baseScale = 1;
   id = 0;
