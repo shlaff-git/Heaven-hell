@@ -72,7 +72,9 @@ export class ProjectileManager {
     const sc = this.sc;
     const pl = sc.player;
     for (let i = this.active.length - 1; i >= 0; i--) {
+      if (i >= this.active.length) continue;
       const p = this.active[i];
+      if (!p) continue;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.life -= dt;
       p.sprite.setPosition(p.x, p.y);

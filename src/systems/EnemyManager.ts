@@ -133,8 +133,11 @@ export class EnemyManager {
     this.bars.clear();
     const list = this.active;
     for (let i = list.length - 1; i >= 0; i--) {
+      // deaths can chain (explosions, thorns, predators) and remove several creatures at once,
+      // so the list may have shrunk under us: skip stale indices instead of reading past the end
+      if (i >= list.length) continue;
       const e = list[i];
-      if (!e.active) continue;
+      if (!e || !e.active) continue;
       const dx = p.x - e.x, dy = p.y - e.y;
       const dist = Math.hypot(dx, dy) || 0.001;
 

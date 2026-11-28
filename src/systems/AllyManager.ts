@@ -78,7 +78,9 @@ export class AllyManager {
     const p = sc.player;
     const n = this.list.length;
     for (let i = this.list.length - 1; i >= 0; i--) {
+      if (i >= this.list.length) continue;
       const a = this.list[i];
+      if (!a) continue;
       a.t += dt;
       if (a.o.life !== undefined && a.o.life !== Infinity) {
         a.o.life -= dt;

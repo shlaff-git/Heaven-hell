@@ -468,7 +468,18 @@ export class GameScene extends Phaser.Scene {
     this.scene.start('GameOver', summary);
   }
 
-  update(_time: number, deltaMs: number) {
+  private errorsLogged = 0;
+
+  /** One bad frame must never freeze the whole game: log it and carry on with the next frame. */
+  update(time: number, deltaMs: number) {
+    try {
+      this.step(time, deltaMs);
+    } catch (err) {
+      if (this.errorsLogged++ < 5) console.error('[HEAVEN // HELL] frame error (recovered):', err);
+    }
+  }
+
+  private step(_time: number, deltaMs: number) {
     if (this.ended) return;
     const dt = Math.min(deltaMs / 1000, 1 / 20) * this.timeScaleK;
     const r = this.run;

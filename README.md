@@ -26,6 +26,7 @@ node scripts/screens.mjs              # layout screenshots across 4 phone sizes 
 node scripts/evo-test.mjs             # every evolution & path changes gameplay + visuals; max-build chaos run
 node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
 node scripts/boss-test.mjs            # all four bosses, phases, relics, victory; Sanctum purchases, creatures, Descent
+node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
 ```
 
 ## Controls

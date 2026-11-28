@@ -55,7 +55,7 @@ for (let run = 0; run < RUNS; run++) {
       const close = g.enemies.nearest(p.x, p.y, 34, (e) => e.def.behaviour !== 'grazer');
       if (close && Math.random() < SKILL) g.inputState.dashQueued = true;
       if (g.weapons.ult && g.weapons.ult.ready && g.enemies.count > 25) g.inputState.ultQueued = true;
-      g.update(0, 50);
+      g.step(0, 50);
       steps++;
       const bid = window.__HH_BIOME(g.player.x, g.player.y).id; depthTime[bid] = (depthTime[bid] || 0) + 0.05;
       if (window.__HH.scene.isActive('Poi')) { window.__HH.scene.stop('Poi'); window.__HH.scene.resume('Game'); g.poi.resolve(g.world.pois.findIndex((q) => Math.hypot(q.x - g.player.x, q.y - g.player.y) < 50 && !q.used), 0); }

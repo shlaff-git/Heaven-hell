@@ -208,7 +208,7 @@ export class HUDScene extends Phaser.Scene {
     const hpCol = hpK < 0.3 ? 0xff3a3a : hpK < 0.6 ? 0xe86a3a : 0x5ad06a;
     if (hpK > 0) g.fillStyle(hpCol, 1).fillRoundedRect(x, y, Math.max(6 * u, w * hpK), bh, 5 * u);
     g.fillStyle(0xffffff, 0.18).fillRoundedRect(x + 2 * u, y + 2 * u, Math.max(0, w * hpK - 4 * u), bh * 0.35, 3 * u);
-    this.hpText.setText(`${Math.ceil(p.hp)} / ${Math.round(p.stats.maxHp)}`);
+    this.hpText.setText(`${Math.min(Math.ceil(p.hp), Math.round(p.stats.maxHp))} / ${Math.round(p.stats.maxHp)}`);
 
     // XP bar
     const xy = y + bh + 6 * u, xh = 8 * u;
