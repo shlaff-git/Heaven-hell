@@ -7,6 +7,7 @@ import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutio
 import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
 import { FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
 import { button, dim, text } from '../ui/UI';
+import { PlayerVisual } from '../gfx/PlayerVisual';
 import type { GameScene } from './GameScene';
 
 interface Data { offers: Offer[]; level: number; heaven: number; hell: number; abyss: boolean; title?: string; special?: boolean; }
@@ -27,6 +28,7 @@ export class LevelUpScene extends Phaser.Scene {
 
   create(data: Data) {
     this.picked = false;
+    this.previews = [];
     this.data2 = data;
     this.game2 = this.scene.get('Game') as GameScene;
     const W = this.scale.width, H = this.scale.height;
@@ -131,17 +133,28 @@ export class LevelUpScene extends Phaser.Scene {
     else if (def?.abyss) ribbon('ABYSS', AFFINITY_COLORS.abyss, w / 2 - 20 * u - rw, false);
 
     // icon
-    const iconR = Math.min(34 * u, h * 0.22);
-    const ix = -w / 2 + 18 * u + iconR, iy = -h / 2 + 18 * u + iconR;
+    // live preview: your creature wearing this mutation (the icon becomes a small badge)
+    const iconR = Math.min(44 * u, h * 0.28);
+    const ix = -w / 2 + 16 * u + iconR, iy = -h / 2 + 14 * u + iconR;
     const ig = this.add.graphics();
     ig.fillStyle(0x0b0812, 0.9).fillCircle(ix, iy, iconR);
     ig.lineStyle(3 * u, ac, 1).strokeCircle(ix, iy, iconR);
     c.add(ig);
-    const glow = this.add.image(ix, iy, 'soft').setDisplaySize(iconR * 3, iconR * 3).setTint(ac).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
+    const glow = this.add.image(ix, iy, 'soft').setDisplaySize(iconR * 2.6, iconR * 2.6).setTint(ac).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD);
     c.add(glow);
+    this.tweens.add({ targets: glow, alpha: 0.12, duration: 900, yoyo: true, repeat: -1 });
     const iconKey = def?.icon ?? FILLERS[offer.id]?.icon ?? 'ic_feast';
-    c.add(this.add.image(ix, iy, iconKey).setDisplaySize(iconR * 1.25, iconR * 1.25).setTint(ac));
-    this.tweens.add({ targets: glow, alpha: 0.15, duration: 900, yoyo: true, repeat: -1 });
+    if (def) {
+      c.add(this.preview(def, offer.nextLevel, offer.branchPick ? undefined : game.evo.branch(def.id), ix, iy + iconR * 0.08, iconR));
+      const br = iconR * 0.36, bx = ix + iconR * 0.72, by = iy + iconR * 0.72;
+      const badge = this.add.graphics();
+      badge.fillStyle(0x0b0812, 1).fillCircle(bx, by, br);
+      badge.lineStyle(2 * u, ac, 1).strokeCircle(bx, by, br);
+      c.add(badge);
+      c.add(this.add.image(bx, by, iconKey).setDisplaySize(br * 1.3, br * 1.3).setTint(ac));
+    } else {
+      c.add(this.add.image(ix, iy, iconKey).setDisplaySize(iconR * 1.1, iconR * 1.1).setTint(ac));
+    }
 
     const tx = ix + iconR + 14 * u;
     const name = def?.name ?? FILLERS[offer.id].name;
@@ -173,9 +186,8 @@ export class LevelUpScene extends Phaser.Scene {
     const desc = !def ? FILLERS[offer.id].desc : offer.branchPick
       ? `Choose a permanent path:  ${def.branch!.options[0].name}  or  ${def.branch!.options[1].name}`
       : levelText(def, offer.nextLevel, branch);
-    const descY = Math.max(iy + iconR + 10 * u, -h / 2 + 76 * u);
-    const descSize = h < 150 * u ? 13 * u : 14.5 * u;
-    c.add(text(this, -w / 2 + 18 * u, descY, desc, descSize, '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w - 36 * u }));
+    const descSize = h < 150 * u ? 12.5 * u : 13.5 * u;
+    c.add(text(this, tx, -h / 2 + 74 * u, desc, descSize, '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
 
     // footer: why it matters
     if (def) {
@@ -211,6 +223,26 @@ export class LevelUpScene extends Phaser.Scene {
       this.finish(c, offer);
     });
     return c;
+  }
+
+  private previews: PlayerVisual[] = [];
+
+  /** Builds a small live creature showing the current build plus this evolution. */
+  private preview(def: EvolutionDef, level: number, branch: BranchKey | undefined, x: number, y: number, r: number) {
+    const b = this.game2.evo.buildInfo();
+    b.levels[def.id] = Math.max(b.levels[def.id] ?? 0, level);
+    if (branch) b.branches = { ...(b.branches ?? {}), [def.id]: branch };
+    if (def.affinity === 'heaven') b.heaven++; else if (def.affinity === 'hell') b.hell++; else if (def.affinity === 'abyss') b.abyss++;
+    const v = new PlayerVisual(this, x, y);
+    v.setBuild(b, { highlight: def.id, preview: true });
+    v.root.setScale(r / 20);
+    v.shadow.setVisible(false);
+    this.previews.push(v);
+    return v.root;
+  }
+
+  update(_t: number, dms: number) {
+    for (const v of this.previews) if (v.root.active) v.update(dms / 1000, false, 1, 1, 0);
   }
 
   private finish(card: Phaser.GameObjects.Container, offer: Offer, branch?: BranchKey) {
@@ -251,9 +283,14 @@ export class LevelUpScene extends Phaser.Scene {
       c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 26 * u, `PATH ${opt.key.toUpperCase()}`, 11 * u, hex(col), { bold: true, origin: [0, 0.5] }));
       c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 52 * u, opt.name, 22 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
       opt.levels.forEach((lt, k) => {
-        c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 80 * u + k * 44 * u * (ch / (250 * u)), `Lv ${def.branch!.at + k}  ${lt}`, (k === 0 ? 14 : 12) * u, k === 0 ? '#f3e6c4' : '#9a8fa8', { origin: [0, 0], align: 'left', wrap: cw - 40 * u }));
+        c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 80 * u + k * 44 * u * (ch / (250 * u)), `Lv ${def.branch!.at + k}  ${lt}`, (k === 0 ? 14 : 12) * u, k === 0 ? '#f3e6c4' : '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - (k === 0 ? 150 : 40) * u }));
       });
-      c.add(this.add.image(cw / 2 - 40 * u, -ch / 2 + 40 * u, def.icon).setDisplaySize(40 * u, 40 * u).setTint(col));
+      const pr = Math.min(52 * u, ch * 0.3);
+      const pg = this.add.graphics();
+      pg.fillStyle(0x0b0812, 0.9).fillCircle(cw / 2 - pr - 16 * u, -ch / 2 + pr + 16 * u, pr);
+      pg.lineStyle(2.5 * u, col, 1).strokeCircle(cw / 2 - pr - 16 * u, -ch / 2 + pr + 16 * u, pr);
+      c.add(pg);
+      c.add(this.preview(def, def.branch!.at, opt.key, cw / 2 - pr - 16 * u, -ch / 2 + pr * 1.08 + 16 * u, pr));
       const zone = this.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true });
       c.add(zone);
       let down = false;

@@ -26,6 +26,7 @@ import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { EvolutionDef } from '../data/evolutions';
 import type { Rarity } from '../core/types';
 import { clampStats, type Stats } from '../core/Stats';
+import { FORMS, formOf } from '../gfx/PlayerVisual';
 import { BLESSING_MAP, CREATURE_MAP, descentEffects } from '../data/meta';
 import type { EnemyDef } from '../data/enemies';
 import { clearBossFx } from '../systems/BossAI';
@@ -371,6 +372,7 @@ export class GameScene extends Phaser.Scene {
     }
     const def = EVOLUTION_MAP[offer.id];
     const wasAwake = this.evo.abyssAwake;
+    const formBefore = formOf(this.evo.levels);
     this.evo.choose(def.id, offer.rarity, branch);
     if (SaveManager.discover(def.id)) this.run.discoveries.push(def.id);
     def.hooks?.onChoose?.(this, this.evo.level(def.id));
@@ -378,6 +380,18 @@ export class GameScene extends Phaser.Scene {
     p.visual.setBuild(this.evo.buildInfo());
     this.weapons.sync();
     this.hud?.refreshBuild();
+    const formAfter = formOf(this.evo.levels);
+    if (formAfter > formBefore) {
+      // body-shape milestone: a bigger moment than a normal evolution
+      this.hud?.toast(`YOUR FORM GROWS: ${FORMS[formAfter].name.toUpperCase()}`, '#ffe9a0', 2);
+      this.fx.ring(p.x, p.y, 10, 160, 0xffffff, 0.8);
+      this.fx.glow(p.x, p.y, 110, 0xffe9a0, 0.8, 0.9);
+      this.fx.burst(p.x, p.y, 0xffffff, 40, true);
+      this.fx.shake(250, 0.008);
+      Sfx.relic();
+      Haptics.pulse([30, 40, 80]);
+      if (!this.debugAutoPick) this.slowmo(0.25, 0.7);
+    }
     if (!wasAwake && this.evo.abyssAwake) {
       if (!SaveManager.data.meta.abyssAwakened) { SaveManager.data.meta.abyssAwakened = true; SaveManager.save(); }
       Sfx.abyss(); Haptics.pulse([40, 60, 120]);

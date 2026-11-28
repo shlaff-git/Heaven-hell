@@ -88,3 +88,11 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] Final balance pass (bot: strong ~25% wins, weak 3–6 min); layouts checked at 320px, iPhone SE, Galaxy S8, Pixel 7, iPhone 15 Pro Max, iPad, desktop
 - [ ] Real-device profiling on low-end Android (needs a physical device)
 - [ ] Hand-made art/music to replace procedural placeholders (architecture supports swapping by texture key)
+
+## Visual & UI review follow-ups
+- [x] 1 Readability: closer camera, one hostile colour for all enemy attacks, shadows, calmer grounds, softer glows, merged/capped damage numbers
+- [x] 2 HUD declutter: compact top bar, last-3 evolution strip, thin boss band, queued toasts, Cinzel for titles only
+- [x] 3 Live creature preview on evolution cards and specialisation paths (new part pulses; weapons shown as stand-ins)
+- [x] 4 Bolder mutations: body areas with a dominant feature and limits, four body forms (Hatchling → Juvenile → Beast → Abomination) with a "form grows" moment, affinity rim light / ember cracks / void flecks, branch-specific visuals
+- [ ] 5 Biome art redraw in the Heaven / Hell / Abyss motifs
+- [ ] 6 Hand-made art and music

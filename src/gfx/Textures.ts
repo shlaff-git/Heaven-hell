@@ -114,6 +114,40 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xcfcfcf, 0.55); g.fillEllipse(46, 58, 64, 30);
     g.fillStyle(0xffffff, 0.85); g.fillEllipse(32, 30, 22, 13);
   });
+  // body forms (Juvenile, Beast, Abomination): drawn white/grey so the affinity tint applies
+  make(scene, 'pl_body1', 92, 96, (g) => {
+    for (const [x, y, r] of [[34, 16, 8], [46, 12, 9], [58, 16, 8]]) poly(g, ell(x, y, r, r * 1.2), 0xffffff, 1, 3);
+    poly(g, ell(46, 52, 37, 39), 0xffffff, 1, 4);
+    g.fillStyle(0xcfcfcf, 0.55); g.fillEllipse(48, 66, 62, 30);
+    g.fillStyle(0xffffff, 0.85); g.fillEllipse(33, 34, 22, 13);
+    g.lineStyle(3, OUT, 0.35); g.beginPath(); g.arc(46, 40, 24, Math.PI * 1.15, Math.PI * 1.85); g.strokePath();
+  });
+  make(scene, 'pl_body2', 104, 100, (g) => {
+    poly(g, ell(20, 46, 13, 16, -0.4), 0xffffff, 1, 3);
+    poly(g, ell(84, 46, 13, 16, 0.4), 0xffffff, 1, 3);
+    const pts: P[] = [];
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const r = a > 0 && a < Math.PI ? 44 : 36; // fuller lower half: a heavy, pear-shaped beast
+      pts.push({ x: 52 + Math.cos(a) * r * 0.98, y: 54 + Math.sin(a) * r * 0.88 });
+    }
+    poly(g, pts, 0xffffff, 1, 4);
+    g.fillStyle(0xc4c4c4, 0.6); g.fillEllipse(52, 74, 70, 30);
+    g.fillStyle(0xb0b0b0, 0.5); g.fillEllipse(52, 60, 44, 10);
+    g.fillStyle(0xffffff, 0.85); g.fillEllipse(36, 32, 24, 13);
+  });
+  make(scene, 'pl_body3', 116, 112, (g) => {
+    for (let i = 0; i < 7; i++) {
+      const x = 22 + i * 12, h = 14 + (i % 2) * 10 + (i === 3 ? 8 : 0);
+      poly(g, [{ x: x - 7, y: 30 }, { x, y: 30 - h }, { x: x + 7, y: 30 }], 0xe8e8e8, 1, 3);
+    }
+    for (const [x, y, r] of [[22, 64, 16], [94, 62, 17], [36, 88, 14], [80, 90, 13]]) poly(g, ell(x, y, r, r * 0.9), 0xf2f2f2, 1, 3);
+    poly(g, ell(58, 60, 46, 40), 0xffffff, 1, 4);
+    g.fillStyle(0xc0c0c0, 0.6); g.fillEllipse(58, 82, 76, 30);
+    g.lineStyle(2.5, OUT, 0.3);
+    for (const [x0, y0, x1, y1] of [[30, 72, 44, 64], [84, 70, 72, 64], [50, 92, 62, 86]]) g.lineBetween(x0, y0, x1, y1);
+    g.fillStyle(0xffffff, 0.85); g.fillEllipse(40, 40, 26, 14);
+  });
   make(scene, 'pl_eye', 22, 22, (g) => {
     g.fillStyle(OUT, 0.9); g.fillCircle(11, 11, 10);
     g.fillStyle(0xffffff); g.fillCircle(11, 11, 8);

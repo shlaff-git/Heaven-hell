@@ -37,7 +37,39 @@ interface Ctx {
   tint: number;
   accent: number;
   headY: number;
+  form: number;
+  /** dominant affinity and how strongly the build leans into it (0..1) */
+  lean: { kind: 'heaven' | 'hell' | 'abyss' | 'none'; k: number };
 }
+
+/**
+ * BODY AREAS: within each area the highest-level mutation is the dominant feature (drawn larger); lesser ones
+ * shrink, and past a limit they are hidden. This keeps big builds readable instead of a cluttered ball.
+ */
+type Slot = 'aura' | 'back' | 'body' | 'head' | 'arms';
+const SLOT: Record<string, Slot> = {};
+const slotOf = (slot: Slot, ids: string[]) => ids.forEach((id) => (SLOT[id] = slot));
+slotOf('aura', ['judgement', 'infernal_howl', 'aura_of_dread', 'black_sun', 'legion', 'starspawn', 'plague_choir', 'crimson_choir']);
+slotOf('back', ['feather_wings', 'eclipse_wings', 'seraph_wings', 'spine_burst', 'iron_shell', 'ember_trail', 'tail_whip', 'writhing_tentacles', 'holy_lance', 'brimstone_mines', 'radiant_pulse', 'abyssal_reach']);
+slotOf('body', ['thick_hide', 'gluttons_gut', 'frenzy', 'sanctified_blood', 'mutagenic_blood', 'thorned_skin', 'gilded_scales', 'second_heart', 'blood_nova', 'paradox_heart', 'venom_glands', 'bone_fortress', 'toxic_tendrils', 'sanctified_bastion', 'devourer_gullet']);
+slotOf('head', ['long_reach', 'colossus', 'ram_horns', 'vampiric_claws', 'blink', 'horde_call', 'smite', 'inferno_form', 'mending_glow', 'ascension', 'kings_crown', 'imp_artillery']);
+slotOf('arms', ['rending_claws', 'thunder_hooves', 'shadow_fangs', 'shadow_step']);
+const SLOT_LIMIT: Record<Slot, number> = { aura: 2, back: 3, body: 3, head: 3, arms: 4 };
+const RANK_SCALE = [1.22, 0.85, 0.7, 0.7];
+
+/** Body-shape milestones by total evolution levels. */
+export const FORMS = [
+  { min: 0, name: 'Hatchling', key: 'pl_body' },
+  { min: 8, name: 'Juvenile', key: 'pl_body1' },
+  { min: 18, name: 'Beast', key: 'pl_body2' },
+  { min: 30, name: 'Abomination', key: 'pl_body3' },
+];
+export const formOf = (levels: Record<string, number>) => {
+  const total = Object.values(levels).reduce((a, b) => a + b, 0);
+  let f = 0;
+  FORMS.forEach((x, i) => { if (total >= x.min) f = i; });
+  return f;
+};
 
 /** Builders run in this order (head features stack). Keys are evolution ids. */
 const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
@@ -78,10 +110,12 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   ['eclipse_wings', (c, l) => { if (c.L('feather_wings')) return; for (const sx of [-1, 1]) { const w = c.v.img('back', 'pt_wing', sx * 6, -2, 0.7 + 0.12 * l, sx < 0 ? 0x2a1a3a : 0xffe9a0).setOrigin(sx < 0 ? 0.9 : 0.1, 0.85).setFlipX(sx > 0); c.v.anim(w, sx < 0 ? 'flapL' : 'flapR', 0.35); } }],
   ['spine_burst', (c, l) => {
     const bone = c.L('bone_fortress');
-    const n = 3 + l + (bone ? 3 : 0);
+    const harpoons = c.B('spine_burst') === 'b';
+    const n = harpoons ? 3 : 3 + l + (bone ? 3 : 0) + (c.B('spine_burst') === 'a' ? 4 : 0);
     for (let i = 0; i < n; i++) {
       const a = Phaser.Math.DegToRad(-165 + (150 * i) / (n - 1));
-      c.v.img('back', 'pt_spike', Math.cos(a) * 10, Math.sin(a) * 10 + 2, 0.55 + 0.06 * l + (bone ? 0.15 : 0), bone ? 0xfff6e0 : 0xf0e2c4).setRotation(a + Math.PI / 2).setOrigin(0.5, 1);
+      const sc = harpoons ? 1.25 + 0.08 * l : 0.55 + 0.06 * l + (bone ? 0.15 : 0);
+      c.v.img('back', harpoons ? 'pj_harpoon' : 'pt_spike', Math.cos(a) * 10, Math.sin(a) * 10 + 2, sc, bone ? 0xfff6e0 : harpoons ? 0xe8dcc8 : 0xf0e2c4).setRotation(a + Math.PI / 2).setOrigin(0.5, 1);
     }
   }],
   ['iron_shell', (c, l) => { c.v.img('back', 'pt_shell', 0, -3, 0.8 + 0.06 * l, 0x8a9098); }],
@@ -117,7 +151,23 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     if (c.L('burrow_dash')) for (const sx of [-1, 1]) c.v.img('legs', 'pt_claw', sx * 9, 13, 0.3 + 0.04 * c.L('burrow_dash'), 0xb08a5a).setFlipX(sx < 0).setRotation(sx * 0.6);
   }],
   // ── body + decor ──
-  ['__body', (c) => { c.v.body = c.v.img('body', 'pl_body', 0, 0, 1, c.tint); }],
+  ['__body', (c) => {
+    const key = FORMS[c.form].key;
+    const { kind, k } = c.lean;
+    if (kind !== 'none' && k > 0.05) {
+      const rimColor = kind === 'heaven' ? 0xffd86a : kind === 'hell' ? 0xff4a1a : 0x9a6aff;
+      const rim = c.v.img('body', key, 0, -0.5, 1.13, rimColor).setBlendMode(ADD).setAlpha(0.25 + 0.5 * k);
+      c.v.anim(rim, 'pulse', 0.03);
+    }
+    c.v.body = c.v.img('body', key, 0, 0, 1, c.tint);
+    if (kind === 'hell' && k > 0.25) {
+      for (let i = 0; i < 2 + Math.round(k * 3); i++) {
+        const crack = c.v.img('body', 'pt_stripe', -7 + i * 4, 4 - (i % 2) * 8, 0.35, 0xff6a1a).setBlendMode(ADD).setRotation(0.8 + i * 0.9).setAlpha(0.8);
+        c.v.anim(crack, 'pulse', 0.15, i);
+      }
+    }
+    if (kind === 'abyss' && k > 0.2) for (let i = 0; i < 3; i++) { const s = c.v.img('body', 'spark', -6 + i * 6, -2 + (i % 2) * 6, 0.35, 0xd8c0ff).setBlendMode(ADD); c.v.anim(s, 'pulse', 0.3, i); }
+  }],
   ['thick_hide', (c, l) => {
     const pos = [[0, -8], [-7, -4], [7, -4], [-4, 3], [4, 3]];
     for (let i = 0; i < l; i++) c.v.img('decor', 'pt_plate', pos[i][0], pos[i][1] - 3, 0.5 + 0.05 * l, lerpColor(c.tint, 0x6a5a50, 0.55)).setRotation(pos[i][0] * 0.03);
@@ -168,8 +218,9 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
     if (c.L('ravenous')) { const d = c.v.img('face', 'pt_drop', 3, 10, 0.3, 0xcfe8ff); c.v.anim(d, 'bob', 1.5); }
     const fs = c.L('fire_spit'), dragon = c.L('infernal_dragon');
     if (fs || dragon) {
-      for (const sx of [-1, 1]) { const f = c.v.img('face', 'pt_flame', sx * 5, 6, 0.18 + 0.03 * fs + (dragon ? 0.15 : 0)).setOrigin(0.5, 0.9); c.v.anim(f, 'flicker', 0.3, sx); }
-      c.v.img('face', 'soft', 0, 6, 0.4 + 0.05 * fs, 0xff6a1a).setBlendMode(ADD).setAlpha(0.6);
+      const napalm = c.B('fire_spit') === 'a', bolt = c.B('fire_spit') === 'b';
+      for (const sx of [-1, 1]) { const f = c.v.img('face', 'pt_flame', sx * 5, 6, (0.18 + 0.03 * fs + (dragon ? 0.15 : 0)) * (napalm ? 1.5 : bolt ? 1.25 : 1), bolt ? 0xfff6d0 : undefined).setOrigin(0.5, 0.9); c.v.anim(f, 'flicker', 0.3, sx); }
+      c.v.img('face', 'soft', 0, 6, (0.4 + 0.05 * fs) * (napalm ? 1.6 : 1), bolt ? 0xfff0b0 : 0xff6a1a).setBlendMode(ADD).setAlpha(0.6);
     }
   }],
   // ── head (stacks upward) ──
@@ -198,7 +249,10 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   ['horde_call', (c) => { c.v.img('head', 'pt_sigil', 0, c.headY - 1, 0.35, 0xff3a1a); }],
   ['smite', (c, l) => {
     const storm = c.L('storm_herald');
-    const cr = c.v.img('head', 'pt_crown', 0, c.headY - 2, 0.5 + 0.08 * l + (storm ? 0.2 : 0)).setBlendMode(ADD); c.v.anim(cr, 'pulse', 0.08);
+    const wrath = c.B('smite') === 'b', tempest = c.B('smite') === 'a';
+    const cr = c.v.img('head', 'pt_crown', 0, c.headY - 2, (0.5 + 0.08 * l + (storm ? 0.2 : 0)) * (wrath ? 1.4 : 1), wrath ? 0xfff0a0 : undefined).setBlendMode(ADD); c.v.anim(cr, 'pulse', wrath ? 0.14 : 0.08);
+    if (wrath) c.v.img('head', 'soft', 0, c.headY - 4, 0.9, 0xfff0a0).setBlendMode(ADD).setAlpha(0.35);
+    if (tempest) for (let i = 0; i < 4; i++) { const s = c.v.img('head', 'spark', 0, c.headY - 4, 0.7, 0xbfe8ff).setBlendMode(ADD); c.v.anim(s, 'orbit', 18, i * 1.6); }
     if (storm) for (let i = 0; i < 3; i++) { const s = c.v.img('head', 'spark', 0, c.headY - 4, 0.6, 0xdff4ff).setBlendMode(ADD); c.v.anim(s, 'orbit', 14, i * 2); }
     c.headY -= 6;
   }],
@@ -236,6 +290,24 @@ const PART_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
   ['shadow_step', (c, l) => { for (let i = 0; i < 2 + l; i++) { const w = c.v.img('front', 'soft', -8 + i * 5, 8 - (i % 2) * 10, 0.3, 0x1a0a2a).setAlpha(0.7); c.v.anim(w, 'bob', 2, i); } }],
 ];
 
+/** Weapons have no body part in play (the real weapon is visible), so card previews draw a stand-in. */
+const PREVIEW_BUILDERS: [string, (c: Ctx, l: number) => void][] = [
+  ['halo_orbs', (c, l) => {
+    const crimson = c.L('crimson_choir'), eyes = c.B('halo_orbs') === 'b';
+    const n = l >= 3 ? (eyes ? 3 : [4, 6, 8][l - 3]) : l;
+    for (let i = 0; i < n; i++) { const o = c.v.img('aura', 'pj_holy', 0, 0, 1.6, crimson ? 0xff4a5a : eyes ? 0xbfe8ff : undefined).setBlendMode(ADD); c.v.anim(o, 'orbit', 24, (i / n) * Math.PI * 2); }
+  }],
+  ['spectral_blades', (c, l) => { const n = [1, 2, 3, 4, 6][l - 1]; for (let i = 0; i < n; i++) { const b = c.v.img('aura', 'pj_blade', 0, 0, 1.1).setBlendMode(ADD); c.v.anim(b, 'orbit', 22, (i / n) * Math.PI * 2); } }],
+  ['cherub_familiar', (c) => { const a = c.v.img('aura', 'al_cherub', -22, -12, 0.55); c.v.anim(a, 'bob', 2); }],
+  ['imp_familiar', (c) => { const a = c.v.img('aura', 'en_imp', 22, 6, 0.6, 0xffc090); c.v.anim(a, 'bob', 1.5, 1); }],
+];
+/** Evolutions drawn inside the shared face/leg builders (used to find what to highlight). */
+const SHARED_BUILDER: Record<string, string> = {
+  keen_eyes: '__eyes', predator_sense: '__eyes', void_eye: '__eyes', storm_herald: '__eyes',
+  hungry_maw: '__mouth', sharp_instinct: '__mouth', vampiric_claws: '__mouth', ravenous: '__mouth', fire_spit: '__mouth', infernal_dragon: '__mouth', abyssal_hunger: '__mouth', devourer_gullet: '__mouth',
+  swift_legs: '__legs', fleet_hooves: '__legs', zephyr: '__legs', burrow_dash: '__legs',
+};
+
 export class PlayerVisual {
   scene: Phaser.Scene;
   root: Phaser.GameObjects.Container;
@@ -270,8 +342,13 @@ export class PlayerVisual {
     this.setBuild({ levels: {}, heaven: 0, hell: 0, abyss: 0 });
   }
 
+  /** size multiplier for the part currently being built (set by body-area ranking) */
+  emph = 1;
+  /** current body form (Hatchling .. Abomination) */
+  form = 0;
+
   img(layer: Layer, key: string, x: number, y: number, scale = 1, tint?: number): Img {
-    const im = this.scene.add.image(x, y, key).setScale(K * scale);
+    const im = this.scene.add.image(x, y, key).setScale(K * scale * this.emph);
     if (tint !== undefined) im.setTint(tint);
     this.layers[layer].add(im);
     this.parts.push(im);
@@ -284,7 +361,11 @@ export class PlayerVisual {
   }
 
   /** Rebuild every visible mutation from the current evolution build. */
-  setBuild(b: BuildInfo) {
+  /**
+   * highlight: an evolution whose parts should pulse (card previews).
+   * preview: also draw stand-ins for weapon-only evolutions.
+   */
+  setBuild(b: BuildInfo, opts: { highlight?: string; preview?: boolean } = {}) {
     for (const p of this.parts) p.destroy();
     this.parts = [];
     this.anims = [];
@@ -301,11 +382,42 @@ export class PlayerVisual {
       tint = lerpColor(NEUTRAL, target, strength);
     }
     this.bodyTint = tint;
-    const c: Ctx = { v: this, L, B, tint, accent: b.hell > b.heaven ? 0xff5a3a : b.heaven > b.hell ? 0xffe27a : 0xffffff, headY: -11 };
-    for (const [id, build] of PART_BUILDERS) {
-      if (id.startsWith('__')) build(c, 1);
-      else if (L(id)) build(c, L(id));
+    this.form = formOf(b.levels);
+    let lean: Ctx['lean'] = { kind: 'none', k: 0 };
+    if (total > 0) {
+      const kind = b.abyss > 0 && b.abyss * 2 >= Math.max(b.heaven, b.hell) ? 'abyss' : b.heaven > b.hell ? 'heaven' : b.hell > b.heaven ? 'hell' : 'none';
+      const share = kind === 'abyss' ? 1 : kind === 'heaven' ? (b.heaven - b.hell) / total : kind === 'hell' ? (b.hell - b.heaven) / total : 0;
+      lean = { kind, k: Math.min(1, total / 10) * Math.max(0.3, share) };
     }
+    const c: Ctx = { v: this, L, B, tint, accent: b.hell > b.heaven ? 0xff5a3a : b.heaven > b.hell ? 0xffe27a : 0xffffff, headY: -11, form: this.form, lean };
+    // rank owned mutations inside each body area: dominant first
+    const rank: Record<string, number> = {};
+    const bySlot: Partial<Record<Slot, string[]>> = {};
+    for (const id of Object.keys(b.levels)) { const sl = SLOT[id]; if (sl) (bySlot[sl] ||= []).push(id); }
+    for (const ids of Object.values(bySlot)) {
+      ids!.sort((a, z) => L(z) - L(a) || a.localeCompare(z));
+      ids!.forEach((id, i) => (rank[id] = i));
+    }
+    const hl = opts.highlight;
+    const pulseFrom = (start: number) => {
+      for (let i = start; i < this.parts.length; i++) { const im = this.parts[i] as Img; if (im.scaleY !== undefined) this.anim(im, 'pulse', 0.16, i); }
+    };
+    const builders = opts.preview ? [...PART_BUILDERS, ...PREVIEW_BUILDERS] : PART_BUILDERS;
+    for (const [id, build] of builders) {
+      const start = this.parts.length;
+      if (id.startsWith('__')) { this.emph = 1; build(c, 1); if (hl && SHARED_BUILDER[hl] === id) pulseFrom(start); continue; }
+      if (!L(id)) continue;
+      const sl = SLOT[id];
+      if (sl) {
+        const r = rank[id];
+        if (r >= SLOT_LIMIT[sl] && id !== hl) continue;
+        this.emph = sl === 'arms' ? 1.1 : RANK_SCALE[Math.min(r, 3)];
+        if (id === hl) this.emph = Math.max(this.emph, 1.1);
+      } else this.emph = 1;
+      build(c, L(id));
+      if (id === hl) pulseFrom(start);
+    }
+    this.emph = 1;
   }
 
   setSize(size: number) { this.sizeScale = size; }
@@ -317,7 +429,7 @@ export class PlayerVisual {
     this.t += dt;
     if (Math.abs(faceX) > 0.15) this.facing = faceX > 0 ? 1 : -1;
     const t = this.t;
-    const s = this.sizeScale;
+    const s = this.sizeScale * (1 + this.form * 0.06); // each body form is visibly bigger
     let sx = s, sy = s;
     if (this.squashT > 0) {
       this.squashT -= dt;
