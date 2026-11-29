@@ -14,6 +14,7 @@ await page.goto((process.env.URL || 'http://localhost:4173/') + '?scene=game');
 await page.waitForFunction(() => window.__HH_GAME?.features, null, { timeout: 20000 });
 const r = await page.evaluate(() => {
   const g = window.__HH_GAME, p = g.player, ev = g.evo, out = {};
+  window.__HH_EVOSYS.deeds = new Set(['guardian', 'realm_boss']); // as if epic + legendary were unsealed
   window.__HH.loop.sleep();
   g.debugAutoPick = (o) => o[0];
   const pick = (id, rarity) => g.applyChoice({ id, nextLevel: ev.level(id) + 1, rarity });

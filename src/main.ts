@@ -1,3 +1,5 @@
+import { EvolutionSystem } from './systems/EvolutionSystem';
+import { DEEDS } from './data/unlocks';
 import { BOUNDS } from './world/Bounds';
 import Phaser from 'phaser';
 import { Layout } from './core/Layout';
@@ -98,3 +100,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 (window as any).__HH_SAVE = SaveManager;
 (window as any).__HH_PROG = Progression;
 (window as any).__HH_STARS = STAR_MAP;
+(window as any).__HH_EVOSYS = EvolutionSystem;
+(window as any).__HH_DEEDS = DEEDS;

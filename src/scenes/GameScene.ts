@@ -13,6 +13,7 @@ import { Combat } from '../systems/Combat';
 import { Director } from '../systems/Director';
 import { EnemyManager } from '../systems/EnemyManager';
 import { EvolutionSystem, type Offer } from '../systems/EvolutionSystem';
+import { DEEDS, type DeedDef } from '../data/unlocks';
 import { FoodManager } from '../systems/FoodManager';
 import { FX } from '../systems/FX';
 import { ProjectileManager } from '../systems/ProjectileManager';
@@ -97,12 +98,14 @@ export interface RunSummary {
   firstClear: number;
   mastery: { creature: string; gained: number; before: number; after: number; levelBefore: number; levelAfter: number };
   dailyResult: { score: number; text: string; best: boolean } | null;
+  /** deeds this run completed for the first time (new evolutions / systems for future runs) */
+  unsealed: DeedDef[];
 }
 
 export interface RunConfig { creature?: string; descent?: number; variant?: boolean; daily?: DailySetup | null; }
 
 /** XP needed to go from `level` to `level + 1`. */
-export const xpFor = (level: number) => Math.round(14 + 9 * (level - 1) + 0.45 * (level - 1) ** 2);
+export const xpFor = (level: number) => Math.round(14 + 9 * (level - 1) + 0.6 * (level - 1) ** 2 + 0.3 * Math.max(0, level - 7) ** 3);
 
 export class GameScene extends Phaser.Scene {
   player!: Player;
@@ -112,6 +115,8 @@ export class GameScene extends Phaser.Scene {
   combat!: Combat;
   fx!: FX;
   evo!: EvolutionSystem;
+  /** deeds done before this run (to announce what it unsealed) */
+  private deedsBefore = new Set<string>();
   weapons!: WeaponSystem;
   director!: Director;
   progress!: Progress;
@@ -178,6 +183,8 @@ export class GameScene extends Phaser.Scene {
     this.fx = new FX(this);
     this.env = new Environment(this);
     this.poi = new PoiSystem(this);
+    EvolutionSystem.snapshot();
+    this.deedsBefore = new Set(EvolutionSystem.deeds);
     this.evo = new EvolutionSystem();
     this.player = new Player(this, WORLD.W / 2, WORLD.RIFT_Y + 6);
     this.enemies = new EnemyManager(this);
@@ -625,9 +632,11 @@ export class GameScene extends Phaser.Scene {
     if (victory) st.victories++;
     SaveManager.data.essence += essenceEarned + bonus;
     SaveManager.save();
+    const unsealed = DEEDS.filter((dd) => dd.test(SaveManager.data) && !this.deedsBefore.has(dd.id));
+    EvolutionSystem.deeds = null; // outside a run, unlocks are read live
     const summary: RunSummary = {
       victory, run: { ...r }, build: this.evo.buildInfo(), order: [...this.evo.order], essenceEarned: essenceEarned + bonus, newBestTime, newBestLevel, descentUnlocked,
-      ending, endingNew, firstClear, dailyResult,
+      ending, endingNew, firstClear, dailyResult, unsealed,
       mastery: { creature: r.creature, gained, before: mBefore.pts, after: mAfter.pts, levelBefore: mBefore.level, levelAfter: mAfter.level },
     };
     this.scene.stop('HUD');

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { OPENS_TEXT } from '../data/unlocks';
 import { AFFINITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
@@ -136,6 +137,12 @@ export class GameOverScene extends Phaser.Scene {
     if (newTrophies.length) notes.push(`${newTrophies.length} trophy reward${newTrophies.length > 1 ? 's' : ''} to claim in the Sanctum`);
     if (r.bossesDefeated.length && !data.victory) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
     if (notes.length) add(text(this, W / 2, 0, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u }));
+    // discoveries: what this run unsealed for future runs
+    const unsealed = data.unsealed ?? [];
+    const evos = unsealed.flatMap((dd) => dd.evos.map((e) => EVOLUTION_MAP[e].name));
+    const opens = unsealed.filter((dd) => dd.opens).map((dd) => OPENS_TEXT[dd.opens!]);
+    const ul = [...(evos.length ? [`UNSEALED · ${evos.join(', ')}`] : []), ...opens];
+    if (ul.length) add(text(this, W / 2, 0, ul.join('\n'), 12 * u, '#7affc0', { bold: true, wrap: W - 40 * u }));
     if (m.gained > 0 && m.levelAfter < MASTERY_STEPS.length) add(text(this, W / 2, 0, `${CREATURE_MAP[m.creature].name} mastery +${m.gained}  (${m.after} / ${MASTERY_STEPS[m.levelAfter]} for ${MASTERY_REWARDS[m.levelAfter].toLowerCase()})`, 11 * u, '#b8acc8', { bold: true, wrap: W - 40 * u }), 4);
     if (r.discoveries.length) add(text(this, W / 2, 0, `${r.discoveries.length} new evolution${r.discoveries.length > 1 ? 's' : ''} added to your Codex`, 12 * u, '#7affc0', { bold: true }), 4);
     return out;

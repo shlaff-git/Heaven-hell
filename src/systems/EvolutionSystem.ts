@@ -7,6 +7,7 @@ import { SaveManager } from '../core/SaveManager';
 import { SEED_COSTS } from '../data/meta';
 import { perkFor, type Perk } from '../data/perks';
 import { HookCtx } from '../core/HookCtx';
+import { SEALED_BY, deedsDone, rarityCap } from '../data/unlocks';
 
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export const RARITY_WEIGHT: Record<Rarity, number> = { common: 100, rare: 48, epic: 20, legendary: 7 };
@@ -97,6 +98,12 @@ export class EvolutionSystem {
     return 0;
   }
 
+  /** the perk a pick grants: only once that rarity has been unsealed */
+  static perkOf(def: EvolutionDef | undefined, rarity: Rarity): Perk | null {
+    const cap = RARITY_ORDER.indexOf(EvolutionSystem.cap());
+    return RARITY_ORDER.indexOf(rarity) <= cap ? perkFor(def, rarity) : null;
+  }
+
   level(id: string) { return this.levels[id] || 0; }
   branch(id: string): BranchKey | undefined { return this.branches[id]; }
   potency(id: string) { return 1 + (this.potencyBonus[id] || 0); }
@@ -106,14 +113,25 @@ export class EvolutionSystem {
 
   owned(): EvolutionDef[] { return this.order.map((id) => EVOLUTION_MAP[id]); }
 
-  /** sealed evolutions must be unlocked in the Sanctum first */
-  static unlocked(id: string) { return !SEED_COSTS[id] || SaveManager.data.meta.seeds.includes(id); }
+  /** deeds done when this run began: discoveries take effect from the next run */
+  static deeds: Set<string> | null = null;
+  /** call at the start of a run to freeze what this run may offer */
+  static snapshot() { EvolutionSystem.deeds = deedsDone(SaveManager.data); }
+  private static done() { return EvolutionSystem.deeds ?? deedsDone(SaveManager.data); }
+  /** sealed evolutions must be bought in the Sanctum or unsealed by a deed first */
+  static unlocked(id: string) {
+    if (SEED_COSTS[id] && !SaveManager.data.meta.seeds.includes(id)) return false;
+    const deed = SEALED_BY[id];
+    return !deed || EvolutionSystem.done().has(deed.id);
+  }
+  /** highest rarity a card may roll up to this run */
+  static cap(): Rarity { return rarityCap(EvolutionSystem.done()); }
 
   canOffer(def: EvolutionDef, playerLevel: number, allowRelic = false): boolean {
     const lvl = this.level(def.id);
     if (def.relic && !allowRelic) return false;
     if (this.banished.has(def.id)) return false;
-    if (!EvolutionSystem.unlocked(def.id)) return false;
+    if (lvl === 0 && !EvolutionSystem.unlocked(def.id)) return false;
     if (lvl >= def.maxLevel) return false;
     if (def.minPlayerLevel && playerLevel < def.minPlayerLevel) return false;
     if (def.abyss && !this.abyssAwake) return false;
@@ -145,12 +163,13 @@ export class EvolutionSystem {
     const r = rng();
     const luck = 1 + this.luck * 0.5 + this.depthLuck;
     const rolled: Rarity = r < 0.015 * luck ? 'legendary' : r < 0.06 * luck ? 'epic' : r < 0.2 * luck ? 'rare' : 'common';
-    return RARITY_ORDER[Math.max(RARITY_ORDER.indexOf(rolled), RARITY_ORDER.indexOf(def.rarity))];
+    const capped = Math.min(RARITY_ORDER.indexOf(rolled), RARITY_ORDER.indexOf(EvolutionSystem.cap()));
+    return RARITY_ORDER[Math.max(capped, RARITY_ORDER.indexOf(def.rarity))];
   }
 
   rollOffers(playerLevel: number, count = 3, rng: () => number = Math.random, opts: { filter?: (d: EvolutionDef) => boolean; minRarity?: Rarity; relics?: boolean } = {}): Offer[] {
     const pool = EVOLUTIONS.filter((d) => this.canOffer(d, playerLevel, opts.relics) && (!opts.filter || opts.filter(d)));
-    const floor = RARITY_ORDER.indexOf(opts.minRarity ?? 'common');
+    const floor = Math.min(RARITY_ORDER.indexOf(opts.minRarity ?? 'common'), RARITY_ORDER.indexOf(EvolutionSystem.cap()));
     const roll = (d: EvolutionDef) => RARITY_ORDER[Math.max(floor, RARITY_ORDER.indexOf(this.rollRarity(d, rng)))];
     const weights = pool.map((d) => this.weight(d));
     const offers: Offer[] = [];
@@ -219,7 +238,7 @@ export class EvolutionSystem {
     if (isNew) this.order.push(id);
     if (branch && def.branch && !this.branches[id]) this.branches[id] = branch;
     this.potencyBonus[id] = (this.potencyBonus[id] || 0) + (RARITY_POTENCY[rarity] ?? 0);
-    const perk = perkFor(def, rarity);
+    const perk = EvolutionSystem.perkOf(def, rarity);
     if (perk) this.perks.push({ id, perk });
     if (def.affinity === 'heaven') this.heaven++;
     else if (def.affinity === 'hell') this.hell++;

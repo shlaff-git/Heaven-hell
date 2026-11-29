@@ -6,6 +6,8 @@ import { SaveManager } from '../core/SaveManager';
 import { EVOLUTIONS, EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions';
 import { button, panel, realmBackdrop, text } from '../ui/UI';
 import { SEED_COSTS } from '../data/meta';
+import { SEALED_BY } from '../data/unlocks';
+import { EvolutionSystem } from '../systems/EvolutionSystem';
 import { ENDINGS } from '../data/replay';
 import { BIOMES } from '../data/biomes';
 import { ENEMY_MAP } from '../data/enemies';
@@ -87,6 +89,7 @@ export class CodexScene extends Phaser.Scene {
         list.add(this.add.image(ix, iy, known ? def.icon : 'ic_lock').setDisplaySize(22 * u, 22 * u).setTint(known ? ac : 0x5a4a6a));
         const tx = ix + 30 * u;
         if (!known && SEED_COSTS[def.id] && !SaveManager.data.meta.seeds.includes(def.id)) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 20 * u, `SEALED · ${SEED_COSTS[def.id]} in the Sanctum`, 10 * u, '#ffb22a', { bold: true, origin: [1, 0.5] }));
+        if (!known && SEALED_BY[def.id] && !EvolutionSystem.unlocked(def.id)) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 20 * u, `SEALED · ${SEALED_BY[def.id].label}`, 10 * u, '#ffb22a', { bold: true, origin: [1, 0.5] }));
         if (!known && def.relic) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 20 * u, 'Dropped by a boss', 10 * u, '#ffd23a', { bold: true, origin: [1, 0.5] }));
         if (!known && def.synergy) {
           const parts = def.requires!.map((r) => (disc.has(r) ? EVOLUTION_MAP[r].name : '???')).join(' + ');

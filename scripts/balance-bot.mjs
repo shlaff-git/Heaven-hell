@@ -50,7 +50,7 @@ for (let run = 0; run < RUNS; run++) {
       else { wander += 0.02; mx += Math.cos(wander); my += Math.sin(wander); }
       // follow the descent: go to the next lair once a little levelled for it (bosses are then kited by the danger term)
       const obj = g.progress.objective();
-      const ready = obj && g.progress.ready(obj) && g.run.level >= [6, 14, 21, 28, 30][obj.biome ? obj.biome.depth : 4];
+      const ready = obj && g.progress.ready(obj) && g.run.level >= [5, 10, 14, 17, 19][obj.biome ? obj.biome.depth : 4];
       // not ready yet: hunt in the lair's biome (stay in its band) to gather souls
       if (obj && !g.progress.ready(obj)) { const dy = obj.y - p.y; if (Math.abs(dy) > 150) my += Math.sign(dy) * 1.2; }
       if (ready) { const d = Math.hypot(obj.x - p.x, obj.y - p.y) || 1; const k = d < 400 ? 4 : 1.4; mx += ((obj.x - p.x) / d) * k; my += ((obj.y - p.y) / d) * k; }

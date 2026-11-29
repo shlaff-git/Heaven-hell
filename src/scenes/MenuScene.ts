@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { opened } from '../data/unlocks';
 import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
@@ -45,14 +46,26 @@ export class MenuScene extends Phaser.Scene {
     by += bh + 14 * u;
     const disc = SaveManager.data.discovered.length;
     const hw = (bw - 10 * u) / 2;
-    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy rewards!` : `${SaveManager.data.essence} essence` });
+    // locked features stay visible (so you know they exist) but say what opens them
+    const locked = (x: number, y: number, label: string, need: string) => {
+      const b = button(this, x, y, hw, bh * 0.84, label, () => {
+        this.tweens.add({ targets: b, x: x + 6 * u, duration: 50, yoyo: true, repeat: 2 });
+      }, { style: 'secondary', size: 17 * u, sub: need });
+      b.setAlpha(0.5);
+      return b;
+    };
+    if (opened(SaveManager.data, 'sanctum'))
+      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy rewards!` : `${SaveManager.data.essence} essence` });
+    else locked(W / 2 - hw / 2 - 5 * u, by + bh * 0.42, 'SANCTUM', 'finish a run to open');
     button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${disc} / ${EVOLUTIONS.length}` });
     by += bh * 0.84 + 14 * u;
     // Daily Rite: one seeded run per day, the same for everyone
     const daily = dailySetup(CREATURES.map((c) => c.id));
     const dm = SaveManager.data.meta.daily;
     const dSub = dm.key === daily.key && dm.best >= 0 ? `best: ${dm.bestText}` : `${CREATURE_MAP[daily.creature].name} · Descent ${daily.descent}`;
-    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'DAILY RITE', () => this.scene.start('Game', { daily }), { style: 'hell', size: 17 * u, sub: dSub });
+    if (opened(SaveManager.data, 'modes'))
+      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'DAILY RITE', () => this.scene.start('Game', { daily }), { style: 'hell', size: 17 * u, sub: dSub });
+    else locked(W / 2 - hw / 2 - 5 * u, by + bh * 0.42, 'DAILY RITE', 'win a run to open');
     button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SETTINGS', () => this.scene.start('Settings'), { style: 'secondary', size: 17 * u });
 
     const st = SaveManager.data.stats;

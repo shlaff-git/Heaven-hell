@@ -5,8 +5,7 @@ import { Sfx } from '../core/Audio';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutions';
 import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
-import { FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
-import { perkFor } from '../data/perks';
+import { EvolutionSystem, FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
 import { button, dim, text } from '../ui/UI';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import type { GameScene } from './GameScene';
@@ -210,13 +209,17 @@ export class LevelUpScene extends Phaser.Scene {
 
     // footer (bottom up): why it matters, then the rarity perk stacked above it — never overlapping
     let footBottom = h / 2 - 11 * u;
-    const perk = def ? perkFor(def, rarity) : null;
+    const perk = def ? EvolutionSystem.perkOf(def, rarity) : null;
     if (def) {
       const notes: string[] = [];
       if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
       // combination hints only when you already own one of the pair (this evolution or its partner)
       const ownSelf = game.evo.level(def.id) > 0;
-      const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => !game.evo.level(s.id) && (ownSelf || game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0));
+      const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => {
+        const partner = s.requires!.find((r) => r !== def.id)!;
+        if (game.evo.level(s.id) || !EvolutionSystem.unlocked(s.id)) return false;
+        return game.evo.level(partner) > 0 || (ownSelf && EvolutionSystem.unlocked(partner));
+      });
       for (const s of syns.slice(0, 2)) {
         const partner = s.requires!.find((r) => r !== def.id)!;
         const owned = game.evo.level(partner) > 0;

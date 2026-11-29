@@ -115,7 +115,7 @@ export const TROPHIES: TrophyDef[] = [
   { id: 'abyss', name: 'Into the Eye', desc: 'Awaken the Abyss in a run.', reward: { creature: 'void_grub' }, test: (d) => d.meta.abyssAwakened },
   { id: 'endings', name: 'Every Ending', desc: 'Reach all four endings.', reward: { boon: 'regal_crown' }, test: (d) => Object.keys(d.meta.endings).length >= 4, progress: (d) => [Object.keys(d.meta.endings).length, 4] },
   { id: 'descent3', name: 'Deep Diver', desc: 'Clear Descent 3.', reward: { essence: 150 }, test: (d) => d.meta.cleared.includes(3) },
-  { id: 'level30', name: 'Magnificent', desc: 'Reach level 30 in a single run.', reward: { essence: 50 }, test: (d) => d.stats.bestLevel >= 30, progress: (d) => [Math.min(30, d.stats.bestLevel), 30] },
+  { id: 'level30', name: 'Magnificent', desc: 'Reach level 25 in a single run.', reward: { essence: 50 }, test: (d) => d.stats.bestLevel >= 25, progress: (d) => [Math.min(25, d.stats.bestLevel), 25] },
   { id: 'kills', name: 'Apex Predator', desc: 'Slay 2,000 creatures in total.', reward: { essence: 60 }, test: (d) => d.stats.totalKills >= 2000, progress: (d) => [Math.min(2000, d.stats.totalKills), 2000] },
   { id: 'eaten', name: 'Bottomless', desc: 'Eat 2,000 morsels in total.', reward: { essence: 60 }, test: (d) => d.stats.totalEaten >= 2000, progress: (d) => [Math.min(2000, d.stats.totalEaten), 2000] },
   { id: 'codex', name: 'Naturalist', desc: 'Discover 40 evolutions.', reward: { essence: 80 }, test: (d) => d.discovered.length >= 40, progress: (d) => [Math.min(40, d.discovered.length), 40] },
