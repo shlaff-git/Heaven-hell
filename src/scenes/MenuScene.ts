@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { opened } from '../data/unlocks';
+import { nextDeed, opened } from '../data/unlocks';
+import { ENDINGS } from '../data/replay';
+import { hex } from '../config';
 import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
@@ -8,7 +10,7 @@ import { Progression } from '../meta/Progression';
 import { CREATURES, CREATURE_MAP } from '../data/meta';
 import { EVOLUTIONS } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
-import { button, formatTime, realmBackdrop, text } from '../ui/UI';
+import { button, formatTime, frame, realmBackdrop, text } from '../ui/UI';
 
 /** Main menu with a living showcase creature that mutates every couple of seconds. */
 export class MenuScene extends Phaser.Scene {
@@ -30,7 +32,9 @@ export class MenuScene extends Phaser.Scene {
     text(this, W / 2, ty + 118 * u, 'Eat. Evolve. Ascend — or be devoured.', 14 * u, '#cbbfd8', { bold: true });
 
     const bw = Math.min(W - 60 * u, 320 * u), bh = 60 * u;
-    let by = H - ins.bottom - 40 * u - bh * 3 - 14 * u * 2 - 30 * u;
+    const goal = this.goal();
+    const bannerH = goal ? 50 * u : 0, bannerGap = goal ? 12 * u : 0;
+    let by = H - ins.bottom - 40 * u - bh * 3 - 14 * u * 2 - 30 * u - bannerH - bannerGap;
     // the showcase creature fills whatever space sits between the title and the buttons
     const gapTop = ty + 134 * u, gapBottom = by - 8 * u;
     const cy = (gapTop + gapBottom) / 2 + 6 * u;
@@ -41,6 +45,16 @@ export class MenuScene extends Phaser.Scene {
     this.visual.root.setScale(cScale);
     this.morph();
 
+    // next goal: always something concrete to aim for, from the nearest unfinished deed
+    if (goal) {
+      const gw = Math.min(W - 40 * u, 360 * u);
+      frame(this, W / 2 - gw / 2, by, gw, bannerH, goal.color, u, 0x0b0812, 0.85);
+      text(this, W / 2, by + 14 * u, 'NEXT GOAL', 9.5 * u, hex(goal.color), { bold: true });
+      const gt = text(this, W / 2, by + 32 * u, goal.text, 12 * u, '#f3e6c4', { bold: true });
+      if (gt.width > gw - 20 * u) gt.setScale((gw - 20 * u) / gt.width);
+      if (goal.go) this.add.zone(W / 2, by + bannerH / 2, gw, bannerH).setInteractive({ useHandCursor: true }).on('pointerup', () => this.scene.start(goal.go!));
+      by += bannerH + bannerGap;
+    }
     const play = button(this, W / 2, by + bh / 2, bw, bh, 'BEGIN RUN', () => this.scene.start('NewRun'), { style: 'primary', size: 24 * u });
     this.tweens.add({ targets: play, scale: 1.035, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     by += bh + 14 * u;
@@ -55,9 +69,9 @@ export class MenuScene extends Phaser.Scene {
       return b;
     };
     if (opened(SaveManager.data, 'sanctum'))
-      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy rewards!` : `${SaveManager.data.essence} essence` });
+      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy reward${Progression.claimableTrophies().length > 1 ? "s" : ""}!` : `${SaveManager.data.essence} essence` });
     else locked(W / 2 - hw / 2 - 5 * u, by + bh * 0.42, 'SANCTUM', 'finish a run to open');
-    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${disc} / ${EVOLUTIONS.length}` });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${Math.round((disc / EVOLUTIONS.length) * 100)}% found` });
     by += bh * 0.84 + 14 * u;
     // Daily Rite: one seeded run per day, the same for everyone
     const daily = dailySetup(CREATURES.map((c) => c.id));
@@ -80,6 +94,22 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private restartSelf() { this.scene.restart(); }
+
+  /** what to aim for next: an unfinished deed, else a reward waiting, else the next challenge */
+  private goal(): { text: string; color: number; go?: string } | null {
+    const d = SaveManager.data;
+    const nd = nextDeed(d);
+    if (nd) return { text: `${nd.deed.label} → ${nd.reward}`, color: 0x7affc0 };
+    const claim = Progression.claimableTrophies().length;
+    if (claim) return { text: `Claim ${claim} trophy reward${claim > 1 ? 's' : ''} in the Sanctum`, color: 0xffd27a, go: 'Sanctum' };
+    const star = Progression.featuredStar();
+    if (star && d.essence >= star.cost) return { text: `Light a new star in the Sanctum (${star.cost} essence)`, color: 0xffe9a0, go: 'Sanctum' };
+    const m = d.meta;
+    if (m.descentUnlocked < 6 && !m.cleared.includes(m.descentUnlocked)) return { text: `Win on Descent ${m.descentUnlocked} to open rung ${m.descentUnlocked + 1}`, color: 0xc9a2ff, go: 'NewRun' };
+    const left = ENDINGS.length - Object.keys(m.endings).length;
+    if (left) return { text: `${left} ending${left > 1 ? 's' : ''} still unseen`, color: 0xff9a7a, go: 'Codex' };
+    return null;
+  }
 
   private morph() {
     if (!this.visual) return;

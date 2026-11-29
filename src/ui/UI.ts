@@ -109,3 +109,45 @@ export function realmBackdrop(scene: Phaser.Scene, w: number, h: number) {
   });
   return { g, rift, up, down };
 }
+
+/** Ornate panel shared by menu screens: rounded body, accent border and small corner diamonds. */
+export function frame(scene: Phaser.Scene, x: number, y: number, w: number, h: number, accent: number, u: number, fill = 0x120e18, alpha = 0.92) {
+  const g = scene.add.graphics();
+  const r = 12 * u;
+  g.fillStyle(fill, alpha).fillRoundedRect(x, y, w, h, r);
+  g.lineStyle(2 * u, accent, 0.9).strokeRoundedRect(x, y, w, h, r);
+  g.lineStyle(1 * u, accent, 0.25).strokeRoundedRect(x + 4 * u, y + 4 * u, w - 8 * u, h - 8 * u, r * 0.7);
+  const d = 4 * u;
+  g.fillStyle(accent, 1);
+  for (const [cx, cy] of [[x + w / 2, y], [x + w / 2, y + h]]) g.fillTriangle(cx - d, cy, cx, cy - d, cx + d, cy).fillTriangle(cx - d, cy, cx, cy + d, cx + d, cy);
+  return g;
+}
+
+/**
+ * A row of tabs. Returns a function that switches the highlighted tab without rebuilding.
+ * Each tab: label plus an optional small count line under it.
+ */
+export function tabs(scene: Phaser.Scene, cx: number, y: number, w: number, h: number, items: { label: string; sub?: string; color: number }[], active: number, onPick: (i: number) => void, u: number) {
+  const tw = w / items.length;
+  const g = scene.add.graphics();
+  const labels: Phaser.GameObjects.Text[] = [];
+  const subs: (Phaser.GameObjects.Text | null)[] = [];
+  const draw = (a: number) => {
+    g.clear();
+    g.fillStyle(0x0b0812, 0.85).fillRoundedRect(cx - w / 2, y, w, h, 10 * u);
+    g.lineStyle(1.5 * u, 0x3a2e4a, 1).strokeRoundedRect(cx - w / 2, y, w, h, 10 * u);
+    const it = items[a];
+    g.fillStyle(it.color, 0.18).fillRoundedRect(cx - w / 2 + a * tw + 3 * u, y + 3 * u, tw - 6 * u, h - 6 * u, 8 * u);
+    g.lineStyle(2 * u, it.color, 1).strokeRoundedRect(cx - w / 2 + a * tw + 3 * u, y + 3 * u, tw - 6 * u, h - 6 * u, 8 * u);
+    items.forEach((t, i) => { labels[i].setColor(i === a ? hex(t.color) : '#8a7f98'); subs[i]?.setColor(i === a ? '#cbbfd8' : '#5a4a6a'); });
+  };
+  items.forEach((t, i) => {
+    const x = cx - w / 2 + tw * (i + 0.5);
+    labels.push(text(scene, x, y + (t.sub ? h * 0.38 : h / 2), t.label, Math.min(13 * u, tw / (t.label.length * 0.72)), '#8a7f98', { title: true }));
+    subs.push(t.sub ? text(scene, x, y + h * 0.72, t.sub, 9.5 * u, '#5a4a6a', { bold: true }) : null);
+    const z = scene.add.zone(x, y + h / 2, tw, h).setInteractive({ useHandCursor: true });
+    z.on('pointerup', () => { Sfx.ui(); draw(i); onPick(i); });
+  });
+  draw(active);
+  return draw;
+}

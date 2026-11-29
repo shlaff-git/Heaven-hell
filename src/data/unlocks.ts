@@ -1,5 +1,6 @@
 import type { SaveData } from '../core/SaveManager';
 import type { Rarity } from '../core/types';
+import { EVOLUTION_MAP } from './evolutions';
 
 /**
  * DISCOVERIES
@@ -64,3 +65,20 @@ export function rarityCap(done: Set<string>): Rarity {
 }
 
 export const opened = (d: SaveData, what: NonNullable<DeedDef['opens']>) => DEEDS.some((dd) => dd.opens === what && dd.test(d));
+
+const OPENS_SHORT: Record<NonNullable<DeedDef['opens']>, string> = {
+  sanctum: 'the Sanctum', epic: 'Epic cards', legendary: 'Legendary cards', modes: 'the Descent ladder and Daily Rite',
+};
+/** the order goals are suggested in (roughly easiest first) */
+const GOAL_ORDER = ['first_run', 'guardian', 'g_bloom', 'g_ash', 'level15', 'kills500', 'g_gilded', 'g_thorn', 'g_storm', 'g_bog', 'realm_boss', 'win'];
+
+/** The next deed to aim for, with what it unseals (null once every deed is done). */
+export function nextDeed(d: SaveData): { deed: DeedDef; reward: string } | null {
+  for (const id of GOAL_ORDER) {
+    const deed = DEEDS.find((x) => x.id === id)!;
+    if (deed.test(d)) continue;
+    const parts = [...(deed.opens ? [OPENS_SHORT[deed.opens]] : []), ...deed.evos.map((e) => EVOLUTION_MAP[e]?.name ?? e)];
+    return { deed, reward: parts.join(' & ') };
+  }
+  return null;
+}
