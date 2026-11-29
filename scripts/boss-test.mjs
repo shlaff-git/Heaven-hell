@@ -107,7 +107,7 @@ check('blessings + creature stats apply to max health', meta.maxHp === Math.roun
 check('Descent 2 scales creatures', Number(meta.descentHp) >= 1.2, `hpMult=${meta.descentHp}`);
 check('unsealed evolution can appear; sealed cannot; relics never in normal pool', meta.infernoOfferable && meta.starspawnSealed && meta.relicNotInPool);
 check('winning unlocks the next Descent', meta.descentNow === 3, `unlocked=${meta.descentNow}`);
-for (const tab of ['creatures', 'blessings', 'seeds', 'trophies']) {
+for (const tab of ['constellation', 'trophies']) {
   await page.evaluate((tab) => { const a = window.__HH.scene.getScenes(true)[0]; a.scene.start('Sanctum', { tab }); }, tab);
   await sleep(700);
   await page.screenshot({ path: `${OUT}/sanctum-${tab}.png` });

@@ -7,6 +7,9 @@ import { EVOLUTIONS, EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions
 import { button, panel, realmBackdrop, text } from '../ui/UI';
 import { SEED_COSTS } from '../data/meta';
 import { ENDINGS } from '../data/replay';
+import { BIOMES } from '../data/biomes';
+import { ENEMY_MAP } from '../data/enemies';
+import { FEATURE_HINT, PER_BIOME } from '../systems/BiomeFeatures';
 
 /** Scrollable encyclopedia of every evolution. Undiscovered entries stay hidden. */
 export class CodexScene extends Phaser.Scene {
@@ -48,6 +51,25 @@ export class CodexScene extends Phaser.Scene {
       if (known) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 18 * u, `reached ×${seen[e.id]}`, 10 * u, '#9a8fa8', { bold: true, origin: [1, 0.5] }));
       else list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 18 * u, `first time +${e.reward} essence`, 10 * u, '#c9a2ff', { bold: true, origin: [1, 0.5] }));
       list.add(text(this, (W - cw) / 2 + 16 * u, y + 34 * u, known ? e.line : e.hint, 11 * u, known ? '#cbbfd8' : '#8a7f98', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+      y += h + 8 * u;
+    }
+    y += 8 * u;
+    // the world: biomes you have walked, with their feature, hazards and guardian
+    const walked = new Set(SaveManager.data.meta.biomes ?? []);
+    list.add(text(this, W / 2, y + 12 * u, `THE WORLD  ${walked.size} / ${BIOMES.length}`, 16 * u, '#9fd8ff', { title: true }));
+    y += 32 * u;
+    for (const b of [...BIOMES].sort((a, c) => (a.realm === c.realm ? a.depth - c.depth : a.realm === 'heaven' ? -1 : 1))) {
+      const known = walked.has(b.id);
+      const h = known ? 92 * u : 52 * u;
+      list.add(panel(this, (W - cw) / 2, y, cw, h, 0x120e18, known ? b.color : 0x3a2e4a, 12 * u, 2 * u, 0.92));
+      list.add(text(this, (W - cw) / 2 + 16 * u, y + 18 * u, known ? b.name : '???', 16 * u, known ? b.title : '#6a5a80', { title: true, origin: [0, 0.5] }));
+      list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 18 * u, `${b.realm.toUpperCase()} · DEPTH ${b.depth}`, 10 * u, b.realm === 'heaven' ? '#e8c66a' : '#ff8a6a', { bold: true, origin: [1, 0.5] }));
+      if (known) {
+        const feat = PER_BIOME[b.id] ? FEATURE_HINT[PER_BIOME[b.id].kind] : b.id === 'marsh' ? FEATURE_HINT.blood : FEATURE_HINT.lava;
+        const lair = ENEMY_MAP[b.lair];
+        const lines = [`Feature: ${feat}`, `Hazards: ${b.hazards.join(', ')}${b.ambient ? ` · ${b.ambient.label.toLowerCase()}` : ''}`, `Lair: ${(lair.boss?.title ?? lair.name)}${(SaveManager.data.meta.bosses[b.lair] ?? 0) > 0 ? '  ★ defeated' : ''}`];
+        list.add(text(this, (W - cw) / 2 + 16 * u, y + 34 * u, lines.join('\n'), 10.5 * u, '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+      } else list.add(text(this, (W - cw) / 2 + 16 * u, y + 36 * u, 'Not yet explored.', 10.5 * u, '#6a5a80', { origin: [0, 0.5] }));
       y += h + 8 * u;
     }
     y += 8 * u;

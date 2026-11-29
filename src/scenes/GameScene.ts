@@ -390,6 +390,15 @@ export class GameScene extends Phaser.Scene {
     this.run.rerolls += (c.rerolls ?? 0) + (blessings.fortune ?? 0);
     this.evo.luck += (blessings.favour ?? 0) * 0.3;
     const start = v ? [...v.start] : [...c.start];
+    // constellation / trophy boons (the Daily Rite keeps everyone equal)
+    const boons = this.config.daily ? [] : meta.boons;
+    if (boons.includes('exile')) this.run.banishes++;
+    if (boons.includes('spare_reroll')) this.run.rerolls++;
+    if (boons.includes('abyssal_favour')) this.evo.luck += 0.4;
+    if (boons.includes('relic_start')) {
+      const pass = Object.values(EVOLUTION_MAP).filter((d) => d.category === 'passive' && d.rarity === 'common' && !d.synergy && !d.abyss && !d.relic && !start.includes(d.id) && EvolutionSystem.unlocked(d.id));
+      start.push(pass[Math.floor(this.rng() * pass.length)].id);
+    }
     if (v?.randomAttack) {
       const attacks = Object.values(EVOLUTION_MAP).filter((d) => d.weapon && d.category === 'attack' && !d.synergy && !d.abyss && !d.relic && d.rarity === 'common' && EvolutionSystem.unlocked(d.id));
       start.push(attacks[Math.floor(this.rng() * attacks.length)].id);
@@ -409,7 +418,8 @@ export class GameScene extends Phaser.Scene {
   skinColor(): number {
     const look = SaveManager.data.meta.looks[this.config.creature];
     const skin = SKINS.find((k) => k.id === look?.skin);
-    if (!skin || this.config.daily || masteryOf(SaveManager.data, this.config.creature).level <= skin.step) return SKINS[0].color!;
+    const crown = skin?.id === 'gilded' && SaveManager.data.meta.boons.includes('regal_crown');
+    if (!skin || this.config.daily || (!crown && masteryOf(SaveManager.data, this.config.creature).level <= skin.step)) return SKINS[0].color!;
     return skin.color ?? HUES[this.config.creature] ?? CREATURE_MAP[this.config.creature].tint;
   }
 
@@ -588,6 +598,7 @@ export class GameScene extends Phaser.Scene {
       meta.endings[ending.id] = (meta.endings[ending.id] ?? 0) + 1;
       if (!r.daily && !meta.cleared.includes(r.descentTier)) { meta.cleared.push(r.descentTier); firstClear = LADDER[r.descentTier].firstClear; }
     }
+    for (const b of r.biomesVisited) if (!meta.biomes.includes(b)) meta.biomes.push(b);
     const bonus = (endingNew && ending ? ending.reward : 0) + firstClear;
     // creature mastery
     const mBefore = masteryOf(SaveManager.data, r.creature);

@@ -29,6 +29,7 @@ node scripts/boss-test.mjs            # all four bosses, phases, relics, victory
 node scripts/descent-test.mjs         # seals, lairs, the six guardians, seal breaking, Rift lair, Archfiend
 node scripts/biome-test.mjs           # each biome's signature feature, realm attunement, blood pools, drifting lava
 node scripts/rarity-test.mjs          # rarity potency, card previews, epic/legendary perks, hook scaling
+node scripts/sanctum-test.mjs         # constellation gating, trophies + rewards, boons in runs, Codex world
 node scripts/replay-test.mjs          # endings, Descent ladder first clears, creature mastery, Daily Rite seeding
 node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
 node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
@@ -53,7 +54,7 @@ src/
   main.ts                 Phaser config, device-pixel sizing, rotate overlay, service worker
   config.ts               world/engine constants, palette
   core/                   Stats, SaveManager, procedural Audio (sfx) and Music (adaptive tracks), Haptics, Quality, Layout
-  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts, meta.ts, perks.ts, replay.ts  ← add content here
+  data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts, meta.ts, perks.ts, replay.ts, constellation.ts  ← add content here
   meta/Progression.ts     Sanctum purchases and achievement unlocks
   entities/               Player, Enemy, Food, Projectile/Hazard (plain pooled objects + sprites)
   systems/

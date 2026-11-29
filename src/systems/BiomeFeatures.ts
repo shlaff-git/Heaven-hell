@@ -35,7 +35,7 @@ interface Feature {
   g?: Phaser.GameObjects.Graphics;
 }
 
-const PER_BIOME: Record<string, { kind: FeatureKind; n: number }> = {
+export const PER_BIOME: Record<string, { kind: FeatureKind; n: number }> = {
   gardens: { kind: 'blossom', n: 22 },
   sanctuaries: { kind: 'circle', n: 11 },
   clouds: { kind: 'updraft', n: 13 },

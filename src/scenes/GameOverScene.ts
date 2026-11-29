@@ -100,6 +100,8 @@ export class GameOverScene extends Phaser.Scene {
     if (m.levelAfter > m.levelBefore) notes.push(`${CREATURE_MAP[m.creature].name} mastery ${m.levelAfter}: ${MASTERY_REWARDS[m.levelAfter - 1]} unlocked!`);
     if (data.dailyResult) notes.unshift(`DAILY RITE · ${data.dailyResult.text}${data.dailyResult.best ? '  ★ today\'s best' : ''}`);
     for (const n of unlockedNow) notes.push(`${n} unlocked!`);
+    const newTrophies = Progression.claimableTrophies();
+    if (newTrophies.length) notes.push(`Trophy reward${newTrophies.length > 1 ? 's' : ''} waiting in the Sanctum: ${newTrophies.map((t) => t.name).join(', ')}`);
     if (r.bossesDefeated.length && !data.victory) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
     if (notes.length) { const nt = text(this, W / 2, y - 6 * u, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u, origin: [0.5, 0] }); y += nt.height + 6 * u; }
     if (m.gained > 0 && m.levelAfter < MASTERY_STEPS.length) {

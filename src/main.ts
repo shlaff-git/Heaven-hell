@@ -21,6 +21,7 @@ import { ENEMY_MAP } from './data/enemies';
 import { FOOD_MAP } from './data/foods';
 import { SaveManager } from './core/SaveManager';
 import { Progression } from './meta/Progression';
+import { STAR_MAP } from './data/constellation';
 
 /**
  * Sizing: the canvas is rendered at device-pixel resolution (capped for performance) and displayed at
@@ -96,3 +97,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 (window as any).__HH_FOOD = (id: string) => FOOD_MAP[id];
 (window as any).__HH_SAVE = SaveManager;
 (window as any).__HH_PROG = Progression;
+(window as any).__HH_STARS = STAR_MAP;

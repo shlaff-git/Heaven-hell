@@ -51,7 +51,8 @@ export class NewRunScene extends Phaser.Scene {
     const chipW = (cw - 36 * u) / 2, chipY = cy + ch - 20 * u;
     const skinBtn = button(this, W / 2 - chipW / 2 - 6 * u, chipY, chipW, 28 * u, '', () => {
       const lv = masteryOf(SaveManager.data, CREATURES[ci].id).level;
-      const avail = SKINS.filter((k) => lv > k.step);
+      const crown = meta.boons.includes('regal_crown');
+      const avail = SKINS.filter((k) => lv > k.step || (crown && k.id === 'gilded'));
       const i = avail.findIndex((k) => k.id === look().skin);
       look().skin = avail[(i + 1) % avail.length].id;
       SaveManager.save(); refresh();
@@ -83,10 +84,7 @@ export class NewRunScene extends Phaser.Scene {
     const by = H - ins.bottom - 40 * u - 56 * u;
     const start = button(this, W / 2, by, bw, 60 * u, 'DESCEND', () => {
       const c = CREATURES[ci];
-      if (!Progression.hasCreature(c.id)) {
-        if (Progression.buyCreature(c.id)) refresh();
-        return;
-      }
+      if (!Progression.hasCreature(c.id)) { this.scene.start('Sanctum'); return; }
       meta.selected = { creature: c.id, descent: tier };
       SaveManager.save();
       const lk = meta.looks[c.id];
@@ -104,7 +102,7 @@ export class NewRunScene extends Phaser.Scene {
       this.visual!.setBuild({ levels, heaven: (c.heaven ?? 0) + (c.start.some((s) => EVOLUTION_MAP[s].affinity === 'heaven') ? 1 : 0), hell: (c.hell ?? 0) + (c.start.some((s) => EVOLUTION_MAP[s].affinity === 'hell') ? 1 : 0), abyss: 0 });
       const ms = masteryOf(SaveManager.data, c.id);
       const lk = meta.looks[c.id];
-      const skin = SKINS.find((k) => k.id === lk?.skin && ms.level > k.step) ?? SKINS[0];
+      const skin = SKINS.find((k) => k.id === lk?.skin && (ms.level > k.step || (k.id === 'gilded' && meta.boons.includes('regal_crown')))) ?? SKINS[0];
       const variant = !!lk?.variant && ms.level >= 2 ? VARIANTS[c.id] : null;
       if (variant) {
         for (const id of c.start) delete levels[id];
@@ -116,8 +114,8 @@ export class NewRunScene extends Phaser.Scene {
       const pips = MASTERY_STEPS.map((_, i) => (i < ms.level ? '●' : '○')).join(' ');
       mast.setText(owned ? `MASTERY ${pips}   ${ms.next ? `${ms.pts} / ${ms.next} → ${MASTERY_REWARDS[ms.level].toLowerCase()}` : 'mastered'}` : '');
       skinBtn.setVisible(owned); varBtn.setVisible(owned);
-      skinBtn.setLabel(`Skin: ${skin.name === 'Creature hue' ? 'Hue' : skin.name}${ms.level < 1 ? '  🔒' : ''}`);
-      skinBtn.setAlpha(ms.level >= 1 ? 1 : 0.45);
+      skinBtn.setLabel(`Skin: ${skin.name === 'Creature hue' ? 'Hue' : skin.name}${ms.level < 1 && !meta.boons.includes('regal_crown') ? '  🔒' : ''}`);
+      skinBtn.setAlpha(ms.level >= 1 || meta.boons.includes('regal_crown') ? 1 : 0.45);
       varBtn.setLabel(ms.level >= 2 ? (variant ? VARIANTS[c.id].name : 'Standard start') : 'Variant  🔒');
       varBtn.setAlpha(ms.level >= 2 ? 1 : 0.45);
       this.visual!.root.setAlpha(owned ? 1 : 0.35);
@@ -126,7 +124,7 @@ export class NewRunScene extends Phaser.Scene {
       desc.setText(c.desc);
       const startIds = variant ? variant.start : c.start;
       if (owned) lock.setText(variant ? `${variant.name}: ${variant.desc}` : startIds.length ? `Starts with ${startIds.map((s) => EVOLUTION_MAP[s].name).join(', ')}` : '').setColor('#7affc0');
-      else lock.setText(`LOCKED · ${c.cost} Essence${c.achievement ? ' ' + c.achievement.label : ''}`).setColor('#ffb22a');
+      else lock.setText('LOCKED · light its star in the Sanctum constellation').setColor('#ffb22a');
       const d = LADDER[tier];
       rungG.clear();
       LADDER.forEach((_, i) => {
@@ -142,8 +140,8 @@ export class NewRunScene extends Phaser.Scene {
       const cleared = meta.cleared.includes(tier);
       dEss.setText(`Essence ×${descentEffects(tier).essence.toFixed(1)}  ·  ${cleared ? 'cleared ★' : `first clear +${d.firstClear} essence`}${meta.descentUnlocked < 6 && tier === meta.descentUnlocked ? `  ·  win to open rung ${tier + 1}` : ''}`);
       if (owned) start.setLabel('DESCEND');
-      else start.setLabel(SaveManager.data.essence >= c.cost ? `UNLOCK · ${c.cost}` : `NEED ${c.cost} ESSENCE`);
-      start.setAlpha(owned || SaveManager.data.essence >= c.cost ? 1 : 0.5);
+      else start.setLabel('TO THE SANCTUM');
+      start.setAlpha(1);
     };
     refresh();
     this.events.once('shutdown', () => { this.visual = null; });

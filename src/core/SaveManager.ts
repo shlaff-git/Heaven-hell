@@ -39,6 +39,9 @@ export interface SaveData {
     mastery: Record<string, number>;   // creature id → mastery points
     looks: Record<string, { skin: string; variant: boolean }>; // creature id → chosen skin / start
     daily: { key: string; best: number; bestText: string; attempts: number };
+    boons: string[];                   // constellation / trophy boons owned
+    trophies: string[];                // trophies whose reward has been claimed
+    biomes: string[];                  // biomes ever visited (Codex world section)
   };
 }
 
@@ -54,6 +57,7 @@ const fresh = (): SaveData => ({
     creatures: ['hatchling'], blessings: {}, seeds: [], descentUnlocked: 0,
     selected: { creature: 'hatchling', descent: 0 }, bosses: {}, abyssAwakened: false, bestDescentWon: -1,
     endings: {}, cleared: [], mastery: {}, looks: {}, daily: { key: '', best: -1, bestText: '', attempts: 0 },
+    boons: [], trophies: [], biomes: [],
   },
 });
 

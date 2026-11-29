@@ -3,6 +3,7 @@ import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
 import { dailySetup } from '../data/replay';
+import { Progression } from '../meta/Progression';
 import { CREATURES, CREATURE_MAP } from '../data/meta';
 import { EVOLUTIONS } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
@@ -44,7 +45,7 @@ export class MenuScene extends Phaser.Scene {
     by += bh + 14 * u;
     const disc = SaveManager.data.discovered.length;
     const hw = (bw - 10 * u) / 2;
-    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: `${SaveManager.data.essence} essence` });
+    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy rewards!` : `${SaveManager.data.essence} essence` });
     button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${disc} / ${EVOLUTIONS.length}` });
     by += bh * 0.84 + 14 * u;
     // Daily Rite: one seeded run per day, the same for everyone

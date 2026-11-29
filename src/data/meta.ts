@@ -44,7 +44,6 @@ export const CREATURES: CreatureDef[] = [
   },
   {
     id: 'void_grub', name: 'Void Grub', desc: 'Born touching both realms (2 Heaven + 2 Hell affinity) with an extra reroll. The Abyss calls to it.', cost: 200,
-    achievement: { label: 'or awaken the Abyss once', test: (d) => d.meta.abyssAwakened },
     stats: (s) => { s.maxHp -= 10; }, start: [], heaven: 2, hell: 2, rerolls: 1, tint: 0x9a7cff,
   },
 ];
