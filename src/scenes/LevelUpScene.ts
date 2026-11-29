@@ -21,6 +21,17 @@ const CARD_BG: Record<string, [number, number]> = {
   neutral: [0x18161f, 0x2a2836],
 };
 
+/** Scales the "+N" / "+N%" bonuses in a level description by an evolution's potency (counts and charges are left alone). */
+function boostText(desc: string, k: number): string {
+  if (k <= 1.0001) return desc;
+  return desc.replace(/\+(\d+(?:\.\d+)?)(%?)(\s+\w+)?/g, (m, n: string, pctSign: string, word = '') => {
+    if (/dash|shield|charge|orb|reroll|extra|level|projectile|blade|imp|cherub|mine/i.test(word)) return m;
+    const v = parseFloat(n) * k;
+    const out = n.includes('.') ? v.toFixed(1) : String(Math.round(v));
+    return `+${out}${pctSign}${word}`;
+  });
+}
+
 export class LevelUpScene extends Phaser.Scene {
   private picked = false;
   private game2!: GameScene;
@@ -192,29 +203,20 @@ export class LevelUpScene extends Phaser.Scene {
       ? `Choose a permanent path:  ${def.branch!.options[0].name}  or  ${def.branch!.options[1].name}`
       : levelText(def, offer.nextLevel, branch);
     const descSize = h < 150 * u ? 12.5 * u : 13.5 * u;
-    c.add(text(this, tx, -h / 2 + 74 * u, desc, descSize, '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
+    // stat evolutions: the description's numbers include this card's rarity bonus, tinted in the rarity colour
+    const boosted = def && !offer.branchPick && rarity !== 'common' && def.apply && !def.weapon && !def.ultimate;
+    const shown = boosted ? boostText(desc, game.evo.potency(def!.id) + RARITY_POTENCY[rarity]) : desc;
+    c.add(text(this, tx, -h / 2 + 74 * u, shown, descSize, boosted && shown !== desc ? hex(rc) : '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
 
-    // rarity: the real numbers this roll gives, and any perk it carries
+    // rarity: one short perk line on epic / legendary cards (the numbers above already include the bonus)
     let bonusRows = 0;
-    if (def && rarity !== 'common') {
-      const perk = perkFor(def, rarity);
-      const rows: [string, string][] = [];
-      const tag = rarity.toUpperCase();
-      if (offer.branchPick) rows.push([`${tag} ▸ +${Math.round(RARITY_POTENCY[rarity] * 100)}% to whichever path you choose`, hex(rc)]);
-      else {
-        const lines = game.evo.previewPick(def.id, rarity, branch).filter((l) => l.base !== l.boosted).slice(0, 2);
-        const fmt = (ls: typeof lines) => `${tag} ▸ ` + ls.map((l) => `${l.label} ${l.base} → ${l.boosted}`).join('  ·  ');
-        if (lines.length) rows.push([fmt(lines).length * 6.6 * u > w - 40 * u ? fmt(lines.slice(0, 1)) : fmt(lines), hex(rc)]);
-      }
-      if (perk) rows.push([`✦ PERK  ${perk.name}: ${perk.desc}`, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff']);
-      const rowH = 15 * u;
-      rows.reverse().forEach(([t, col], k) => {
-        const tt = text(this, -w / 2 + 18 * u, h / 2 - 30 * u - k * rowH, t, 11.5 * u, col, { bold: true, origin: [0, 1], align: 'left' });
-        const maxW = w - 70 * u;
-        if (tt.width > maxW) tt.setScale(maxW / tt.width);
-        c.add(tt);
-      });
-      bonusRows = rows.length;
+    const perk = def ? perkFor(def, rarity) : null;
+    if (perk) {
+      const tt = text(this, -w / 2 + 18 * u, h / 2 - 30 * u, `✦ ${perk.name}: ${perk.desc}`, 12 * u, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff', { bold: true, origin: [0, 1], align: 'left' });
+      const maxW = w - 70 * u;
+      if (tt.width > maxW) tt.setScale(maxW / tt.width);
+      c.add(tt);
+      bonusRows = 1;
     }
 
     // footer: why it matters
