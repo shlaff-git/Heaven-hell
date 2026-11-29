@@ -6,6 +6,7 @@ import { SaveManager } from '../core/SaveManager';
 import { EVOLUTIONS, EVOLUTION_MAP, type EvolutionDef } from '../data/evolutions';
 import { button, panel, realmBackdrop, text } from '../ui/UI';
 import { SEED_COSTS } from '../data/meta';
+import { ENDINGS } from '../data/replay';
 
 /** Scrollable encyclopedia of every evolution. Undiscovered entries stay hidden. */
 export class CodexScene extends Phaser.Scene {
@@ -35,6 +36,21 @@ export class CodexScene extends Phaser.Scene {
       ['ABYSS', '#c9a2ff', (e) => !!e.abyss && !e.synergy],
       ['BOSS RELICS', '#ffd23a', (e) => !!e.relic],
     ];
+    // endings: how a victorious run ends depends on what you became
+    const seen = SaveManager.data.meta.endings;
+    list.add(text(this, W / 2, y + 12 * u, `ENDINGS  ${Object.keys(seen).length} / ${ENDINGS.length}`, 16 * u, '#ffd27a', { title: true }));
+    y += 32 * u;
+    for (const e of ENDINGS) {
+      const known = !!seen[e.id];
+      const h = 66 * u;
+      list.add(panel(this, (W - cw) / 2, y, cw, h, 0x120e18, known ? e.color : 0x3a2e4a, 12 * u, 2 * u, 0.92));
+      list.add(text(this, (W - cw) / 2 + 16 * u, y + 18 * u, known ? e.title : e.secret ? '??? (secret)' : '???', 16 * u, known ? hex(e.color) : '#6a5a80', { title: true, origin: [0, 0.5] }));
+      if (known) list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 18 * u, `reached ×${seen[e.id]}`, 10 * u, '#9a8fa8', { bold: true, origin: [1, 0.5] }));
+      else list.add(text(this, (W - cw) / 2 + cw - 14 * u, y + 18 * u, `first time +${e.reward} essence`, 10 * u, '#c9a2ff', { bold: true, origin: [1, 0.5] }));
+      list.add(text(this, (W - cw) / 2 + 16 * u, y + 34 * u, known ? e.line : e.hint, 11 * u, known ? '#cbbfd8' : '#8a7f98', { origin: [0, 0], align: 'left', wrap: cw - 32 * u }));
+      y += h + 8 * u;
+    }
+    y += 8 * u;
     for (const [label, color, filter] of sections) {
       list.add(text(this, W / 2, y + 12 * u, label, 16 * u, color, { title: true }));
       y += 32 * u;

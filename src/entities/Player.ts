@@ -4,6 +4,7 @@ import { WORLD } from '../config';
 import { baseStats, type Stats } from '../core/Stats';
 import type { InputState } from '../core/types';
 import { PlayerVisual } from '../gfx/PlayerVisual';
+import { HookCtx } from '../core/HookCtx';
 
 export const PLAYER_RADIUS = 11;
 
@@ -105,7 +106,7 @@ export class Player {
   heal(amount: number): number {
     if (amount <= 0 || !this.alive) return 0;
     const before = this.hp;
-    this.hp = Math.min(this.stats.maxHp, this.hp + amount * this.stats.healing);
+    this.hp = Math.min(this.stats.maxHp, this.hp + amount * this.stats.healing * HookCtx.potency);
     const healed = this.hp - before;
     if (healed > 0) this.onHealed?.(healed);
     return healed;

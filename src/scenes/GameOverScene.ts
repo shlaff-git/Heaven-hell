@@ -9,6 +9,8 @@ import { Progression } from '../meta/Progression';
 import { ENEMY_MAP } from '../data/enemies';
 import { button, formatTime, realmBackdrop, text } from '../ui/UI';
 import type { RunSummary } from './GameScene';
+import { ENDINGS, MASTERY_REWARDS, MASTERY_STEPS, dailySetup } from '../data/replay';
+import { CREATURES, CREATURE_MAP } from '../data/meta';
 
 const compactNum = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)));
 
@@ -30,11 +32,12 @@ export class GameOverScene extends Phaser.Scene {
     this.add.rectangle(0, 0, W, H, 0x05030a, 0.55).setOrigin(0);
     const r = data.run;
     let y = ins.top + 46 * u;
-    const title = data.victory ? 'ASCENDED' : 'DEVOURED';
-    const t = text(this, W / 2, y, title, 40 * u, data.victory ? '#ffe9a0' : '#ff6a5a', { title: true, stroke: true });
+    const end = data.ending;
+    const title = end ? end.title : 'DEVOURED';
+    const t = text(this, W / 2, y, title, (title.length > 10 ? 32 : 40) * u, end ? hex(end.color) : '#ff6a5a', { title: true, stroke: true });
     this.tweens.add({ targets: t, scale: { from: 1.4, to: 1 }, alpha: { from: 0, to: 1 }, duration: 500, ease: 'Back.easeOut' });
     y += 34 * u;
-    const line = data.victory ? 'The Archfiend is slain. Both realms are yours.' : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
+    const line = end ? end.line : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
     text(this, W / 2, y, line, 14 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u });
 
     // the creature you became
@@ -90,17 +93,26 @@ export class GameOverScene extends Phaser.Scene {
     y += 22 * u;
     const unlockedNow = Progression.checkAchievements();
     const notes: string[] = [];
+    if (end && data.endingNew) notes.push(`NEW ENDING · ${Object.keys(SaveManager.data.meta.endings).length} / ${ENDINGS.length} found (+${end.reward})`);
+    if (data.firstClear) notes.push(`First clear of Descent ${r.descentTier} (+${data.firstClear})`);
     if (data.descentUnlocked) notes.push(`Descent ${r.descentTier + 1} unlocked!`);
+    const m = data.mastery;
+    if (m.levelAfter > m.levelBefore) notes.push(`${CREATURE_MAP[m.creature].name} mastery ${m.levelAfter}: ${MASTERY_REWARDS[m.levelAfter - 1]} unlocked!`);
+    if (data.dailyResult) notes.unshift(`DAILY RITE · ${data.dailyResult.text}${data.dailyResult.best ? '  ★ today\'s best' : ''}`);
     for (const n of unlockedNow) notes.push(`${n} unlocked!`);
-    if (r.bossesDefeated.length) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
-    if (notes.length) { text(this, W / 2, y, notes.join('  ·  '), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u }); y += 20 * u; }
+    if (r.bossesDefeated.length && !data.victory) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
+    if (notes.length) { const nt = text(this, W / 2, y - 6 * u, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u, origin: [0.5, 0] }); y += nt.height + 6 * u; }
+    if (m.gained > 0 && m.levelAfter < MASTERY_STEPS.length) {
+      text(this, W / 2, y, `${CREATURE_MAP[m.creature].name} mastery +${m.gained}  (${m.after} / ${MASTERY_STEPS[m.levelAfter]} for ${MASTERY_REWARDS[m.levelAfter].toLowerCase()})`, 11 * u, '#b8acc8', { bold: true, wrap: W - 40 * u });
+      y += 18 * u;
+    }
     if (r.discoveries.length) {
       text(this, W / 2, y, `${r.discoveries.length} new evolution${r.discoveries.length > 1 ? 's' : ''} added to your Codex`, 12 * u, '#7affc0', { bold: true });
     }
 
     const bw = Math.min(W - 60 * u, 320 * u), bh = 58 * u;
     const by = H - ins.bottom - 28 * u - bh - 12 * u - 46 * u;
-    const again = button(this, W / 2, by + bh / 2, bw, bh, 'EVOLVE AGAIN', () => this.scene.start('Game', { creature: data.run.creature, descent: data.run.descentTier }), { style: 'primary', size: 22 * u });
+    const again = button(this, W / 2, by + bh / 2, bw, bh, data.run.daily ? 'TRY THE RITE AGAIN' : 'EVOLVE AGAIN', () => this.scene.start('Game', data.run.daily ? { daily: dailySetup(CREATURES.map((c) => c.id)) } : { creature: data.run.creature, descent: data.run.descentTier, variant: data.run.variant }), { style: 'primary', size: 22 * u });
     this.tweens.add({ targets: again, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const hw = (bw - 10 * u) / 2;
     button(this, W / 2 - hw / 2 - 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Sanctum', () => this.scene.start('Sanctum'), { style: 'heaven', size: 15 * u });

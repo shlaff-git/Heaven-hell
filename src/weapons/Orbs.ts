@@ -21,12 +21,12 @@ export class Orbs extends BaseWeapon {
     while (this.imgs.length < n) this.imgs.push(sc.add.image(p.x, p.y, 'pj_holy').setBlendMode(Phaser.BlendModes.ADD).setScale(1.3 / TS));
     while (this.imgs.length > n) this.imgs.pop()!.destroy();
     const radius = (34 + 5 * this.level + (this.A && this.level >= 3 ? 10 : 0)) * p.stats.range * (0.7 + 0.3 * p.stats.size);
-    this.angle += dt * 3.1 * (0.8 + 0.2 * p.stats.attackSpeed);
+    this.angle += dt * 3.1 * (0.8 + 0.2 * p.stats.attackSpeed) * this.haste;
     let dmg = this.dmg(8 * (this.level >= 2 ? 1.2 : 1) * (this.A && this.level >= 4 ? 1.25 : 1));
     if (crimson) dmg *= 1.3;
     const tint = crimson ? 0xff4a5a : this.B && this.level >= 3 ? 0xbfe8ff : 0xffffff;
     // Watcher Eyes: orbs fire bolts
-    this.shot -= dt * p.stats.attackSpeed;
+    this.shot -= dt * p.stats.attackSpeed * this.haste;
     const fire = this.B && this.level >= 3 && this.shot <= 0;
     if (fire) this.shot = this.level >= 5 ? 0.7 : 1.4;
     for (let i = 0; i < this.imgs.length; i++) {

@@ -18,7 +18,7 @@ export class DragonBreath extends BaseWeapon {
       const sp = range * 2.4;
       sc.fx.sprite('soft', p.x + Math.cos(ang) * 10, p.y + Math.sin(ang) * 10, { life: 0.4, s0: 0.25, s1: 0.9, tint: Math.random() < 0.5 ? 0xff5a1a : 0xffb030, alpha: 0.85, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
     }
-    this.tick -= dt * p.stats.attackSpeed * p.buffs.attackSpeed;
+    this.tick -= dt * p.stats.attackSpeed * p.buffs.attackSpeed * this.haste;
     if (this.tick > 0) return;
     this.tick = 0.15;
     for (const e of sc.enemies.inRadius(p.x, p.y, range, []).slice()) {

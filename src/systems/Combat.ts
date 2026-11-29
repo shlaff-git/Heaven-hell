@@ -6,6 +6,7 @@ import { Sfx } from '../core/Audio';
 import { Haptics } from '../core/Haptics';
 import { BOSS_IMMUNE } from './BossAI';
 import { Quality } from '../core/Quality';
+import { HookCtx } from '../core/HookCtx';
 
 export interface HitOpts {
   raw?: boolean;       // skip the player's damage multipliers (already-scaled ticks)
@@ -31,6 +32,7 @@ export class Combat {
 
   damageEnemy(e: Enemy, amount: number, o: HitOpts = {}) {
     if (!e.active || amount <= 0) return;
+    amount *= HookCtx.potency;
     if (e.def.behaviour === 'boss' && BOSS_IMMUNE.has(e.state)) return;
     const sc = this.sc;
     const p = sc.player;
@@ -45,7 +47,7 @@ export class Combat {
       else crit = Math.random() < s.critChance;
       if (crit) dmg *= s.critMult;
     }
-    if (!dot) sc.evo.each('modifyDamage', (h, l) => { dmg = h(sc, l, e, dmg); });
+    if (!dot) sc.evo.each('modifyDamage', (h, l) => { const out = h(sc, l, e, dmg); dmg += (out - dmg) * HookCtx.potency; });
     e.hp -= dmg;
     sc.run.damageDealt += dmg;
     const isBoss = e.def.behaviour === 'boss';

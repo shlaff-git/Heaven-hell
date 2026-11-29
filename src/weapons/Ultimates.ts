@@ -8,6 +8,7 @@ import { TS } from '../config';
 export abstract class Ultimate {
   level = 1;
   power = 1;
+  haste = 1;
   timer = 0;
   protected tmp: Enemy[] = [];
   constructor(public id: string, protected sc: GameScene) { this.timer = 4; }
@@ -15,7 +16,7 @@ export abstract class Ultimate {
   get cooldown() { return this.baseCooldown() * this.sc.player.stats.cooldownMult; }
   get ready() { return this.timer <= 0; }
   get progress() { return this.ready ? 1 : 1 - this.timer / this.cooldown; }
-  update(dt: number) { if (this.timer > 0) this.timer -= dt; }
+  update(dt: number) { if (this.timer > 0) this.timer -= dt * this.haste; }
   tryCast(): boolean {
     if (!this.ready || !this.sc.player.alive) return false;
     this.timer = this.cooldown;

@@ -34,6 +34,11 @@ export interface SaveData {
     bosses: Record<string, number>;    // boss id → times defeated
     abyssAwakened: boolean;
     bestDescentWon: number;            // -1 = never won
+    endings: Record<string, number>;   // ending id → times reached
+    cleared: number[];                 // Descent tiers won at least once (first-clear rewards paid)
+    mastery: Record<string, number>;   // creature id → mastery points
+    looks: Record<string, { skin: string; variant: boolean }>; // creature id → chosen skin / start
+    daily: { key: string; best: number; bestText: string; attempts: number };
   };
 }
 
@@ -48,6 +53,7 @@ const fresh = (): SaveData => ({
   meta: {
     creatures: ['hatchling'], blessings: {}, seeds: [], descentUnlocked: 0,
     selected: { creature: 'hatchling', descent: 0 }, bosses: {}, abyssAwakened: false, bestDescentWon: -1,
+    endings: {}, cleared: [], mastery: {}, looks: {}, daily: { key: '', best: -1, bestText: '', attempts: 0 },
   },
 });
 
@@ -68,6 +74,9 @@ class SaveManagerImpl {
           discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
           meta: { ...base.meta, ...(parsed.meta || {}), selected: { ...base.meta.selected, ...(parsed.meta?.selected || {}) } },
         };
+        const m = this.data.meta;
+        // older saves: every tier up to the best win counts as cleared
+        if (!parsed.meta?.cleared) m.cleared = Array.from({ length: Math.max(0, m.bestDescentWon + 1) }, (_, i) => i);
       }
     } catch {
       this.data = fresh();

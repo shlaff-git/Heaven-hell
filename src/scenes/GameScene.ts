@@ -31,6 +31,7 @@ import type { Rarity } from '../core/types';
 import { clampStats, type Stats } from '../core/Stats';
 import { FORMS, formOf } from '../gfx/PlayerVisual';
 import { BLESSING_MAP, CREATURE_MAP, descentEffects } from '../data/meta';
+import { LADDER, VARIANTS, dailyScore, endingFor, masteryOf, masteryPoints, seededRng, SKINS, HUES, type DailySetup, type EndingDef } from '../data/replay';
 import type { EnemyDef } from '../data/enemies';
 import { clearBossFx } from '../systems/BossAI';
 
@@ -75,6 +76,9 @@ export interface RunState {
   bossesDefeated: string[];
   descentTier: number;
   creature: string;
+  /** this run is today's Daily Rite */
+  daily: string | null;
+  variant: boolean;
 }
 
 export interface RunSummary {
@@ -86,7 +90,16 @@ export interface RunSummary {
   newBestTime: boolean;
   newBestLevel: boolean;
   descentUnlocked: boolean;
+  /** victory only: which ending this build earned, and whether it is new */
+  ending: EndingDef | null;
+  endingNew: boolean;
+  /** essence paid for winning this Descent tier for the first time (0 if already cleared) */
+  firstClear: number;
+  mastery: { creature: string; gained: number; before: number; after: number; levelBefore: number; levelAfter: number };
+  dailyResult: { score: number; text: string; best: boolean } | null;
 }
+
+export interface RunConfig { creature?: string; descent?: number; variant?: boolean; daily?: DailySetup | null; }
 
 /** XP needed to go from `level` to `level + 1`. */
 export const xpFor = (level: number) => Math.round(14 + 9 * (level - 1) + 0.45 * (level - 1) ** 2);
@@ -125,13 +138,27 @@ export class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
   /** chosen starting creature and Descent tier */
-  config = { creature: 'hatchling', descent: 0 };
+  config: { creature: string; descent: number; variant: boolean; daily: DailySetup | null } = { creature: 'hatchling', descent: 0, variant: false, daily: null };
+  /** random source for evolution offers: seeded in the Daily Rite so everyone sees the same cards */
+  rng: () => number = Math.random;
   descent = descentEffects(0);
 
-  create(data: { creature?: string; descent?: number } = {}) {
+  create(data: RunConfig = {}) {
     const sel = SaveManager.data.meta.selected;
-    this.config = { creature: data.creature ?? sel.creature, descent: data.descent ?? sel.descent };
+    const daily = data.daily ?? null;
+    this.config = {
+      creature: daily?.creature ?? data.creature ?? sel.creature,
+      descent: daily?.descent ?? data.descent ?? sel.descent,
+      variant: daily ? daily.variant : data.variant ?? SaveManager.data.meta.looks[data.creature ?? sel.creature]?.variant ?? false,
+      daily,
+    };
     if (!CREATURE_MAP[this.config.creature]) this.config.creature = 'hatchling';
+    // a variant start needs mastery 2 (the Daily Rite grants it for the day)
+    if (this.config.variant && !daily && masteryOf(SaveManager.data, this.config.creature).level < 2) this.config.variant = false;
+    this.rng = daily ? seededRng(daily.seed ^ 0x9e3779b9) : Math.random;
+    // the Daily Rite builds the same world for everyone: seed Math.random while the world is made
+    const realRandom = Math.random;
+    if (daily) Math.random = seededRng(daily.seed);
     this.descent = descentEffects(this.config.descent);
     this.pendingLevels = 0;
     this.levelUpOpen = false;
@@ -143,7 +170,7 @@ export class GameScene extends Phaser.Scene {
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
       essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, banishes: 2, hookState: {}, announced: [],
-      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature,
+      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature, daily: daily?.key ?? null, variant: this.config.variant,
     };
 
     this.world = buildWorld(this);
@@ -164,6 +191,9 @@ export class GameScene extends Phaser.Scene {
     this.features = new BiomeFeatures(this);
     this.allies = new AllyManager(this);
     this.applyStartingForm();
+    this.food.seed();
+    this.director.seed();
+    Math.random = realRandom;
     this.player.onHealed = (amt) => this.evo.each('onHeal', (h, l) => h(this, l, amt));
 
     const cam = this.cameras.main;
@@ -172,9 +202,6 @@ export class GameScene extends Phaser.Scene {
     cam.setBackgroundColor('#07050c');
     this.applyZoom();
     this.scale.on('resize', this.applyZoom, this);
-
-    this.food.seed();
-    this.director.seed();
 
     this.scene.launch('HUD');
     Music.play(this.player.y < WORLD.RIFT_Y ? 'heaven' : 'hell');
@@ -187,6 +214,8 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onVis);
       this.hud = null;
     });
+    if (daily) this.after(1.2, () => this.hud?.toast(`DAILY RITE · ${daily.key}`, '#ff9a6a', 2.5));
+    else if (this.config.variant) this.after(1.2, () => this.hud?.toast(VARIANTS[this.config.creature].name.toUpperCase(), '#c9a2ff', 2));
     SaveManager.data.stats.runs++;
     this.ultHinted = SaveManager.data.stats.runs > 2;
     this.hints = SaveManager.data.stats.runs <= 2 ? [
@@ -263,7 +292,7 @@ export class GameScene extends Phaser.Scene {
 
   private openLevelUp() {
     this.evo.depthLuck = biomeAt(this.player.x, this.player.y).depth * 0.35;
-    const offers = this.evo.rollOffers(this.run.level);
+    const offers = this.evo.rollOffers(this.run.level, 3, this.rng);
     if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? (o.branch ?? (Math.random() < 0.5 ? 'a' : 'b')) : undefined); return; }
     this.levelUpOpen = true;
     this.hud?.controls?.reset();
@@ -275,7 +304,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Opens an evolution choice outside of levelling (shrines, altars, trials). */
   openSpecialOffer(title: string, filter: (d: EvolutionDef) => boolean, minRarity: Rarity) {
-    const offers = this.evo.rollOffers(this.run.level, 3, Math.random, { filter, minRarity });
+    const offers = this.evo.rollOffers(this.run.level, 3, this.rng, { filter, minRarity });
     if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? 'a' : undefined, true); return; }
     this.levelUpOpen = true;
     this.hud?.controls?.reset();
@@ -330,7 +359,7 @@ export class GameScene extends Phaser.Scene {
   reroll(): Offer[] | null {
     if (this.run.rerolls <= 0) return null;
     this.run.rerolls--;
-    return this.evo.rollOffers(this.run.level);
+    return this.evo.rollOffers(this.run.level, 3, this.rng);
   }
 
   /** Spends a banish: that evolution never appears again this run, and its card is replaced. */
@@ -354,25 +383,42 @@ export class GameScene extends Phaser.Scene {
   private applyStartingForm() {
     const c = CREATURE_MAP[this.config.creature];
     const meta = SaveManager.data.meta;
-    this.evo.heaven += c.heaven ?? 0;
-    this.evo.hell += c.hell ?? 0;
-    this.run.rerolls += (c.rerolls ?? 0) + (meta.blessings.fortune ?? 0);
-    this.evo.luck += (meta.blessings.favour ?? 0) * 0.3;
-    for (const id of c.start) {
+    const v = this.config.variant ? VARIANTS[c.id] : null;
+    const blessings = this.config.daily ? {} : meta.blessings;
+    this.evo.heaven += v?.heaven ?? c.heaven ?? 0;
+    this.evo.hell += v?.hell ?? c.hell ?? 0;
+    this.run.rerolls += (c.rerolls ?? 0) + (blessings.fortune ?? 0);
+    this.evo.luck += (blessings.favour ?? 0) * 0.3;
+    const start = v ? [...v.start] : [...c.start];
+    if (v?.randomAttack) {
+      const attacks = Object.values(EVOLUTION_MAP).filter((d) => d.weapon && d.category === 'attack' && !d.synergy && !d.abyss && !d.relic && d.rarity === 'common' && EvolutionSystem.unlocked(d.id));
+      start.push(attacks[Math.floor(this.rng() * attacks.length)].id);
+    }
+    for (const id of start) {
       this.evo.choose(id, 'common');
       SaveManager.discover(id);
     }
     this.refreshStats();
     this.player.hp = this.player.stats.maxHp;
+    this.player.visual.baseColor = this.skinColor();
     this.player.visual.setBuild(this.evo.buildInfo());
     this.weapons.sync();
+  }
+
+  /** body colour from the chosen mastery skin */
+  skinColor(): number {
+    const look = SaveManager.data.meta.looks[this.config.creature];
+    const skin = SKINS.find((k) => k.id === look?.skin);
+    if (!skin || this.config.daily || masteryOf(SaveManager.data, this.config.creature).level <= skin.step) return SKINS[0].color!;
+    return skin.color ?? HUES[this.config.creature] ?? CREATURE_MAP[this.config.creature].tint;
   }
 
   /** Recomputes stats from the build plus creature, blessings, Descent and temporary modifiers. */
   refreshStats() {
     const s = this.evo.computeStats();
     CREATURE_MAP[this.config.creature].stats(s);
-    for (const [id, rank] of Object.entries(SaveManager.data.meta.blessings)) if (rank > 0) BLESSING_MAP[id]?.apply(s, rank);
+    if (this.config.variant) s.maxHp += VARIANTS[this.config.creature]?.hp ?? 0;
+    if (!this.config.daily) for (const [id, rank] of Object.entries(SaveManager.data.meta.blessings)) if (rank > 0) BLESSING_MAP[id]?.apply(s, rank);
     s.healing *= this.descent.healing;
     const hs = this.run.hookState;
     if (hs.ravenous) s.attackSpeed *= hs.ravenous;
@@ -503,7 +549,7 @@ export class GameScene extends Phaser.Scene {
     const relic = EVOLUTION_MAP[relicId];
     const offers: Offer[] = [];
     if (this.evo.canOffer(relic, this.run.level, true)) offers.push({ id: relic.id, def: relic, nextLevel: 1, rarity: 'legendary' });
-    offers.push(...this.evo.rollOffers(this.run.level, 3 - offers.length, Math.random, { minRarity: 'legendary' }));
+    offers.push(...this.evo.rollOffers(this.run.level, 3 - offers.length, this.rng, { minRarity: 'legendary' }));
     if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? 'a' : undefined, true); return; }
     this.levelUpOpen = true;
     this.hud?.controls?.reset();
@@ -533,9 +579,31 @@ export class GameScene extends Phaser.Scene {
     const meta = SaveManager.data.meta;
     const essenceEarned = Math.round((Math.floor(r.time / 30) + Math.floor(r.kills / 40) + r.level + r.essence + (victory ? 30 : 0)) * this.descent.essence);
     let descentUnlocked = false;
+    let ending: EndingDef | null = null, endingNew = false, firstClear = 0;
     if (victory) {
       meta.bestDescentWon = Math.max(meta.bestDescentWon, r.descentTier);
       if (r.descentTier >= meta.descentUnlocked && meta.descentUnlocked < 6) { meta.descentUnlocked = r.descentTier + 1; descentUnlocked = true; }
+      ending = endingFor({ heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyss, abyssAwake: this.evo.abyssAwake });
+      endingNew = !meta.endings[ending.id];
+      meta.endings[ending.id] = (meta.endings[ending.id] ?? 0) + 1;
+      if (!r.daily && !meta.cleared.includes(r.descentTier)) { meta.cleared.push(r.descentTier); firstClear = LADDER[r.descentTier].firstClear; }
+    }
+    const bonus = (endingNew && ending ? ending.reward : 0) + firstClear;
+    // creature mastery
+    const mBefore = masteryOf(SaveManager.data, r.creature);
+    const gained = r.daily ? 0 : masteryPoints(r.bossesDefeated.length, victory);
+    meta.mastery[r.creature] = mBefore.pts + gained;
+    const mAfter = masteryOf(SaveManager.data, r.creature);
+    // daily rite
+    let dailyResult: RunSummary['dailyResult'] = null;
+    if (r.daily) {
+      const score = dailyScore(victory, r.bossesDefeated.length, r.time);
+      const text = victory ? `Ascended in ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}` : `${r.bossesDefeated.length} boss${r.bossesDefeated.length === 1 ? '' : 'es'} · ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}`;
+      if (meta.daily.key !== r.daily) meta.daily = { key: r.daily, best: -1, bestText: '', attempts: 0 };
+      meta.daily.attempts++;
+      const best = score > meta.daily.best;
+      if (best) { meta.daily.best = score; meta.daily.bestText = text; }
+      dailyResult = { score, text, best };
     }
     const newBestTime = r.time > st.bestTime;
     const newBestLevel = r.level > st.bestLevel;
@@ -544,9 +612,13 @@ export class GameScene extends Phaser.Scene {
     st.totalKills += r.kills;
     st.totalEaten += r.eaten;
     if (victory) st.victories++;
-    SaveManager.data.essence += essenceEarned;
+    SaveManager.data.essence += essenceEarned + bonus;
     SaveManager.save();
-    const summary: RunSummary = { victory, run: { ...r }, build: this.evo.buildInfo(), order: [...this.evo.order], essenceEarned, newBestTime, newBestLevel, descentUnlocked };
+    const summary: RunSummary = {
+      victory, run: { ...r }, build: this.evo.buildInfo(), order: [...this.evo.order], essenceEarned: essenceEarned + bonus, newBestTime, newBestLevel, descentUnlocked,
+      ending, endingNew, firstClear, dailyResult,
+      mastery: { creature: r.creature, gained, before: mBefore.pts, after: mAfter.pts, levelBefore: mBefore.level, levelAfter: mAfter.level },
+    };
     this.scene.stop('HUD');
     this.scene.start('GameOver', summary);
   }

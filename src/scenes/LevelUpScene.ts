@@ -6,6 +6,7 @@ import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutions';
 import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
 import { FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
+import { perkFor } from '../data/perks';
 import { button, dim, text } from '../ui/UI';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import type { GameScene } from './GameScene';
@@ -193,6 +194,29 @@ export class LevelUpScene extends Phaser.Scene {
     const descSize = h < 150 * u ? 12.5 * u : 13.5 * u;
     c.add(text(this, tx, -h / 2 + 74 * u, desc, descSize, '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
 
+    // rarity: the real numbers this roll gives, and any perk it carries
+    let bonusRows = 0;
+    if (def && rarity !== 'common') {
+      const perk = perkFor(def, rarity);
+      const rows: [string, string][] = [];
+      const tag = rarity.toUpperCase();
+      if (offer.branchPick) rows.push([`${tag} ▸ +${Math.round(RARITY_POTENCY[rarity] * 100)}% to whichever path you choose`, hex(rc)]);
+      else {
+        const lines = game.evo.previewPick(def.id, rarity, branch).filter((l) => l.base !== l.boosted).slice(0, 2);
+        const fmt = (ls: typeof lines) => `${tag} ▸ ` + ls.map((l) => `${l.label} ${l.base} → ${l.boosted}`).join('  ·  ');
+        if (lines.length) rows.push([fmt(lines).length * 6.6 * u > w - 40 * u ? fmt(lines.slice(0, 1)) : fmt(lines), hex(rc)]);
+      }
+      if (perk) rows.push([`✦ PERK  ${perk.name}: ${perk.desc}`, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff']);
+      const rowH = 15 * u;
+      rows.reverse().forEach(([t, col], k) => {
+        const tt = text(this, -w / 2 + 18 * u, h / 2 - 30 * u - k * rowH, t, 11.5 * u, col, { bold: true, origin: [0, 1], align: 'left' });
+        const maxW = w - 70 * u;
+        if (tt.width > maxW) tt.setScale(maxW / tt.width);
+        c.add(tt);
+      });
+      bonusRows = rows.length;
+    }
+
     // footer: why it matters
     if (def) {
       const notes: string[] = [];
@@ -206,7 +230,7 @@ export class LevelUpScene extends Phaser.Scene {
       }
       if (def.excludes?.length && offer.nextLevel === 1) notes.push(`Blocks ${def.excludes.map((x) => EVOLUTION_MAP[x].name).join(', ')}`);
       if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
-      if (!offer.branchPick && !notes.length) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
+      if (!offer.branchPick && !notes.length && !bonusRows) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
       if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u }));
     }

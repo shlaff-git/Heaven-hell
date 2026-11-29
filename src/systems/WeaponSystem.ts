@@ -64,11 +64,13 @@ export class WeaponSystem {
         w.level = lvl;
         w.branch = evo.branch(id);
         w.power = evo.potency(id);
+        w.haste = evo.haste(id);
       }
       if (def.ultimate && ULTIMATES[def.ultimate]) {
         if (!this.ult || this.ult.id !== def.ultimate) this.ult = new ULTIMATES[def.ultimate](this.sc);
         this.ult.level = lvl;
         this.ult.power = evo.potency(id);
+        this.ult.haste = evo.haste(id);
       }
     }
     const el = evo.level('ember_trail');

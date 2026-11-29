@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
+import { dailySetup } from '../data/replay';
+import { CREATURES, CREATURE_MAP } from '../data/meta';
 import { EVOLUTIONS } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import { button, formatTime, realmBackdrop, text } from '../ui/UI';
@@ -45,7 +47,12 @@ export class MenuScene extends Phaser.Scene {
     button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: `${SaveManager.data.essence} essence` });
     button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${disc} / ${EVOLUTIONS.length}` });
     by += bh * 0.84 + 14 * u;
-    button(this, W / 2, by + bh * 0.42, bw, bh * 0.84, 'SETTINGS', () => this.scene.start('Settings'), { style: 'secondary' });
+    // Daily Rite: one seeded run per day, the same for everyone
+    const daily = dailySetup(CREATURES.map((c) => c.id));
+    const dm = SaveManager.data.meta.daily;
+    const dSub = dm.key === daily.key && dm.best >= 0 ? `best: ${dm.bestText}` : `${CREATURE_MAP[daily.creature].name} · Descent ${daily.descent}`;
+    button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'DAILY RITE', () => this.scene.start('Game', { daily }), { style: 'hell', size: 17 * u, sub: dSub });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SETTINGS', () => this.scene.start('Settings'), { style: 'secondary', size: 17 * u });
 
     const st = SaveManager.data.stats;
     const rec = st.runs ? `Runs ${st.runs}  ·  Best ${formatTime(st.bestTime)}  ·  Best Lv ${st.bestLevel}  ·  Essence ${SaveManager.data.essence}` : 'Your first life awaits.';

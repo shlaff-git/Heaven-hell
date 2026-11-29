@@ -29,7 +29,7 @@ export class VoidEye extends BaseWeapon {
     const pull = this.level >= 2 ? 150 : 100;
     const dps = this.dmg(this.level >= 2 ? 30 : 20);
     this.a += dt * 1.2;
-    this.tick -= dt;
+    this.tick -= dt * this.haste;
     const doTick = this.tick <= 0;
     if (doTick) this.tick = 0.25;
     const reach = sc.evo.level('abyssal_reach');

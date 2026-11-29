@@ -53,6 +53,14 @@ export class PauseScene extends Phaser.Scene {
     });
     const rows = Math.ceil(game.evo.order.length / per);
     y += rows * (size + 22 * u) + 12 * u;
+    // rarity perks earned this run (from epic / legendary picks)
+    if (game.evo.perks.length) {
+      const counts = new Map<string, { n: number; name: string; desc: string }>();
+      for (const { perk } of game.evo.perks) { const c = counts.get(perk.id); if (c) c.n++; else counts.set(perk.id, { n: 1, name: perk.name, desc: perk.desc }); }
+      const t = [...counts.values()].map((c) => `✦ ${c.name}${c.n > 1 ? ` ×${c.n}` : ''}`).join('   ');
+      text(this, W / 2, y, t, 11.5 * u, '#e0b0ff', { bold: true, wrap: W - 40 * u });
+      y += 22 * u;
+    }
 
     const bw = Math.min(W - 60 * u, 300 * u), bh = 50 * u;
     const bottomBlock = bh + 12 * u + (4 * 40 * u + 3 * 8 * u) + 16 * u + bh;

@@ -5,11 +5,13 @@ import type { Rarity } from '../core/types';
 import type { BuildInfo } from '../gfx/PlayerVisual';
 import { SaveManager } from '../core/SaveManager';
 import { SEED_COSTS } from '../data/meta';
+import { perkFor, type Perk } from '../data/perks';
+import { HookCtx } from '../core/HookCtx';
 
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export const RARITY_WEIGHT: Record<Rarity, number> = { common: 100, rare: 48, epic: 20, legendary: 7 };
 /** Potency gained when a level is taken at a given rarity. Potency scales that evolution's effects. */
-export const RARITY_POTENCY: Record<Rarity, number> = { common: 0, rare: 0.08, epic: 0.16, legendary: 0.3 };
+export const RARITY_POTENCY: Record<Rarity, number> = { common: 0, rare: 0.12, epic: 0.25, legendary: 0.45 };
 /** Heaven and Hell picks needed (each) before the Abyss awakens. */
 export const ABYSS_THRESHOLD = 4;
 
@@ -31,11 +33,40 @@ export const FILLERS: Record<string, { name: string; desc: string; icon: string 
 
 type HookName = keyof EvoHooks;
 
+
+/** One line of a card's rarity preview: the change this pick makes at common vs at the rolled rarity. */
+export interface PreviewLine { label: string; base: string; boosted: string; }
+
+const pct = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
+const num = (v: number, d = 0) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}`;
+/** how each stat is shown on a card: relative (% of current), points (absolute ×100), or flat */
+const STAT_VIEW: { key: keyof Stats; label: string; kind: 'rel' | 'pts' | 'flat' | 'flat1' | 'inv' }[] = [
+  { key: 'damage', label: 'Damage', kind: 'rel' },
+  { key: 'maxHp', label: 'Max health', kind: 'flat' },
+  { key: 'attackSpeed', label: 'Attack speed', kind: 'rel' },
+  { key: 'moveSpeed', label: 'Speed', kind: 'rel' },
+  { key: 'critChance', label: 'Crit chance', kind: 'pts' },
+  { key: 'critMult', label: 'Crit damage', kind: 'pts' },
+  { key: 'armor', label: 'Armour', kind: 'pts' },
+  { key: 'regen', label: 'Regen /s', kind: 'flat1' },
+  { key: 'lifesteal', label: 'Lifesteal', kind: 'pts' },
+  { key: 'healing', label: 'Healing', kind: 'rel' },
+  { key: 'range', label: 'Range', kind: 'rel' },
+  { key: 'xpGain', label: 'Experience', kind: 'rel' },
+  { key: 'pickupRadius', label: 'Magnet', kind: 'rel' },
+  { key: 'dashCooldown', label: 'Dash recharge', kind: 'inv' },
+  { key: 'cooldownMult', label: 'Ult cooldown', kind: 'inv' },
+  { key: 'dashPower', label: 'Dash distance', kind: 'rel' },
+  { key: 'shieldCooldown', label: 'Shield recharge', kind: 'inv' },
+];
+
 export class EvolutionSystem {
   levels: Record<string, number> = {};
   order: string[] = [];
   branches: Record<string, BranchKey> = {};
   potencyBonus: Record<string, number> = {};
+  /** perks earned from epic / legendary picks, in order */
+  perks: { id: string; perk: Perk }[] = [];
   heaven = 0;
   hell = 0;
   abyss = 0;
@@ -69,6 +100,8 @@ export class EvolutionSystem {
   level(id: string) { return this.levels[id] || 0; }
   branch(id: string): BranchKey | undefined { return this.branches[id]; }
   potency(id: string) { return 1 + (this.potencyBonus[id] || 0); }
+  /** recharge speed multiplier for an evolution's own attack (from Quickened / Exalted perks) */
+  haste(id: string) { let h = 1; for (const p of this.perks) if (p.id === id && p.perk.haste) h += p.perk.haste; return h; }
   get abyssAwake() { return this.heaven >= ABYSS_THRESHOLD && this.hell >= ABYSS_THRESHOLD; }
 
   owned(): EvolutionDef[] { return this.order.map((id) => EVOLUTION_MAP[id]); }
@@ -186,6 +219,8 @@ export class EvolutionSystem {
     if (isNew) this.order.push(id);
     if (branch && def.branch && !this.branches[id]) this.branches[id] = branch;
     this.potencyBonus[id] = (this.potencyBonus[id] || 0) + (RARITY_POTENCY[rarity] ?? 0);
+    const perk = perkFor(def, rarity);
+    if (perk) this.perks.push({ id, perk });
     if (def.affinity === 'heaven') this.heaven++;
     else if (def.affinity === 'hell') this.hell++;
     else if (def.affinity === 'abyss') this.abyss++;
@@ -211,7 +246,7 @@ export class EvolutionSystem {
     else if (def.affinity === 'hell') this.hell--;
     else if (def.affinity === 'abyss') this.abyss--;
     if (def.branch && this.levels[id] < def.branch.at) delete this.branches[id];
-    if (this.levels[id] <= 0) { delete this.levels[id]; this.order = this.order.filter((o) => o !== id); }
+    if (this.levels[id] <= 0) { delete this.levels[id]; this.order = this.order.filter((o) => o !== id); this.perks = this.perks.filter((p) => p.id !== id); delete this.potencyBonus[id]; }
     this.hooked = this.order.map((oid) => EVOLUTION_MAP[oid]).filter((d) => d.hooks).map((d) => ({ def: d, hooks: d.hooks! }));
   }
 
@@ -220,7 +255,7 @@ export class EvolutionSystem {
     return EVOLUTIONS.filter((d) => d.synergy && !this.level(d.id) && d.requires!.every((r) => this.level(r) > 0));
   }
 
-  computeStats(): Stats {
+  computeStats(withPerks = true): Stats {
     const s = baseStats();
     for (const id of this.order) {
       const def = EVOLUTION_MAP[id];
@@ -235,6 +270,7 @@ export class EvolutionSystem {
         if (d !== 0) s[key] = before[key] + d * k;
       }
     }
+    if (withPerks) for (const p of this.perks) p.perk.apply?.(s);
     const totalLevels = Object.values(this.levels).reduce((a, b) => a + b, 0);
     s.size += Math.min(0.45, totalLevels * 0.01);
     s.damage *= 1 + this.growth * 0.01;
@@ -246,8 +282,47 @@ export class EvolutionSystem {
   each<K extends HookName>(name: K, fn: (hook: NonNullable<EvoHooks[K]>, level: number, def: EvolutionDef) => void) {
     for (const h of this.hooked) {
       const f = h.hooks[name];
-      if (f) fn(f as NonNullable<EvoHooks[K]>, this.levels[h.def.id], h.def);
+      if (!f) continue;
+      const prev = HookCtx.potency;
+      HookCtx.potency = this.potency(h.def.id);
+      try { fn(f as NonNullable<EvoHooks[K]>, this.levels[h.def.id], h.def); } finally { HookCtx.potency = prev; }
     }
+  }
+
+  /**
+   * What this card actually changes, at common vs at its rolled rarity. Stat evolutions list their real
+   * stat changes (including the boost to levels already owned); attacks and reactive evolutions show
+   * their total power.
+   */
+  previewPick(id: string, rarity: Rarity, branch?: BranchKey): PreviewLine[] {
+    const def = EVOLUTION_MAP[id];
+    if (!def) return [];
+    const snap = { levels: { ...this.levels }, order: [...this.order], branches: { ...this.branches }, pot: { ...this.potencyBonus } };
+    const sim = (r: Rarity) => {
+      this.levels[id] = Math.min(def.maxLevel, (snap.levels[id] || 0) + 1);
+      if (!snap.levels[id]) this.order = [...snap.order, id];
+      if (branch && def.branch && !snap.branches[id]) this.branches[id] = branch;
+      this.potencyBonus[id] = (snap.pot[id] || 0) + RARITY_POTENCY[r];
+      const st = this.computeStats(false);
+      this.levels = { ...snap.levels }; this.order = [...snap.order]; this.branches = { ...snap.branches }; this.potencyBonus = { ...snap.pot };
+      return st;
+    };
+    const cur = this.computeStats(false), a = sim('common'), b = sim(rarity);
+    const lines: PreviewLine[] = [];
+    for (const v of STAT_VIEW) {
+      const da = a[v.key] - cur[v.key], db = b[v.key] - cur[v.key];
+      if (Math.abs(da) < 1e-6 && Math.abs(db) < 1e-6) continue;
+      const f = (d: number, val: number) => v.kind === 'rel' ? pct(val / cur[v.key] - 1)
+        : v.kind === 'inv' ? `${Math.round((val / cur[v.key] - 1) * 100) > 0 ? '+' : ''}${Math.round((val / cur[v.key] - 1) * 100)}%`
+        : v.kind === 'pts' ? pct(d) : v.kind === 'flat1' ? num(d, 1) : num(d);
+      lines.push({ label: v.label, base: f(da, a[v.key]), boosted: f(db, b[v.key]) });
+    }
+    const hasHooks = !!def.hooks && Object.keys(def.hooks).some((k) => k !== 'onChoose');
+    if (def.weapon || def.ultimate || (hasHooks && !lines.length)) {
+      const p0 = 1 + (snap.pot[id] || 0);
+      lines.unshift({ label: def.weapon || def.ultimate ? 'Its damage' : 'Its power', base: `${Math.round(p0 * 100)}%`, boosted: `${Math.round((p0 + RARITY_POTENCY[rarity]) * 100)}%` });
+    }
+    return lines;
   }
 
   buildInfo(): BuildInfo {

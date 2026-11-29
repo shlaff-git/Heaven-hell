@@ -92,7 +92,7 @@ export function descentEffects(tier: number) {
     ambient: tier >= 5 ? 1.5 : 1,
     variantTime: tier >= 6 ? 120 : 240,
     population: tier >= 6 ? 1.2 : 1,
-    essence: 1 + tier * 0.25,
+    essence: 1 + tier * 0.3,
     /** creatures to slay before each lair answers */
     souls: 1,
   };

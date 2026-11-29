@@ -365,7 +365,10 @@ export class PlayerVisual {
    * highlight: an evolution whose parts should pulse (card previews).
    * preview: also draw stand-ins for weapon-only evolutions.
    */
-  setBuild(b: BuildInfo, opts: { highlight?: string; preview?: boolean } = {}) {
+  /** body colour before realm tinting (mastery skins change it) */
+  baseColor = NEUTRAL;
+
+    setBuild(b: BuildInfo, opts: { highlight?: string; preview?: boolean } = {}) {
     for (const p of this.parts) p.destroy();
     this.parts = [];
     this.anims = [];
@@ -374,12 +377,13 @@ export class PlayerVisual {
     const B = (id: string) => b.branches?.[id];
 
     const total = b.heaven + b.hell + b.abyss;
-    let tint = NEUTRAL;
+    const base = this.baseColor;
+    let tint = base;
     if (total > 0) {
       const strength = Math.min(1, total / 8);
       const hv = b.heaven / total, hl = b.hell / total, ab = b.abyss / total;
       const target = ab > 0.25 ? lerpColor(ABYSS, hv >= hl ? HEAVEN : HELL, 0.25) : hv >= hl ? lerpColor(HEAVEN, HELL, (hl / (hv + hl)) * 0.6) : lerpColor(HELL, HEAVEN, (hv / (hv + hl)) * 0.6);
-      tint = lerpColor(NEUTRAL, target, strength);
+      tint = lerpColor(base, target, strength * (base === NEUTRAL ? 1 : 0.55));
     }
     this.bodyTint = tint;
     this.form = formOf(b.levels);
