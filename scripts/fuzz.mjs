@@ -21,10 +21,17 @@ for (let run = 0; run < RUNS; run++) {
     let steps = 0;
     const targetY = seed % 2 ? 900 : 3900; // alternate deep heaven / deep hell
     try {
-      while (g.player.alive && !g.run.bossDefeated && g.run.time < 620 && steps < 14000) {
+      while (g.player.alive && !g.run.bossDefeated && g.run.time < 1500 && steps < 32000) {
         const p = g.player;
         // wander toward a deep biome, then roam
-        const tx = 1600 + Math.sin(g.run.time / 9) * 900, ty = g.run.time < 120 ? 2400 : targetY + Math.cos(g.run.time / 7) * 300;
+        // follow the descent: lair after lair (with some roaming), otherwise wander toward a deep biome
+        const obj = g.progress.objective();
+        const boss = g.enemies.boss;
+        let tx = 1600 + Math.sin(g.run.time / 9) * 900, ty = g.run.time < 120 ? 2400 : targetY + Math.cos(g.run.time / 7) * 300;
+        if (boss) { tx = boss.x + Math.cos(g.run.time) * 140; ty = boss.y + Math.sin(g.run.time) * 140; }
+        else if (obj && g.run.time % 60 > 15) { tx = obj.x; ty = obj.y; }
+        // hit bosses hard so a soak run sees the whole descent
+        if (boss && steps % 20 === 0) g.combat.damageEnemy(boss, boss.maxHp * 0.03, { raw: true });
         const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1;
         g.inputState.moveX = dx / d; g.inputState.moveY = dy / d;
         g.inputState.aiming = Math.random() < 0.3; g.inputState.aimX = Math.cos(steps); g.inputState.aimY = Math.sin(steps);

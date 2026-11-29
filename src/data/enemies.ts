@@ -17,6 +17,8 @@ import type { Realm } from '../core/types';
  *  boss       see BossAI
  * Spawn weights live in the biome tables (data/biomes.ts).
  */
+export type GuardianAttack = 'radial' | 'fan' | 'lunge' | 'summon' | 'beams' | 'fire' | 'heal' | 'spiral';
+export interface GuardianDef { attacks: GuardianAttack[]; summons: string[]; color: number; tint: number; }
 export type Behaviour = 'grazer' | 'chaser' | 'ranged' | 'charger' | 'swarm' | 'healer' | 'diver' | 'tank' | 'ambush' | 'scavenger' | 'charmable' | 'boss';
 
 export interface EnemyDef {
@@ -52,6 +54,10 @@ export interface EnemyDef {
   shatter?: number;
   /** boss presentation and rewards */
   boss?: { title: string; sub: string; relic?: string; final?: boolean };
+  /** sprite scale on top of the usual (guardians reuse creature art at a larger size) */
+  drawScale?: number;
+  /** biome guardian: data-driven boss pattern built from shared attacks (BossAI.guardian) */
+  guardian?: GuardianDef;
   /** ally kind it becomes when charmed */
   charmAs?: 'cherub' | 'pup';
 }
@@ -92,6 +98,43 @@ export const ENEMIES: EnemyDef[] = [
   },
   { id: 'hellpup', name: 'Stray Hellpup', realm: 'hell', texture: 'en_pup', radius: 9, hp: 30, speed: 50, damage: 0, xp: 0, behaviour: 'charmable', drops: [['flesh', 1]], weight: none, charmAs: 'pup' },
   { id: 'mimic', name: 'Mimic', realm: 'hell', texture: 'en_mimic', radius: 16, hp: 260, speed: 95, damage: 22, xp: 8, behaviour: 'chaser', drops: [['crystal', 1], ['crystal', 1], ['crystal', 1], ['crystal', 0.6]], weight: none, aggro: 99999, essence: 6 },
+  // ── Biome guardians: each holds the seal to the next band ──
+  {
+    id: 'g_bloom', name: 'The Bloom Warden', realm: 'heaven', texture: 'en_warden', radius: 24, hp: 420, speed: 58, damage: 12, xp: 14,
+    behaviour: 'boss', drops: [['golden_apple', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 4, drawScale: 2.3,
+    boss: { title: 'THE BLOOM WARDEN', sub: 'It tends the first gate, and the gate is closed' },
+    guardian: { attacks: ['radial', 'summon', 'heal'], summons: ['mite', 'mite', 'mite', 'mite'], color: 0xffe27a, tint: 0xfff0c0 },
+  },
+  {
+    id: 'g_gilded', name: 'The Gilded Sentinel', realm: 'heaven', texture: 'en_sentinel', radius: 26, hp: 760, speed: 50, damage: 14, xp: 20,
+    behaviour: 'boss', drops: [['golden_apple', 1], ['crystal', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 7, drawScale: 2.1,
+    boss: { title: 'THE GILDED SENTINEL', sub: 'Its lamp has watched this door for an age' },
+    guardian: { attacks: ['fan', 'beams', 'radial'], summons: ['sentinel', 'cherub_guard'], color: 0xffd86a, tint: 0xffe8a0 },
+  },
+  {
+    id: 'g_storm', name: 'The Storm Choir', realm: 'heaven', texture: 'en_seraph', radius: 26, hp: 1150, speed: 70, damage: 16, xp: 26,
+    behaviour: 'boss', drops: [['cloud_puff', 1], ['crystal', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 10, drawScale: 2.4,
+    boss: { title: 'THE STORM CHOIR', sub: 'Many voices, one thunderhead' },
+    guardian: { attacks: ['lunge', 'spiral', 'fan'], summons: ['storm_seraph', 'storm_seraph'], color: 0xcfeaff, tint: 0xd8ecff },
+  },
+  {
+    id: 'g_ash', name: 'The Ash Alpha', realm: 'hell', texture: 'en_hound', radius: 26, hp: 420, speed: 62, damage: 13, xp: 14,
+    behaviour: 'boss', drops: [['flesh', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 4, drawScale: 2.0,
+    boss: { title: 'THE ASH ALPHA', sub: 'The pack leader guards the way down' },
+    guardian: { attacks: ['lunge', 'summon', 'fire'], summons: ['imp', 'imp', 'imp'], color: 0xff8a5a, tint: 0xffc0a0 },
+  },
+  {
+    id: 'g_thorn', name: 'The Thorn Mother', realm: 'hell', texture: 'en_stalker', radius: 28, hp: 760, speed: 56, damage: 15, xp: 20,
+    behaviour: 'boss', drops: [['hellshroom', 1], ['crystal', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 7, drawScale: 2.2,
+    boss: { title: 'THE THORN MOTHER', sub: 'Every root in the forest is one of hers' },
+    guardian: { attacks: ['radial', 'lunge', 'summon'], summons: ['thorn_stalker', 'bone_crow', 'bone_crow'], color: 0xff6a3a, tint: 0xffb0a0 },
+  },
+  {
+    id: 'g_bog', name: 'The Bog Leviathan', realm: 'hell', texture: 'en_bog', radius: 32, hp: 1150, speed: 44, damage: 18, xp: 26,
+    behaviour: 'boss', drops: [['heart_marsh', 1], ['crystal', 1], ['crystal', 1]], weight: () => 0, aggro: 99999, essence: 10, drawScale: 2.0,
+    boss: { title: 'THE BOG LEVIATHAN', sub: 'The marsh breathes when it does' },
+    guardian: { attacks: ['spiral', 'summon', 'fire'], summons: ['leech', 'leech', 'leech', 'leech'], color: 0xff4a6a, tint: 0xffb0b8 },
+  },
   // ── Bosses ──
   {
     id: 'seraphim', name: 'The Seraphim', realm: 'heaven', texture: 'en_seraphim', radius: 30, hp: 1100, speed: 72, damage: 13, xp: 40,

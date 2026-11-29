@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { AFFINITY_COLORS, RUN_LENGTH, hex } from '../config';
+import { AFFINITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
 import { Music } from '../core/Music';
 import { SaveManager } from '../core/SaveManager';
@@ -63,7 +63,7 @@ export class GameOverScene extends Phaser.Scene {
     });
     y += Math.ceil(stats.length / 2) * (compact ? 21 : 24) * u + 8 * u;
     if (!data.victory) {
-      const k = Math.min(1, r.time / RUN_LENGTH);
+      const k = Math.min(1, (r.bossesDefeated?.length ?? 0) / 10);
       const bw = Math.min(W - 60 * u, 320 * u);
       const g = this.add.graphics();
       g.fillStyle(0x000000, 0.6).fillRoundedRect(W / 2 - bw / 2, y, bw, 8 * u, 4 * u);

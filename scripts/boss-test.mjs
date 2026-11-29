@@ -15,6 +15,7 @@ page.on('pageerror', (e) => errors.push(String(e.stack || e)));
 const URL = process.env.URL || 'http://localhost:4173/';
 await page.goto(URL + '?scene=game');
 await page.waitForFunction(() => window.__HH_GAME?.world, null, { timeout: 15000 });
+await page.evaluate(() => window.__HH_GAME.progress.debugOpenAll());
 const sleep = (ms) => page.waitForTimeout(ms);
 
 const fresh = () => page.evaluate(async () => {

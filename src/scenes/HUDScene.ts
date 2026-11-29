@@ -1,3 +1,5 @@
+import { BOUNDS } from '../world/Bounds';
+import { ENEMY_MAP } from '../data/enemies';
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, FONT_TITLE, hex } from '../config';
 import { Layout } from '../core/Layout';
@@ -5,7 +7,7 @@ import { EVOLUTION_MAP } from '../data/evolutions';
 import { Controls, type ControlLayout } from '../ui/Controls';
 import { formatTime, text } from '../ui/UI';
 import type { GameScene } from './GameScene';
-import { RUN_LENGTH, WORLD } from '../config';
+import { WORLD } from '../config';
 import { BIOMES, bandCenter, BAND, biomeAt } from '../data/biomes';
 import { CYCLE } from '../systems/Environment';
 import { Quality } from '../core/Quality';
@@ -36,6 +38,8 @@ export class HUDScene extends Phaser.Scene {
   private biomeText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
   private poiArrow!: Phaser.GameObjects.Image;
+  private lairArrow!: Phaser.GameObjects.Image;
+  private objText!: Phaser.GameObjects.Text;
   private map = { x: 0, y: 0, h: 0 };
   private bars = { x: 0, y: 0, w: 0 };
 
@@ -88,6 +92,8 @@ export class HUDScene extends Phaser.Scene {
     this.biomeText = text(this, 0, 0, '', 1, '#000').setVisible(false);
     this.statusText = text(this, W / 2, H - ins.bottom - 196 * u, '', 12 * u, '#ffb08a', { bold: true, stroke: true, wrap: W * 0.8 });
     this.poiArrow = this.add.image(0, 0, 'ic_poi').setDisplaySize(20 * u, 20 * u).setVisible(false);
+    this.lairArrow = this.add.image(0, 0, 'pt_crown').setDisplaySize(26 * u, 22 * u).setVisible(false);
+    this.objText = text(this, W / 2, top + 68 * u, '', 11.5 * u, '#ffe9a0', { bold: true, stroke: true });
 
     const dashR = 40 * u;
     this.L = {
@@ -244,11 +250,8 @@ export class HUDScene extends Phaser.Scene {
     }
 
     // timer / kills / combo
-    const remain = RUN_LENGTH - r.time;
     this.timeText.setText(r.bossDefeated ? 'VICTORY' : formatTime(r.time));
-    const nextBoss = sc.director.nextBossIn();
-    this.timeText.setColor(sc.enemies.boss || (nextBoss !== null && nextBoss < 20) ? '#c9a2ff' : '#f3e6c4');
-    void remain;
+    this.timeText.setColor(sc.enemies.boss ? '#c9a2ff' : '#f3e6c4');
     this.killText.setText(`${r.kills} slain`);
     this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? `feast x${r.combo}` : '');
 
@@ -330,7 +333,16 @@ export class HUDScene extends Phaser.Scene {
     }
     g.lineStyle(1 * u, 0x000000, 0.7).strokeRect(M.x - 2.5 * u, M.y - M.h / 2, 5 * u, M.h);
     g.fillStyle(0x8a5cff, 1).fillRect(M.x - 6 * u, toMap(WORLD.RIFT_Y) - 1 * u, 12 * u, 2 * u);
-    for (const poi of sc.world.pois) if (!poi.used) g.fillStyle(poi.def.glow, 0.9).fillRect(M.x + 6 * u, toMap(poi.y) - 1 * u, 4 * u, 2 * u);
+    // sealed bands are shaded; lairs are marked (crossed out once cleared)
+    g.fillStyle(0x000000, 0.6);
+    if (BOUNDS.top > 40) g.fillRect(M.x - 2.5 * u, M.y - M.h / 2, 5 * u, toMap(BOUNDS.top) - (M.y - M.h / 2));
+    if (BOUNDS.bottom < WORLD.H - 40) g.fillRect(M.x - 2.5 * u, toMap(BOUNDS.bottom), 5 * u, M.y + M.h / 2 - toMap(BOUNDS.bottom));
+    for (const poi of sc.world.pois) if (!poi.used && poi.y > BOUNDS.top && poi.y < BOUNDS.bottom) g.fillStyle(poi.def.glow, 0.9).fillRect(M.x + 6 * u, toMap(poi.y) - 1 * u, 4 * u, 2 * u);
+    for (const l of sc.progress.lairs) {
+      const ly = toMap(l.y), lx = M.x - 9 * u;
+      g.fillStyle(l.state === 'cleared' ? 0x5a5068 : l.color, l.state === 'cleared' ? 0.7 : sc.progress.reachable(l) ? 1 : 0.45);
+      g.fillTriangle(lx - 3 * u, ly, lx, ly - 3 * u, lx + 3 * u, ly); g.fillTriangle(lx - 3 * u, ly, lx, ly + 3 * u, lx + 3 * u, ly);
+    }
     const py = toMap(p.y);
     g.fillStyle(0xffffff, 1).fillCircle(M.x, py, 3.5 * u);
     g.lineStyle(1.5 * u, 0x000000, 1).strokeCircle(M.x, py, 3.5 * u);
@@ -344,6 +356,19 @@ export class HUDScene extends Phaser.Scene {
     if (p.slowT > 0) status.push('SLOWED');
     for (const m of r.timed) status.push(`${m.label} ${Math.ceil(m.t)}s`);
     this.statusText.setText(status.join('\n'));
+
+    // objective: the lair to head for
+    const obj = sc.progress.objective();
+    this.objText.setText(obj ? `◆ ${ENEMY_MAP[obj.boss].name}${sc.progress.ready(obj) ? '' : `  ·  ${sc.progress.have(obj)}/${sc.progress.need(obj)} slain`}` : '').setColor(obj ? hex(obj.color) : '#ffffff');
+    if (obj && !sc.cameras.main.worldView.contains(obj.x, obj.y)) {
+      const ang = Math.atan2(obj.y - p.y, obj.x - p.x);
+      const ax = this.scale.width / 2 + Math.cos(ang) * this.scale.width * 0.36;
+      const ay = this.scale.height * 0.5 + Math.sin(ang) * this.scale.height * 0.3;
+      this.lairArrow.setVisible(true).setPosition(ax, ay).setTint(obj.color).setAlpha(0.75 + Math.sin(r.time * 5) * 0.25);
+      g.fillStyle(obj.color, 0.9);
+      const tx = ax + Math.cos(ang) * 18 * u, ty = ay + Math.sin(ang) * 18 * u;
+      g.fillTriangle(tx + Math.cos(ang) * 10 * u, ty + Math.sin(ang) * 10 * u, tx + Math.cos(ang + 2.4) * 7 * u, ty + Math.sin(ang + 2.4) * 7 * u, tx + Math.cos(ang - 2.4) * 7 * u, ty + Math.sin(ang - 2.4) * 7 * u);
+    } else this.lairArrow.setVisible(false);
 
     const poi = sc.poi.nearestUnused();
     const cam = sc.cameras.main;

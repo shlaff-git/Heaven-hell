@@ -43,6 +43,8 @@ export class EvolutionSystem {
   growth = 0;
   /** rarity luck from Mutagenic Blood */
   luck = 0;
+  /** rarer cards deeper in the world (set from the biome you level up in) */
+  depthLuck = 0;
   private hooked: { def: EvolutionDef; hooks: EvoHooks }[] = [];
   /** newly unlocked synergies / abyss evolutions guaranteed a slot in the next offer */
   private guaranteed: string[] = [];
@@ -108,7 +110,7 @@ export class EvolutionSystem {
 
   rollRarity(def: EvolutionDef, rng: () => number): Rarity {
     const r = rng();
-    const luck = 1 + this.luck * 0.5;
+    const luck = 1 + this.luck * 0.5 + this.depthLuck;
     const rolled: Rarity = r < 0.015 * luck ? 'legendary' : r < 0.06 * luck ? 'epic' : r < 0.2 * luck ? 'rare' : 'common';
     return RARITY_ORDER[Math.max(RARITY_ORDER.indexOf(rolled), RARITY_ORDER.indexOf(def.rarity))];
   }

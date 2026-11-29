@@ -9,6 +9,7 @@ const page = await ctx.newPage();
 if (process.env.QUALITY) await page.addInitScript((q) => { localStorage.setItem('heavenhell_save_v1', JSON.stringify({ settings: { quality: q } })); }, process.env.QUALITY);
 await page.goto((process.env.URL || 'http://localhost:4173/') + '?scene=game');
 await page.waitForFunction(() => window.__HH_GAME?.world, null, { timeout: 20000 });
+await page.evaluate(() => window.__HH_GAME.progress.debugOpenAll());
 await page.evaluate((e) => { window.__EXP = e; }, process.env.EXP || '');
 const r = await page.evaluate(async () => {
   const g = window.__HH_GAME, game = window.__HH;

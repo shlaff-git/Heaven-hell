@@ -32,6 +32,8 @@ export interface BiomeDef {
   /** stat scaling for creatures here */
   hp: number;
   dmg: number;
+  /** the guardian (or realm boss) whose lair lies at the deep edge of this band */
+  lair: string;
   /** multiplier on xp from food/kills here */
   riches: number;
 }
@@ -48,6 +50,7 @@ export const BIOMES: BiomeDef[] = [
     hazards: ['pollen'], hazardRate: 9,
     props: [['pr_lily', 30, 0.8, 1.2], ['pr_flower', 22, 0.7, 1.1], ['pr_grass', 24, 0.8, 1.3], ['pr_halo_stone', 7, 0.8, 1.2], ['pr_lantern', 5, 0.9, 1.2], ['pr_pillar', 4, 0.9, 1.3]],
     pois: ['angel_shrine', 'ancient_egg_heaven'],
+    lair: 'g_bloom',
     hp: 1, dmg: 1, riches: 1,
   },
   {
@@ -57,7 +60,8 @@ export const BIOMES: BiomeDef[] = [
     hazards: ['sigil'], hazardRate: 6,
     props: [['pr_column', 24, 1, 1.4], ['pr_pillar', 16, 1, 1.5], ['pr_glass', 18, 0.8, 1.2], ['pr_lantern', 14, 0.9, 1.2], ['pr_brazier', 10, 0.9, 1.2], ['pr_lily', 18, 0.7, 1]],
     pois: ['forgotten_temple', 'angel_shrine', 'fallen_statue'],
-    hp: 1.35, dmg: 1.2, riches: 1.3,
+    lair: 'g_gilded',
+    hp: 1.25, dmg: 1.12, riches: 1.3,
   },
   {
     id: 'clouds', name: 'Cloud Kingdom', realm: 'heaven', depth: 2, ground: 'gr_clouds', color: 0xbfd8f0, title: '#cfeaff',
@@ -68,7 +72,8 @@ export const BIOMES: BiomeDef[] = [
     props: [['pr_cloud', 46, 1.2, 2.2], ['pr_column', 12, 1, 1.3], ['pr_harp', 8, 0.9, 1.2], ['pr_halo_stone', 10, 0.9, 1.3], ['pr_lantern', 6, 0.9, 1.1]],
     pois: ['fallen_statue', 'sacred_pool'],
     pools: { kind: 'cloudhole', count: 14, r: [40, 80] },
-    hp: 1.75, dmg: 1.4, riches: 1.6,
+    lair: 'g_storm',
+    hp: 1.5, dmg: 1.25, riches: 1.6,
   },
   {
     id: 'crystal', name: 'Crystal Paradise', realm: 'heaven', depth: 3, ground: 'gr_crystal', color: 0x9ab8ff, title: '#c8dcff',
@@ -78,7 +83,8 @@ export const BIOMES: BiomeDef[] = [
     ambient: { kind: 'radiance', dps: 2.6, label: 'Blinding radiance burns the unholy' },
     props: [['pr_crystal', 46, 0.8, 1.6], ['pr_glass', 20, 0.9, 1.4], ['pr_column', 8, 1, 1.3]],
     pois: ['sacred_pool', 'forgotten_temple'],
-    hp: 2.3, dmg: 1.65, riches: 2.1,
+    lair: 'seraphim',
+    hp: 1.85, dmg: 1.4, riches: 2.1,
   },
   // ═══════════ HELL ═══════════
   {
@@ -88,6 +94,7 @@ export const BIOMES: BiomeDef[] = [
     hazards: ['geyser'], hazardRate: 8,
     props: [['pr_bone', 28, 0.7, 1.1], ['pr_ember_rock', 30, 0.7, 1.4], ['pr_vent', 20, 0.8, 1.3], ['pr_spire', 10, 0.8, 1.2]],
     pois: ['demon_altar', 'treasure_chest'],
+    lair: 'g_ash',
     hp: 1, dmg: 1, riches: 1,
   },
   {
@@ -97,7 +104,8 @@ export const BIOMES: BiomeDef[] = [
     hazards: ['ember'], hazardRate: 5,
     props: [['pr_deadtree', 34, 1, 1.6], ['pr_thornbush', 30, 0.8, 1.3], ['pr_ember_rock', 14, 0.8, 1.2], ['pr_bone', 14, 0.7, 1]],
     pois: ['cursed_tree', 'demon_altar'],
-    hp: 1.35, dmg: 1.2, riches: 1.3,
+    lair: 'g_thorn',
+    hp: 1.25, dmg: 1.12, riches: 1.3,
   },
   {
     id: 'marsh', name: 'Blood Marsh', realm: 'hell', depth: 2, ground: 'gr_marsh', color: 0x7a1020, title: '#ff5a6a',
@@ -108,7 +116,8 @@ export const BIOMES: BiomeDef[] = [
     pools: { kind: 'blood', count: 26, r: [40, 95] },
     props: [['pr_reeds', 40, 0.9, 1.4], ['pr_deadtree', 14, 0.9, 1.3], ['pr_thornbush', 14, 0.8, 1.1], ['pr_bone', 18, 0.8, 1.2]],
     pois: ['ancient_egg_hell', 'cursed_tree'],
-    hp: 1.75, dmg: 1.4, riches: 1.6,
+    lair: 'g_bog',
+    hp: 1.5, dmg: 1.25, riches: 1.6,
   },
   {
     id: 'volcanic', name: 'Volcanic Depths', realm: 'hell', depth: 3, ground: 'gr_volcanic', color: 0x2a0a06, title: '#ff6a2a',
@@ -119,21 +128,20 @@ export const BIOMES: BiomeDef[] = [
     pools: { kind: 'lava', count: 22, r: [45, 100] },
     props: [['pr_spire', 26, 0.9, 1.5], ['pr_ember_rock', 30, 0.9, 1.6], ['pr_vent', 24, 1, 1.5], ['pr_obsidian', 18, 0.9, 1.5]],
     pois: ['treasure_chest', 'demon_altar'],
-    hp: 2.3, dmg: 1.65, riches: 2.1,
+    lair: 'devourer',
+    hp: 1.85, dmg: 1.4, riches: 2.1,
   },
 ];
 
 export const BIOME_MAP: Record<string, BiomeDef> = Object.fromEntries(BIOMES.map((b) => [b.id, b]));
 export const BAND = (WORLD.RIFT_Y) / 4;
 
-/** Wavy biome edges so bands don't look like stripes. */
-export const edgeWobble = (x: number, depthEdge: number) => Math.sin(x * 0.0042 + depthEdge * 1.7) * 38 + Math.sin(x * 0.011 + depthEdge) * 14;
-
-export function biomeAt(x: number, y: number): BiomeDef {
+/** Bands are straight: they match the ground crossfades and the seals between them. */
+export function biomeAt(_x: number, y: number): BiomeDef {
   const realm: Realm = y < WORLD.RIFT_Y ? 'heaven' : 'hell';
   const dist = Math.abs(y - WORLD.RIFT_Y);
   let depth = 0;
-  for (let d = 1; d <= 3; d++) if (dist > BAND * d + edgeWobble(x, d)) depth = d;
+  for (let d = 1; d <= 3; d++) if (dist > BAND * d) depth = d;
   return BIOMES.find((b) => b.realm === realm && b.depth === depth)!;
 }
 

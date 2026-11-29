@@ -16,6 +16,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack || e)));
 await page.goto((process.env.URL || 'http://localhost:4173/') + '?scene=game');
 await page.waitForFunction(() => window.__HH_GAME?.run && window.__HH_GAME.world, null, { timeout: 15000 });
+await page.evaluate(() => { const g = window.__HH_GAME; g.progress.debugOpenAll(); g.debugAutoPick = (o) => o[0]; });
 await page.evaluate(() => { const g = window.__HH_GAME; g.debugAutoPick = (o) => o[0]; g.player.invuln = 1e9; });
 const sleep = (ms) => page.waitForTimeout(ms);
 
@@ -72,6 +73,7 @@ await page.evaluate(() => { window.__HH_GAME.env.time = 0; });
 const charm = await page.evaluate(async () => {
   const g = window.__HH_GAME;
   g.player.x = 1600; g.player.y = 2300; g.player.vx = 0; g.player.vy = 0;
+  for (const a of g.allies.list) if (a.owner === 'charmed') a.active = false;
   const e = g.enemies.spawn(window.__HH_ENEMY('lost_cherub'), g.player.x + 10, g.player.y, 1, 1, false, {});
   for (let i = 0; i < 40 && e.active; i++) { e.x = g.player.x + 10; e.y = g.player.y; await new Promise((r) => setTimeout(r, 100)); }
   return { charmed: g.allies.count('charmed'), active: e.active };
@@ -87,12 +89,14 @@ const eco = await page.evaluate(async () => {
   const hound = g.enemies.spawn(window.__HH_ENEMY('hound'), px + 640, py + 300, 1, 1, false, {});
   // grazer + food
   const wisp = g.enemies.spawn(window.__HH_ENEMY('wisp'), px - 500, py - 300, 1, 1, false, {});
+  const wisp2 = g.enemies.spawn(window.__HH_ENEMY('wisp'), px - 470, py - 280, 1, 1, false, {});
+  let ate = 0;
   for (let i = 0; i < 6; i++) g.food.spawn(window.__HH_FOOD('berry'), px - 500 + i * 8, py - 290, false);
   // scavenger + dropped food
   const crow = g.enemies.spawn(window.__HH_ENEMY('bone_crow'), px + 500, py - 400, 1, 1, false, {});
   for (let i = 0; i < 3; i++) g.food.spawn(window.__HH_FOOD('flesh'), px + 540 + i * 10, py - 400, true);
-  for (let t = 0; t < 60; t++) { g.player.x = px; g.player.y = py; await new Promise((r) => setTimeout(r, 100)); }
-  return { preyKilled: !grub.active || g.run.natureKills > 0, natureKills: g.run.natureKills, hunterAlive: hound.active, grazerAte: wisp.eaten, crowStole: crow.eaten };
+  for (let t = 0; t < 60; t++) { g.player.x = px; g.player.y = py; ate = Math.max(ate, wisp.def.id === 'wisp' ? wisp.eaten : 0, wisp2.def.id === 'wisp' ? wisp2.eaten : 0); await new Promise((r) => setTimeout(r, 100)); }
+  return { preyKilled: !grub.active || g.run.natureKills > 0, natureKills: g.run.natureKills, hunterAlive: hound.active, grazerAte: ate, crowStole: crow.eaten };
 });
 check('predators hunt prey', eco.preyKilled, JSON.stringify(eco));
 check('grazers eat food', eco.grazerAte > 0);

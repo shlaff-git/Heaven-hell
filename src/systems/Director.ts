@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { RUN_LENGTH, WORLD } from '../config';
-import { realmAt } from '../world/WorldBuilder';
+import { WORLD } from '../config';
+import { BOUNDS } from '../world/Bounds';
 import { ENEMY_MAP, type EnemyDef } from '../data/enemies';
 import { biomeAt, type BiomeDef } from '../data/biomes';
 import type { GameScene } from '../scenes/GameScene';
@@ -15,22 +15,17 @@ import { Haptics } from '../core/Haptics';
 export class Director {
   private sc: GameScene;
   private spawnTimer = 0;
-  private waveTimes = [70, 150, 230, 310, 390, 450];
-  private eliteTimes = [120, 240, 360];
-  /** boss milestones; the first depends on which realm you are in */
-  private bosses: { t: number; id: string; final?: boolean; warned?: boolean }[] = [
-    { t: 150, id: 'realm' }, { t: 300, id: 'fallen_king' }, { t: RUN_LENGTH, id: 'archfiend', final: true },
-  ];
+  /** swarms and elites recur for as long as the run lasts; bosses come only from lairs (Progress) */
+  private nextWave = 70;
+  private nextElite = 120;
+  private eliteGap = 120;
   hpMult = 1;
   dmgMult = 1;
 
   constructor(sc: GameScene) {
     this.sc = sc;
-    if (sc.descent.eliteRate > 1) this.eliteTimes = [60, 120, 180, 240, 300, 360, 420];
+    if (sc.descent.eliteRate > 1) { this.eliteGap = 60; this.nextElite = 60; }
   }
-
-  /** seconds until the next boss (null when none remain) */
-  nextBossIn(): number | null { return this.bosses.length ? this.bosses[0].t - this.sc.run.time : null; }
 
   get targetCount() {
     const t = this.sc.run.time;
@@ -49,10 +44,10 @@ export class Director {
     for (let k = 0; k < 8; k++) {
       const a = Math.random() * Math.PI * 2;
       const x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R;
-      if (x > 30 && y > 30 && x < WORLD.W - 30 && y < WORLD.H - 30) return { x, y };
+      if (x > 30 && y > BOUNDS.top && x < WORLD.W - 30 && y < BOUNDS.bottom) return { x, y };
     }
     const a = Math.random() * Math.PI * 2;
-    return { x: Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), y: Phaser.Math.Clamp(p.y + Math.sin(a) * R, 30, WORLD.H - 30) };
+    return { x: Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), y: Phaser.Math.Clamp(p.y + Math.sin(a) * R, BOUNDS.top, BOUNDS.bottom) };
   }
 
   private pick(b: BiomeDef, t: number, filter?: (d: EnemyDef) => boolean): EnemyDef {
@@ -110,8 +105,8 @@ export class Director {
   update(dt: number) {
     const sc = this.sc;
     const t = sc.run.time;
-    this.hpMult = (1 + t / 85 + (t / 280) ** 2) * sc.descent.hp;
-    this.dmgMult = (1 + t / 270) * sc.descent.dmg;
+    this.hpMult = (1 + t / 120 + (t / 450) ** 2) * sc.descent.hp;
+    this.dmgMult = (1 + t / 360) * sc.descent.dmg;
 
     this.spawnTimer -= dt;
     const interval = Math.max(0.1, 0.45 - t * 0.0008);
@@ -121,21 +116,12 @@ export class Director {
       if (sc.enemies.count < this.targetCount) { const pt = this.spawnPoint(); this.spawnIn(pt.x, pt.y); }
     }
 
-    if (this.waveTimes.length && t >= this.waveTimes[0]) { this.waveTimes.shift(); this.swarm(); }
-    if (this.eliteTimes.length && t >= this.eliteTimes[0]) {
-      this.eliteTimes.shift();
+    if (t >= this.nextWave && !sc.enemies.boss) { this.nextWave = t + 80; this.swarm(); }
+    if (t >= this.nextElite) {
+      this.nextElite = t + this.eliteGap;
       const pt = this.spawnPoint();
       const e = this.spawnIn(pt.x, pt.y, (d) => d.behaviour !== 'grazer' && d.behaviour !== 'charmable' && d.behaviour !== 'scavenger', true);
       if (e) sc.hud?.toast(`An elite ${e.def.name} hunts you`, '#ffd27a');
-    }
-    const next = this.bosses[0];
-    if (next) {
-      if (!next.warned && t >= next.t - 20) { next.warned = true; sc.hud?.toast(next.final ? 'The rift trembles... the end approaches' : 'Something vast approaches...', '#c9a2ff'); }
-      if (t >= next.t && !sc.enemies.boss) {
-        this.bosses.shift();
-        const id = next.id === 'realm' ? (realmAt(sc.player.y) === 'heaven' ? 'seraphim' : 'devourer') : next.id;
-        this.spawnBoss(id, !!next.final);
-      }
     }
   }
 
@@ -149,17 +135,17 @@ export class Director {
     const R = this.viewRadius() * 0.85;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      sc.enemies.spawn(def, Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), Phaser.Math.Clamp(p.y + Math.sin(a) * R, 30, WORLD.H - 30), this.hpMult * b.hp, this.dmgMult * b.dmg, false, { rich: b.riches });
+      sc.enemies.spawn(def, Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), Phaser.Math.Clamp(p.y + Math.sin(a) * R, BOUNDS.top, BOUNDS.bottom), this.hpMult * b.hp, this.dmgMult * b.dmg, false, { rich: b.riches });
     }
     sc.hud?.toast(`A swarm of ${def.name}s!`, b.title);
   }
 
-  spawnBoss(id: string, final: boolean) {
+  spawnBoss(id: string, final: boolean, x?: number, y?: number) {
     const sc = this.sc;
     if (final) sc.run.bossSpawned = true;
     const def = ENEMY_MAP[id];
-    const pt = this.spawnPoint(-60);
-    const hp = (1 + (sc.run.level - 1) * 0.02) * sc.descent.bossHp;
+    const pt = x !== undefined && y !== undefined ? { x, y } : this.spawnPoint(-60);
+    const hp = (1 + (sc.run.level - 1) * 0.03) * sc.descent.bossHp;
     sc.enemies.spawn(def, pt.x, pt.y, hp, 1 + sc.run.time / 600);
     sc.fx.shake(600, 0.01);
     sc.hud?.bossIntro(def.boss!.title, def.boss!.sub);

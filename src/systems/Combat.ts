@@ -1,3 +1,4 @@
+import { biomeAt } from '../data/biomes';
 import { FOOD_MAP } from '../data/foods';
 import type { Enemy } from '../entities/Enemy';
 import type { GameScene } from '../scenes/GameScene';
@@ -101,6 +102,7 @@ export class Combat {
       sc.fx.burst(e.x, e.y, 0xbfe0ff, 20, true);
     }
     if (e.tag === 'trial') sc.onTrialKill();
+    if (def.behaviour !== 'boss' && e.tag !== 'minion') sc.progress.onKill(biomeAt(e.x, e.y));
     if (def.essence) sc.run.essence += def.essence;
     sc.gainXp(def.xp * sc.richness * e.rich);
     const wasBoss = def.behaviour === 'boss';

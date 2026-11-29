@@ -33,6 +33,15 @@ export class World {
   pools: PoolZone[] = [];
   pois: PoiInstance[] = [];
   private props: Phaser.GameObjects.Image[] = [];
+
+  /** removes scenery inside a circle (keeps lairs and arenas clear) */
+  clearProps(x: number, y: number, r: number) {
+    this.props = this.props.filter((p) => {
+      if (Math.hypot(p.x - x, p.y - y) > r) return true;
+      p.destroy();
+      return false;
+    });
+  }
   private cullT = 0;
 
   constructor(private scene: Phaser.Scene) {}

@@ -1,3 +1,4 @@
+import { BOUNDS } from '../world/Bounds';
 import Phaser from 'phaser';
 import { TS, WORLD } from '../config';
 import type { EnemyDef } from '../data/enemies';
@@ -63,13 +64,13 @@ export class EnemyManager {
     e.phase = 0;
     e.spawnT = def.behaviour === 'boss' ? 0 : 0.25;
     // small creatures are drawn a little larger than their hitbox so they read on a phone
-    e.baseScale = (1 / TS) * sizeK * (def.behaviour === 'boss' ? 1 : def.radius <= 10 ? 1.18 : 1.08);
+    e.baseScale = (1 / TS) * sizeK * (def.drawScale ?? 1) * (def.behaviour === 'boss' ? 1 : def.radius <= 10 ? 1.18 : 1.08);
     e.flying = FLYERS.has(def.id);
     e.shadow.setVisible(true).setScale((e.r * (e.flying ? 1.5 : 2)) / 80).setAlpha(e.flying ? 0.22 : 0.35);
     e.sprite.setTexture(def.texture).setVisible(true).setActive(true).setScale(e.baseScale).setAlpha(1).setRotation(0).clearTint();
-    if (e.alpha) {
+    if (e.alpha || def.guardian) {
       if (!e.badge) e.badge = this.scene.add.image(0, 0, 'pt_crown');
-      e.badge.setVisible(true).setScale(0.35).setTint(0xffd23a);
+      e.badge.setVisible(true).setScale(def.guardian ? 0.6 : 0.35).setTint(def.guardian ? def.guardian.color : 0xffd23a);
     } else e.badge?.setVisible(false);
     this.active.push(e);
     if (def.behaviour === 'boss') this.boss = e;
@@ -379,7 +380,7 @@ export class EnemyManager {
         }
       }
       e.x = Phaser.Math.Clamp(e.x, 20, WORLD.W - 20);
-      e.y = Phaser.Math.Clamp(e.y, 20, WORLD.H - 20);
+      e.y = Phaser.Math.Clamp(e.y, BOUNDS.top - 10, BOUNDS.bottom + 10);
 
       // contact with player
       const cdx = p.x - e.x, cdy = p.y - e.y;

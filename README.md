@@ -2,7 +2,7 @@
 
 A mobile-first (portrait) evolution roguelike. You start as a tiny, soft creature on the rift between Heaven and Hell.
 You eat to grow, choose one of three random mutations on each level-up, and watch your creature physically transform.
-Bosses rise at 2:30 (The Seraphim or The Devourer), 5:00 (The Fallen King) and 8:00 (The Archfiend). Slay the Archfiend to ascend.
+Each realm is four biomes deep, and only the shallowest band of each is open at first. Every band has a guardian's lair at its deep edge: slay enough of that biome's creatures to wake it, defeat the guardian, and the seal to the next band breaks. The Seraphim waits at the top of Heaven and the Devourer at the bottom of Hell; when both have fallen the Fallen King waits in the Rift, and the Archfiend follows. Slay the Archfiend to ascend.
 Between runs, spend Essence in the Sanctum on new starting creatures, blessings and sealed evolutions, and descend to harder tiers.
 
 **Play it:** https://shlaff-git.github.io/Heaven-hell/ (rebuilt automatically on every push to `main`)
@@ -26,6 +26,7 @@ node scripts/screens.mjs              # layout screenshots across 4 phone sizes 
 node scripts/evo-test.mjs             # every evolution & path changes gameplay + visuals; max-build chaos run
 node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
 node scripts/boss-test.mjs            # all four bosses, phases, relics, victory; Sanctum purchases, creatures, Descent
+node scripts/descent-test.mjs         # seals, lairs, the six guardians, seal breaking, Rift lair, Archfiend
 node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
 node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
 ```
@@ -57,7 +58,8 @@ src/
     WeaponSystem.ts       weapon registry, auto/manual aim, dash rams, ultimate trigger
     EnemyManager.ts       pooling, AI behaviours (grazer/chaser/swarm/ranged/charger), separation
     BossAI.ts             The Gatekeeper's two-phase pattern
-    Director.ts           spawn pacing, difficulty scaling, swarm waves, elites, boss
+    Director.ts           spawn pacing, difficulty scaling, swarm waves, elites, boss spawning
+    Progress.ts           the descent: seals between bands, guardian lairs, souls, boss order
     Combat.ts             single damage pipeline (crits, knockback, burn/bleed/slow/stun, lifesteal, drops)
     FoodManager.ts        realm-aware food clusters, magnet, eating
     ProjectileManager.ts  player/enemy projectiles, explosions, ground hazards

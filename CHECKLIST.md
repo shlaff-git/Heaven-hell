@@ -99,5 +99,7 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 
 ## Player review follow-ups
 - [x] 3 No attack-less runs: guaranteed attack card while you have none (two from level 4), pity until you own two attacks, adaptive attack weighting, banish (2 per run) alongside rerolls
-- [ ] 1+2 Gated descent: sealed bands, biome guardians, bosses at the bottom of each realm, depth rewards, biome identity, endings, descent ladder, mastery, daily run
+- [x] 1+2 (A) Gated descent: sealed bands, six biome guardians in lairs (woken by slaying the biome's creatures), realm bosses at the bottom, Rift lair for the Fallen King, Archfiend after; rarer cards deeper; guardian spoils; HUD objective, arrow and depth map; descent-test.mjs
+- [ ] 1+2 (B) Biome identity: distinct mechanic per biome, explicit realm affinity buff/penalty in the HUD
+- [ ] 1+2 (C) Replay: endings by affinity, visible Descent ladder, creature mastery, daily run
 - [ ] 4 Sanctum constellation tree, gated unlocks, trophy rewards

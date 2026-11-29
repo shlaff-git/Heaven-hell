@@ -22,8 +22,9 @@ import type { BranchKey } from '../data/evoTypes';
 import { buildWorld, type World } from '../world/WorldBuilder';
 import { Environment } from '../systems/Environment';
 import { Atmosphere } from '../world/Atmosphere';
+import { Progress } from '../systems/Progress';
 import { PoiSystem } from '../systems/PoiSystem';
-import { biomeAt, type BiomeDef } from '../data/biomes';
+import { BIOMES, biomeAt, type BiomeDef } from '../data/biomes';
 import type { EvolutionDef } from '../data/evolutions';
 import type { Rarity } from '../core/types';
 import { clampStats, type Stats } from '../core/Stats';
@@ -99,6 +100,10 @@ export class GameScene extends Phaser.Scene {
   evo!: EvolutionSystem;
   weapons!: WeaponSystem;
   director!: Director;
+  progress!: Progress;
+  /** gameplay delays: they advance with the game step (so they pause with the game and work under test stepping) */
+  private timers: { t: number; fn: () => void }[] = [];
+  after(seconds: number, fn: () => void) { this.timers.push({ t: seconds, fn }); }
   inputState: InputState = createInputState();
   run!: RunState;
   hud: HUDScene | null = null;
@@ -152,6 +157,8 @@ export class GameScene extends Phaser.Scene {
     this.combat = new Combat(this);
     this.weapons = new WeaponSystem(this);
     this.director = new Director(this);
+    this.timers = [];
+    this.progress = new Progress(this);
     this.allies = new AllyManager(this);
     this.applyStartingForm();
     this.player.onHealed = (amt) => this.evo.each('onHeal', (h, l) => h(this, l, amt));
@@ -252,6 +259,7 @@ export class GameScene extends Phaser.Scene {
   debugAutoPick: ((offers: Offer[]) => Offer & { branch?: BranchKey }) | null = null;
 
   private openLevelUp() {
+    this.evo.depthLuck = biomeAt(this.player.x, this.player.y).depth * 0.35;
     const offers = this.evo.rollOffers(this.run.level);
     if (this.debugAutoPick) { const o = this.debugAutoPick(offers); this.applyChoice(o, o.branchPick ? (o.branch ?? (Math.random() < 0.5 ? 'a' : 'b')) : undefined); return; }
     this.levelUpOpen = true;
@@ -476,7 +484,15 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.player.invuln = Math.max(this.player.invuln, 1.5);
-    if (def.boss!.relic) this.time.delayedCall(900, () => this.openRelicOffer(def.boss!.relic!, def.boss!.title));
+    this.progress.onBossDefeated(def.id);
+    if (def.guardian) {
+      // guardian spoils: a heal and a strong pick, better the deeper it stood
+      const depth = BIOMES.find((b) => b.lair === def.id)?.depth ?? 0;
+      this.player.heal(this.player.stats.maxHp * 0.3);
+      this.after(0.9, () => this.openSpecialOffer(`SPOILS OF ${def.boss!.title.replace('THE ', '')}`, () => true, depth >= 1 ? 'epic' : 'rare'));
+      return;
+    }
+    if (def.boss!.relic) this.after(0.9, () => this.openRelicOffer(def.boss!.relic!, def.boss!.title));
   }
 
   /** Boss reward: the boss's relic plus two legendary-rolled evolutions. */
@@ -596,6 +612,14 @@ export class GameScene extends Phaser.Scene {
     this.director.update(dt);
     this.enemies.update(dt);
     this.poi.update(dt);
+    this.progress.update(dt);
+    // delays run on real time (so slow-motion doesn't stretch them), capped like the frame step
+    const realDt = Math.min(deltaMs / 1000, 0.1);
+    for (let i = this.timers.length - 1; i >= 0; i--) {
+      const tm = this.timers[i];
+      tm.t -= realDt;
+      if (tm.t <= 0) { this.timers.splice(i, 1); tm.fn(); }
+    }
     if (r.timed.length) {
       let changed = false;
       for (let i = r.timed.length - 1; i >= 0; i--) {

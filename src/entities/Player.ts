@@ -1,3 +1,4 @@
+import { BOUNDS } from '../world/Bounds';
 import Phaser from 'phaser';
 import { WORLD } from '../config';
 import { baseStats, type Stats } from '../core/Stats';
@@ -116,7 +117,7 @@ export class Player {
     if (this.teleportDash) {
       const dist = this.stats.moveSpeed * 4.2 * this.stats.dashPower * 0.2 * 1.3;
       this.x = Phaser.Math.Clamp(this.x + this.dashDX * dist, 30, WORLD.W - 30);
-      this.y = Phaser.Math.Clamp(this.y + this.dashDY * dist, 30, WORLD.H - 30);
+      this.y = Phaser.Math.Clamp(this.y + this.dashDY * dist, BOUNDS.top, BOUNDS.bottom);
     }
     return true;
   }
@@ -165,7 +166,8 @@ export class Player {
 
     const ox = this.x, oy = this.y;
     this.x = Phaser.Math.Clamp(this.x + this.vx * dt, 30, WORLD.W - 30);
-    this.y = Phaser.Math.Clamp(this.y + this.vy * dt, 30, WORLD.H - 30);
+    this.y = Phaser.Math.Clamp(this.y + this.vy * dt, BOUNDS.top, BOUNDS.bottom);
+    if (this.y <= BOUNDS.top || this.y >= BOUNDS.bottom) this.vy = 0;
     this.distanceTravelled += Math.hypot(this.x - ox, this.y - oy);
 
     if (s.regen > 0 && this.alive) this.heal(s.regen * dt);

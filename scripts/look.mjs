@@ -11,6 +11,7 @@ const page = await ctx.newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
 await page.goto((process.env.URL || 'http://localhost:4173/') + '?scene=game');
 await page.waitForFunction(() => window.__HH_GAME?.world, null, { timeout: 20000 });
+await page.evaluate(() => window.__HH_GAME.progress.debugOpenAll());
 await page.evaluate(() => { const g = window.__HH_GAME; g.debugAutoPick = (o) => o[0]; g.player.invuln = 1e9; });
 await page.waitForTimeout(4000);
 await page.screenshot({ path: `${OUT}/early.png` });

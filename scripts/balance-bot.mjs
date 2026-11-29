@@ -31,7 +31,7 @@ for (let run = 0; run < RUNS; run++) {
     const t0 = performance.now();
     let wander = Math.random() * 6.28;
     const depthTime = {};
-    while (g.player.alive && !g.run.bossDefeated && g.run.time < 720 && steps < 40000) {
+    while (g.player.alive && !g.run.bossDefeated && g.run.time < 1800 && steps < 40000) {
       const p = g.player;
       let mx = 0, my = 0;
       for (const e of g.enemies.active) {
@@ -48,8 +48,15 @@ for (let run = 0; run < RUNS; run++) {
       for (const f of g.food.active) { const d = Math.hypot(f.x - p.x, f.y - p.y); if (d < bd) { bd = d; best = f; } }
       if (best) { mx += (best.x - p.x) / bd; my += (best.y - p.y) / bd; }
       else { wander += 0.02; mx += Math.cos(wander); my += Math.sin(wander); }
+      // follow the descent: go to the next lair once a little levelled for it (bosses are then kited by the danger term)
+      const obj = g.progress.objective();
+      const ready = obj && g.progress.ready(obj) && g.run.level >= [6, 14, 21, 28, 30][obj.biome ? obj.biome.depth : 4];
+      // not ready yet: hunt in the lair's biome (stay in its band) to gather souls
+      if (obj && !g.progress.ready(obj)) { const dy = obj.y - p.y; if (Math.abs(dy) > 150) my += Math.sign(dy) * 1.2; }
+      if (ready) { const d = Math.hypot(obj.x - p.x, obj.y - p.y) || 1; const k = d < 400 ? 4 : 1.4; mx += ((obj.x - p.x) / d) * k; my += ((obj.y - p.y) / d) * k; }
+      if (g.enemies.boss) { const b = g.enemies.boss; const d = Math.hypot(b.x - p.x, b.y - p.y) || 1; const w = d > 200 ? 1 : d < 120 ? -1 : 0; mx += ((b.x - p.x) / d) * w; my += ((b.y - p.y) / d) * w; }
       // stay away from world edges
-      mx += (1600 - p.x) / 3000; my += (1600 - p.y) / 3000;
+      mx += (1600 - p.x) / 3000;
       const m = Math.hypot(mx, my) || 1;
       g.inputState.moveX = mx / m; g.inputState.moveY = my / m;
       const close = g.enemies.nearest(p.x, p.y, 34, (e) => e.def.behaviour !== 'grazer');
@@ -61,11 +68,12 @@ for (let run = 0; run < RUNS; run++) {
       if (window.__HH.scene.isActive('Poi')) { window.__HH.scene.stop('Poi'); window.__HH.scene.resume('Game'); g.poi.resolve(g.world.pois.findIndex((q) => Math.hypot(q.x - g.player.x, q.y - g.player.y) < 50 && !q.used), 0); }
       if (g.run.time >= nextLog) {
         nextLog += 60;
-        log.push(`t=${Math.round(g.run.time)} biome=${window.__HH_BIOME(p.x, p.y).id} lv=${g.run.level} hp=${Math.round(p.hp)}/${Math.round(p.stats.maxHp)} kills=${g.run.kills} enemies=${g.enemies.count} evos=${g.evo.order.length} dmg=${Math.round(g.run.damageDealt)}`);
+        const ob = g.progress.objective(); log.push(`obj=${ob ? ob.boss + "@" + Math.round(Math.hypot(ob.x - p.x, ob.y - p.y)) : "-"} boss=${g.enemies.boss ? g.enemies.boss.def.id + ":" + Math.round(g.enemies.boss.hp) : "-"} y=${Math.round(p.y)} t=${Math.round(g.run.time)} biome=${window.__HH_BIOME(p.x, p.y).id} lv=${g.run.level} hp=${Math.round(p.hp)}/${Math.round(p.stats.maxHp)} kills=${g.run.kills} enemies=${g.enemies.count} evos=${g.evo.order.length} dmg=${Math.round(g.run.damageDealt)}`);
       }
     }
     const ms = (performance.now() - t0) / steps;
     return {
+      lairs: g.run.bossesDefeated.join(','),
       log, ms, time: g.run.time, level: g.run.level, kills: g.run.kills, victory: g.run.bossDefeated, alive: g.player.alive,
       bossHp: g.enemies.boss ? Math.round(g.enemies.boss.hp / g.enemies.boss.maxHp * 100) : null,
       depth: Object.entries(depthTime).map(([k, v]) => `${k}:${Math.round(v)}s`).join(' '),
@@ -76,6 +84,7 @@ for (let run = 0; run < RUNS; run++) {
   res.log.forEach((l) => console.log('  ' + l));
   console.log(`  END: ${res.victory ? 'VICTORY' : res.alive ? 'TIMEOUT' : 'DIED'} at ${Math.round(res.time)}s lv=${res.level} kills=${res.kills} bossHp=${res.bossHp}%  avgStep=${res.ms.toFixed(2)}ms`);
   console.log(`  build: ${res.build}`);
+  console.log(`  defeated: ${res.lairs}`);
   console.log(`  time per biome: ${res.depth}`);
 }
 if (errors.length) console.log('ERRORS:', errors.slice(0, 5));

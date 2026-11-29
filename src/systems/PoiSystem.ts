@@ -1,3 +1,4 @@
+import { BOUNDS } from '../world/Bounds';
 import Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import type { PoiInstance } from '../world/WorldBuilder';
@@ -22,7 +23,7 @@ export class PoiSystem {
     const p = this.sc.player;
     let best: PoiInstance | null = null, bd = Infinity;
     for (const poi of this.sc.world.pois) {
-      if (poi.used) continue;
+      if (poi.used || poi.y < BOUNDS.top || poi.y > BOUNDS.bottom) continue;
       const d = Math.hypot(poi.x - p.x, poi.y - p.y);
       if (d < bd) { bd = d; best = poi; }
     }

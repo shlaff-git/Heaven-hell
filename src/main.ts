@@ -1,3 +1,4 @@
+import { BOUNDS } from './world/Bounds';
 import Phaser from 'phaser';
 import { Layout } from './core/Layout';
 import { Quality } from './core/Quality';
@@ -90,6 +91,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 (window as any).__HH = game;
 (window as any).__HH_DATA = { EVOLUTIONS, POIS };
 (window as any).__HH_BIOME = biomeAt;
+(window as any).__HH_BOUNDS = BOUNDS;
 (window as any).__HH_ENEMY = (id: string) => ENEMY_MAP[id];
 (window as any).__HH_FOOD = (id: string) => FOOD_MAP[id];
 (window as any).__HH_SAVE = SaveManager;

@@ -6,10 +6,11 @@ import { Sfx } from '../core/Audio';
 
 /**
  * BOSSES
- *  The Seraphim   (Heaven, 2:30)  holy spirals, telegraphed lance dives, sigil traps; phase 2 sweeping beams
- *  The Devourer   (Hell, 2:30)    burrows and erupts under you, inhales you (and your food), sprays bile
- *  The Fallen King (5:00)         alternates Heaven and Hell stances; summons; phase 2 double bursts
- *  The Archfiend  (8:00, final)   three phases with transformations: fire fans → meteors → darkness, beams and a pull
+ *  The Seraphim   (top of Heaven)    holy spirals, telegraphed lance dives, sigil traps; phase 2 sweeping beams
+ *  The Devourer   (bottom of Hell)   burrows and erupts under you, inhales you (and your food), sprays bile
+ *  The Fallen King (the Rift)        alternates Heaven and Hell stances; summons; phase 2 double bursts
+ *  The Archfiend  (final)            three phases with transformations: fire fans → meteors → darkness, beams and a pull
+ *  Biome guardians                   six data-driven patterns (see guardian() below), one per sealed band
  * Bosses are immune while in states listed in BOSS_IMMUNE.
  */
 /** every hostile attack shares one colour so danger always reads the same */
@@ -85,6 +86,7 @@ export function updateBoss(sc: GameScene, e: Enemy, dt: number, dx: number, dy: 
   e.timer -= dt;
   const ux = dx / dist, uy = dy / dist;
   const toward: Move = { tx: ux, ty: uy, speed: e.speed };
+  if (e.def.guardian) return guardian(sc, e, dt, dx, dy, toward);
   switch (e.def.id) {
     case 'seraphim': return seraphim(sc, e, dt, dx, dy, toward);
     case 'devourer': return devourer(sc, e, dt, dx, dy, dist, toward);
@@ -359,6 +361,119 @@ function archfiend(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, 
     case 'beams':
       if (e.timer <= 0) { e.state = 'stalk'; e.timer = 1.2; }
       return { tx: mv.tx, ty: mv.ty, speed: e.speed * 0.35 };
+  }
+  e.state = 'stalk';
+  return mv;
+}
+
+// ─────────────────────────────── BIOME GUARDIANS ───────────────────────────────
+/** Shared pattern: stalk, pick one of the guardian's attacks (never the same twice), telegraph, strike. Enrages at half health. */
+function guardian(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, mv: Move): Move {
+  const G = e.def.guardian!;
+  updateBeams(sc, e, dt, HOSTILE);
+  phaseCheck(sc, e, [0.5], () => {
+    sc.fx.ring(e.x, e.y, 20, 200, G.color, 0.7); sc.fx.shake(300, 0.01);
+    sc.hud?.toast(`${e.def.name.toUpperCase()} IS ENRAGED`, '#ffb08a', 1);
+    e.speed *= 1.2;
+  });
+  const enraged = e.phase >= 1;
+  // deeper guardians throw more at you
+  const tier = e.def.hp < 500 ? 0 : e.def.hp < 900 ? 1 : 2;
+  const more = (n: number) => Math.round(n * [0.7, 0.85, 1][tier]);
+  e.sprite.setTint(G.tint);
+  e.sprite.rotation = Math.sin(sc.run.time * 2) * 0.06;
+  const wind = (s: string, t: number) => { e.state = s; e.timer = t; };
+  switch (e.state) {
+    case 'idle': case 'stalk': {
+      e.state = 'stalk';
+      if (e.timer <= 0) {
+        // rotate through the whole pattern (heal only when hurt), with the odd swap so it isn't clockwork
+        let pick = G.attacks[e.eaten++ % G.attacks.length];
+        if (pick === 'heal' && e.hp > e.maxHp * 0.8) pick = G.attacks[e.eaten++ % G.attacks.length];
+        if (Math.random() < 0.25) { const alt = G.attacks[(e.eaten + 1) % G.attacks.length]; if (alt !== 'heal') pick = alt; }
+        e.tag = pick;
+        if (pick === 'lunge') { wind('lungeWind', 0.7); e.wanderA = Math.atan2(dy, dx); }
+        else wind(pick + 'Wind', pick === 'beams' ? 0.4 : 0.6);
+      }
+      return mv;
+    }
+    case 'lungeWind':
+      e.sprite.x = e.x + Math.sin(e.timer * 90) * 2;
+      if (Math.floor(e.timer * 10) % 2 === 0) e.flash = 0.03;
+      if (e.timer <= 0) wind('lunge', 0.6);
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'lunge':
+      if (G.attacks.includes('fire') && Math.random() < 0.5) sc.env.addFire(e.x, e.y, 20, 9, 2.5);
+      if (e.timer <= 0) {
+        if (enraged) radial(sc, e, more(10), 140);
+        wind('stalk', enraged ? 1.4 : 2.2);
+      }
+      return { tx: Math.cos(e.wanderA), ty: Math.sin(e.wanderA), speed: e.speed * 6 };
+    case 'radialWind':
+      e.sprite.setScale(e.baseScale * (1 + (0.6 - Math.max(0, e.timer)) * 0.2));
+      if (e.timer <= 0) {
+        e.sprite.setScale(e.baseScale);
+        radial(sc, e, more(enraged ? 18 : 12), 140);
+        if (enraged && tier > 0) sc.time.delayedCall(350, () => { if (e.active) radial(sc, e, more(12), 110); });
+        sc.fx.ring(e.x, e.y, 20, 100, G.color, 0.3);
+        wind('stalk', enraged ? 1.6 : 2.4);
+      }
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'fanWind':
+      if (e.timer <= 0) {
+        const a = Math.atan2(dy, dx);
+        fan(sc, e, a, more(enraged ? 7 : 5), 0.9, 190);
+        sc.time.delayedCall(300, () => { if (e.active) fan(sc, e, Math.atan2(sc.player.y - e.y, sc.player.x - e.x), enraged ? 6 : 4, 0.7, 210); });
+        wind('stalk', enraged ? 1.5 : 2.2);
+      }
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'spiralWind':
+      if (e.timer <= 0) { wind('spiral', 2.2); e.wanderA = Math.random() * Math.PI; }
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'spiral':
+      e.shotTimer -= dt;
+      if (e.shotTimer <= 0) {
+        e.shotTimer = enraged ? 0.09 : 0.13; e.wanderA += 0.45;
+        shoot(sc, e, e.wanderA, 130); shoot(sc, e, e.wanderA + Math.PI, 130);
+      }
+      if (e.timer <= 0) wind('stalk', 2);
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'beamsWind':
+      addBeams(e, enraged ? 3 : 2, 0.55 * (Math.random() < 0.5 ? 1 : -1), 260, 3.2, 1.1);
+      wind('beams', 4.4);
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'beams':
+      if (e.timer <= 0) wind('stalk', 1.6);
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'summonWind':
+      if (e.timer <= 0) {
+        const alive = sc.enemies.active.filter((o) => o.tag === 'minion').length;
+        if (alive < 4 + tier * 3) {
+          G.summons.forEach((id, i) => {
+            const a = (i / G.summons.length) * Math.PI * 2;
+            const m = sc.enemies.spawn(ENEMY_MAP[id], e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, sc.director.hpMult * 0.8, sc.director.dmgMult, false, { tag: 'minion' });
+            if (m) sc.fx.burst(m.x, m.y, G.color, 8);
+          });
+        }
+        wind('stalk', 2.2);
+      }
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'healWind':
+      if (Math.random() < dt * 20) sc.fx.sprite('soft', e.x + (Math.random() - 0.5) * e.r * 2, e.y + e.r, { life: 0.6, s0: 0.3, s1: 0.05, tint: 0x7affa0, alpha: 0.8, vy: -60 });
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.035 * dt);
+      if (e.timer <= -1.4) wind('stalk', 1.8);
+      return { tx: 0, ty: 0, speed: 0 };
+    case 'fireWind':
+      if (e.timer <= 0) {
+        const p = sc.player;
+        for (let i = 0; i < (enraged ? 7 : 5); i++) {
+          const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 110;
+          sc.env.spawnHazardAt(G.attacks.includes('spiral') ? 'geyser' : 'ember', p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
+        }
+        sc.fx.ring(e.x, e.y, 20, 90, 0xff5a3a, 0.3);
+        wind('stalk', 2);
+      }
+      return { tx: 0, ty: 0, speed: 0 };
   }
   e.state = 'stalk';
   return mv;
