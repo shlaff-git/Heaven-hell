@@ -36,19 +36,21 @@ export class GameOverScene extends Phaser.Scene {
     const title = end ? end.title : 'DEVOURED';
     const t = text(this, W / 2, y, title, (title.length > 10 ? 32 : 40) * u, end ? hex(end.color) : '#ff6a5a', { title: true, stroke: true });
     this.tweens.add({ targets: t, scale: { from: 1.4, to: 1 }, alpha: { from: 0, to: 1 }, duration: 500, ease: 'Back.easeOut' });
-    y += 34 * u;
+    y += 26 * u;
     const line = end ? end.line : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
-    text(this, W / 2, y, line, 14 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u });
+    const lineT = text(this, W / 2, y, line, 14 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u, origin: [0.5, 0], stroke: true }).setDepth(10);
 
-    // the creature you became
+    // the creature you became (smaller when the build is huge, so the page still fits)
     const compact = H / u < 760;
-    y += (compact ? 96 : 120) * u;
+    const big = data.order.length > 24;
+    const vScale = (compact ? 2.9 : 3.6) * (big ? 0.78 : 1) * u;
+    y += lineT.height + 30 * vScale / u * u;
     const glow = this.add.image(W / 2, y, 'soft').setDisplaySize(190 * u, 190 * u).setTint(data.build.hell > data.build.heaven ? 0xff5a3a : 0xffe9a0).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 1200, yoyo: true, repeat: -1 });
     this.visual = new PlayerVisual(this, W / 2, y);
     this.visual.setBuild(data.build);
-    this.visual.root.setScale((compact ? 2.9 : 3.6) * u);
-    y += (compact ? 62 : 84) * u;
+    this.visual.root.setScale(vScale);
+    y += 24 * vScale / u * u;
 
     // stats
     const stats: [string, string, boolean?][] = [
@@ -75,22 +77,52 @@ export class GameOverScene extends Phaser.Scene {
       y += 40 * u;
     }
 
-    // build icons
-    const size = 30 * u;
-    const per = Math.max(1, Math.floor((W - 40 * u) / (size + 6 * u)));
-    data.order.forEach((id, i) => {
+    // everything below the icons is laid out first, so the icons can shrink to fit the space that is left
+    const bw = Math.min(W - 60 * u, 320 * u), bh = 58 * u;
+    const by = H - ins.bottom - 28 * u - bh - 12 * u - 46 * u;
+    const lower = this.lowerBlock(data, W, u);
+    const lowerH = lower.reduce((a, o) => a + o.h, 0);
+    const budget = by - 10 * u - lowerH - y;
+    let size = 30 * u, per = 1, rows = 1;
+    for (; size >= 16 * u; size -= 2 * u) {
+      per = Math.max(1, Math.floor((W - 40 * u) / (size + 6 * u)));
+      rows = Math.ceil(data.order.length / per);
+      if (rows * (size + 8 * u) <= budget) break;
+    }
+    const maxRows = Math.max(1, Math.floor(budget / (size + 8 * u)));
+    const shown = data.order.length > maxRows * per ? maxRows * per - 1 : data.order.length;
+    data.order.slice(0, shown).forEach((id, i) => {
       const def = EVOLUTION_MAP[id];
       const n = Math.min(per, data.order.length);
       const cx = W / 2 - ((n - 1) * (size + 6 * u)) / 2 + (i % per) * (size + 6 * u);
       const cy = y + size / 2 + Math.floor(i / per) * (size + 8 * u);
       this.add.circle(cx, cy, size / 2, 0x0b0812).setStrokeStyle(2 * u, AFFINITY_COLORS[def.affinity]);
       this.add.image(cx, cy, def.icon).setDisplaySize(size * 0.62, size * 0.62).setTint(AFFINITY_COLORS[def.affinity]);
-      text(this, cx + size * 0.38, cy + size * 0.38, String(data.build.levels[id]), 9 * u, '#ffffff', { bold: true, stroke: true });
+      text(this, cx + size * 0.38, cy + size * 0.38, String(data.build.levels[id]), Math.max(7 * u, (9 * size) / 30), '#ffffff', { bold: true, stroke: true });
     });
-    y += Math.ceil(data.order.length / per) * (size + 8 * u) + 10 * u;
+    if (shown < data.order.length) {
+      const i = shown, n = Math.min(per, data.order.length);
+      const cx = W / 2 - ((n - 1) * (size + 6 * u)) / 2 + (i % per) * (size + 6 * u), cy = y + size / 2 + Math.floor(i / per) * (size + 8 * u);
+      text(this, cx, cy, `+${data.order.length - shown}`, 11 * u, '#cbbfd8', { bold: true });
+    }
+    y += Math.ceil(Math.min(data.order.length, shown + 1) / per) * (size + 8 * u) + 6 * u;
+    for (const o of lower) { o.obj.setY(y + o.h / 2); y += o.h; }
 
-    text(this, W / 2, y, `+${data.essenceEarned} Essence   (total ${SaveManager.data.essence})`, 15 * u, '#c9a2ff', { bold: true });
-    y += 22 * u;
+    const again = button(this, W / 2, by + bh / 2, bw, bh, data.run.daily ? 'TRY THE RITE AGAIN' : 'EVOLVE AGAIN', () => this.scene.start('Game', data.run.daily ? { daily: dailySetup(CREATURES.map((c) => c.id)) } : { creature: data.run.creature, descent: data.run.descentTier, variant: data.run.variant }), { style: 'primary', size: 22 * u });
+    this.tweens.add({ targets: again, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const hw = (bw - 10 * u) / 2;
+    button(this, W / 2 - hw / 2 - 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Sanctum', () => this.scene.start('Sanctum'), { style: 'heaven', size: 15 * u });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Menu', () => this.scene.start('Menu'), { style: 'secondary', size: 15 * u });
+    
+    this.events.once('shutdown', () => { this.visual = null; });
+  }
+
+  /** essence, unlock notes, mastery and Codex lines (created now, positioned by the caller) */
+  private lowerBlock(data: RunSummary, W: number, u: number): { obj: Phaser.GameObjects.Text; h: number }[] {
+    const r = data.run, end = data.ending;
+    const out: { obj: Phaser.GameObjects.Text; h: number }[] = [];
+    const add = (t: Phaser.GameObjects.Text, pad = 6) => { out.push({ obj: t, h: t.height + pad * u }); };
+    add(text(this, W / 2, 0, `+${data.essenceEarned} Essence   (total ${SaveManager.data.essence})`, 15 * u, '#c9a2ff', { bold: true }));
     const unlockedNow = Progression.checkAchievements();
     const notes: string[] = [];
     if (end && data.endingNew) notes.push(`NEW ENDING · ${Object.keys(SaveManager.data.meta.endings).length} / ${ENDINGS.length} found (+${end.reward})`);
@@ -101,26 +133,12 @@ export class GameOverScene extends Phaser.Scene {
     if (data.dailyResult) notes.unshift(`DAILY RITE · ${data.dailyResult.text}${data.dailyResult.best ? '  ★ today\'s best' : ''}`);
     for (const n of unlockedNow) notes.push(`${n} unlocked!`);
     const newTrophies = Progression.claimableTrophies();
-    if (newTrophies.length) notes.push(`Trophy reward${newTrophies.length > 1 ? 's' : ''} waiting in the Sanctum: ${newTrophies.map((t) => t.name).join(', ')}`);
+    if (newTrophies.length) notes.push(`${newTrophies.length} trophy reward${newTrophies.length > 1 ? 's' : ''} to claim in the Sanctum`);
     if (r.bossesDefeated.length && !data.victory) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
-    if (notes.length) { const nt = text(this, W / 2, y - 6 * u, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u, origin: [0.5, 0] }); y += nt.height + 6 * u; }
-    if (m.gained > 0 && m.levelAfter < MASTERY_STEPS.length) {
-      text(this, W / 2, y, `${CREATURE_MAP[m.creature].name} mastery +${m.gained}  (${m.after} / ${MASTERY_STEPS[m.levelAfter]} for ${MASTERY_REWARDS[m.levelAfter].toLowerCase()})`, 11 * u, '#b8acc8', { bold: true, wrap: W - 40 * u });
-      y += 18 * u;
-    }
-    if (r.discoveries.length) {
-      text(this, W / 2, y, `${r.discoveries.length} new evolution${r.discoveries.length > 1 ? 's' : ''} added to your Codex`, 12 * u, '#7affc0', { bold: true });
-    }
-
-    const bw = Math.min(W - 60 * u, 320 * u), bh = 58 * u;
-    const by = H - ins.bottom - 28 * u - bh - 12 * u - 46 * u;
-    const again = button(this, W / 2, by + bh / 2, bw, bh, data.run.daily ? 'TRY THE RITE AGAIN' : 'EVOLVE AGAIN', () => this.scene.start('Game', data.run.daily ? { daily: dailySetup(CREATURES.map((c) => c.id)) } : { creature: data.run.creature, descent: data.run.descentTier, variant: data.run.variant }), { style: 'primary', size: 22 * u });
-    this.tweens.add({ targets: again, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const hw = (bw - 10 * u) / 2;
-    button(this, W / 2 - hw / 2 - 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Sanctum', () => this.scene.start('Sanctum'), { style: 'heaven', size: 15 * u });
-    button(this, W / 2 + hw / 2 + 5 * u, by + bh + 12 * u + 23 * u, hw, 46 * u, 'Menu', () => this.scene.start('Menu'), { style: 'secondary', size: 15 * u });
-    
-    this.events.once('shutdown', () => { this.visual = null; });
+    if (notes.length) add(text(this, W / 2, 0, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u }));
+    if (m.gained > 0 && m.levelAfter < MASTERY_STEPS.length) add(text(this, W / 2, 0, `${CREATURE_MAP[m.creature].name} mastery +${m.gained}  (${m.after} / ${MASTERY_STEPS[m.levelAfter]} for ${MASTERY_REWARDS[m.levelAfter].toLowerCase()})`, 11 * u, '#b8acc8', { bold: true, wrap: W - 40 * u }), 4);
+    if (r.discoveries.length) add(text(this, W / 2, 0, `${r.discoveries.length} new evolution${r.discoveries.length > 1 ? 's' : ''} added to your Codex`, 12 * u, '#7affc0', { bold: true }), 4);
+    return out;
   }
 
   update(_t: number, dms: number) {

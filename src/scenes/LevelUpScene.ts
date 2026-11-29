@@ -208,22 +208,15 @@ export class LevelUpScene extends Phaser.Scene {
     const shown = boosted ? boostText(desc, game.evo.potency(def!.id) + RARITY_POTENCY[rarity]) : desc;
     c.add(text(this, tx, -h / 2 + 74 * u, shown, descSize, boosted && shown !== desc ? hex(rc) : '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
 
-    // rarity: one short perk line on epic / legendary cards (the numbers above already include the bonus)
-    let bonusRows = 0;
+    // footer (bottom up): why it matters, then the rarity perk stacked above it — never overlapping
+    let footBottom = h / 2 - 11 * u;
     const perk = def ? perkFor(def, rarity) : null;
-    if (perk) {
-      const tt = text(this, -w / 2 + 18 * u, h / 2 - 30 * u, `✦ ${perk.name}: ${perk.desc}`, 12 * u, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff', { bold: true, origin: [0, 1], align: 'left' });
-      const maxW = w - 70 * u;
-      if (tt.width > maxW) tt.setScale(maxW / tt.width);
-      c.add(tt);
-      bonusRows = 1;
-    }
-
-    // footer: why it matters
     if (def) {
       const notes: string[] = [];
       if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
-      const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => !game.evo.level(s.id));
+      // combination hints only when you already own one of the pair (this evolution or its partner)
+      const ownSelf = game.evo.level(def.id) > 0;
+      const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => !game.evo.level(s.id) && (ownSelf || game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0));
       for (const s of syns.slice(0, 2)) {
         const partner = s.requires!.find((r) => r !== def.id)!;
         const owned = game.evo.level(partner) > 0;
@@ -232,9 +225,20 @@ export class LevelUpScene extends Phaser.Scene {
       }
       if (def.excludes?.length && offer.nextLevel === 1) notes.push(`Blocks ${def.excludes.map((x) => EVOLUTION_MAP[x].name).join(', ')}`);
       if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
-      if (!offer.branchPick && !notes.length && !bonusRows) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
+      if (!offer.branchPick && !notes.length && !perk) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
-      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u }));
+      if (footer) {
+        const ft = text(this, -w / 2 + 18 * u, footBottom, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u });
+        c.add(ft);
+        footBottom -= ft.height + 3 * u;
+      }
+    }
+    // rarity: one short perk line on epic / legendary cards (the numbers above already include the bonus)
+    if (perk) {
+      const tt = text(this, -w / 2 + 18 * u, footBottom, `✦ ${perk.name}: ${perk.desc}`, 12 * u, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff', { bold: true, origin: [0, 1], align: 'left' });
+      const maxW = w - 70 * u;
+      if (tt.width > maxW) tt.setScale(maxW / tt.width);
+      c.add(tt);
     }
 
     const zone = this.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
