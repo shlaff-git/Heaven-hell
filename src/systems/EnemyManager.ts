@@ -178,7 +178,7 @@ export class EnemyManager {
       let speed = e.speed * (e.slow > 0 ? 0.5 : 1) * cyc.speed;
       let tx = 0, ty = 0;
       const ux = dx / dist, uy = dy / dist;
-      const aggro = p.hidden > 0 && e.def.behaviour !== 'boss' ? 0 : e.def.aggro ?? 0;
+      const aggro = (p.hidden > 0 || (p.concealed > 0 && dist > 80)) && e.def.behaviour !== 'boss' ? 0 : e.def.aggro ?? 0;
       const wander = (k = 0.45) => {
         e.timer -= dt;
         if (e.timer <= 0) { e.timer = Phaser.Math.FloatBetween(1, 3); e.wanderA += Phaser.Math.FloatBetween(-1.5, 1.5); }

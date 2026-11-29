@@ -40,6 +40,8 @@ export class HUDScene extends Phaser.Scene {
   private poiArrow!: Phaser.GameObjects.Image;
   private lairArrow!: Phaser.GameObjects.Image;
   private objText!: Phaser.GameObjects.Text;
+  private attuneText!: Phaser.GameObjects.Text;
+  private attuneShown = '';
   private map = { x: 0, y: 0, h: 0 };
   private bars = { x: 0, y: 0, w: 0 };
 
@@ -94,6 +96,7 @@ export class HUDScene extends Phaser.Scene {
     this.poiArrow = this.add.image(0, 0, 'ic_poi').setDisplaySize(20 * u, 20 * u).setVisible(false);
     this.lairArrow = this.add.image(0, 0, 'pt_crown').setDisplaySize(26 * u, 22 * u).setVisible(false);
     this.objText = text(this, W / 2, top + 68 * u, '', 11.5 * u, '#ffe9a0', { bold: true, stroke: true });
+    this.attuneText = text(this, W / 2, top + 84 * u, '', 10 * u, '#ffe9a0', { bold: true, stroke: true });
 
     const dashR = 40 * u;
     this.L = {
@@ -356,6 +359,18 @@ export class HUDScene extends Phaser.Scene {
     if (p.slowT > 0) status.push('SLOWED');
     for (const m of r.timed) status.push(`${m.label} ${Math.ceil(m.t)}s`);
     this.statusText.setText(status.join('\n'));
+
+    // realm attunement
+    const att = env.attunement;
+    const key = att + (env.biome?.realm ?? '') + (sc.enemies.boss ? 'b' : '');
+    if (env.biome && key !== this.attuneShown) {
+      this.attuneShown = key;
+      const realm = env.biome.realm === 'heaven' ? 'HEAVEN' : 'HELL';
+      // during boss fights the boss bar sits here; the bonus still applies
+      if (att === 'home') this.attuneText.setText(sc.enemies.boss ? '' : `◆ ATTUNED TO ${realm}  ·  +12% damage, +8% speed`).setColor(env.biome.realm === 'heaven' ? '#ffe9a0' : '#ffb08a');
+      else if (att === 'foreign') this.attuneText.setText(sc.enemies.boss ? '' : `✕ FOREIGN REALM  ·  +15% damage taken`).setColor('#ff8a8a');
+      else this.attuneText.setText('');
+    }
 
     // objective: the lair to head for
     const obj = sc.progress.objective();

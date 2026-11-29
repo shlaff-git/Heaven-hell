@@ -23,6 +23,7 @@ import { buildWorld, type World } from '../world/WorldBuilder';
 import { Environment } from '../systems/Environment';
 import { Atmosphere } from '../world/Atmosphere';
 import { Progress } from '../systems/Progress';
+import { BiomeFeatures } from '../systems/BiomeFeatures';
 import { PoiSystem } from '../systems/PoiSystem';
 import { BIOMES, biomeAt, type BiomeDef } from '../data/biomes';
 import type { EvolutionDef } from '../data/evolutions';
@@ -101,6 +102,7 @@ export class GameScene extends Phaser.Scene {
   weapons!: WeaponSystem;
   director!: Director;
   progress!: Progress;
+  features!: BiomeFeatures;
   /** gameplay delays: they advance with the game step (so they pause with the game and work under test stepping) */
   private timers: { t: number; fn: () => void }[] = [];
   after(seconds: number, fn: () => void) { this.timers.push({ t: seconds, fn }); }
@@ -159,6 +161,7 @@ export class GameScene extends Phaser.Scene {
     this.director = new Director(this);
     this.timers = [];
     this.progress = new Progress(this);
+    this.features = new BiomeFeatures(this);
     this.allies = new AllyManager(this);
     this.applyStartingForm();
     this.player.onHealed = (amt) => this.evo.each('onHeal', (h, l) => h(this, l, amt));
@@ -613,6 +616,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies.update(dt);
     this.poi.update(dt);
     this.progress.update(dt);
+    this.features.update(dt);
     // delays run on real time (so slow-motion doesn't stretch them), capped like the frame step
     const realDt = Math.min(deltaMs / 1000, 0.1);
     for (let i = this.timers.length - 1; i >= 0; i--) {

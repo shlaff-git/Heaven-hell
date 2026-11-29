@@ -84,6 +84,7 @@ export function generateTextures(scene: Phaser.Scene) {
   // ── generic FX ──
   make(scene, 'soft', 64, 64, (g) => glow(g, 32, 32, 32, 0xffffff, 0.07, 16));
   make(scene, 'dot', 12, 12, (g) => { g.fillStyle(0xffffff); g.fillCircle(6, 6, 6); });
+  make(scene, 'fx_chevron', 26, 30, (g) => poly(g, [{ x: 2, y: 2 }, { x: 24, y: 15 }, { x: 2, y: 28 }, { x: 8, y: 15 }], 0xffffff));
   make(scene, 'spark', 16, 16, (g) => poly(g, [{ x: 8, y: 0 }, { x: 11, y: 8 }, { x: 8, y: 16 }, { x: 5, y: 8 }], 0xffffff));
   make(scene, 'ring', 128, 128, (g) => { g.lineStyle(6, 0xffffff, 1); g.strokeCircle(64, 64, 60); });
   make(scene, 'slash', 140, 140, (g) => {

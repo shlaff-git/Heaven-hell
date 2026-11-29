@@ -27,6 +27,7 @@ node scripts/evo-test.mjs             # every evolution & path changes gameplay 
 node scripts/world-test.mjs           # biomes, hazards, day/night, points of interest, charming, ecosystem
 node scripts/boss-test.mjs            # all four bosses, phases, relics, victory; Sanctum purchases, creatures, Descent
 node scripts/descent-test.mjs         # seals, lairs, the six guardians, seal breaking, Rift lair, Archfiend
+node scripts/biome-test.mjs           # each biome's signature feature, realm attunement, blood pools, drifting lava
 node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
 node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
 ```
@@ -60,6 +61,7 @@ src/
     BossAI.ts             The Gatekeeper's two-phase pattern
     Director.ts           spawn pacing, difficulty scaling, swarm waves, elites, boss spawning
     Progress.ts           the descent: seals between bands, guardian lairs, souls, boss order
+    BiomeFeatures.ts      one signature interactive feature per biome
     Combat.ts             single damage pipeline (crits, knockback, burn/bleed/slow/stun, lifesteal, drops)
     FoodManager.ts        realm-aware food clusters, magnet, eating
     ProjectileManager.ts  player/enemy projectiles, explosions, ground hazards

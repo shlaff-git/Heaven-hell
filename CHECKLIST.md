@@ -100,6 +100,6 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 ## Player review follow-ups
 - [x] 3 No attack-less runs: guaranteed attack card while you have none (two from level 4), pity until you own two attacks, adaptive attack weighting, banish (2 per run) alongside rerolls
 - [x] 1+2 (A) Gated descent: sealed bands, six biome guardians in lairs (woken by slaying the biome's creatures), realm bosses at the bottom, Rift lair for the Fallen King, Archfiend after; rarer cards deeper; guardian spoils; HUD objective, arrow and depth map; descent-test.mjs
-- [ ] 1+2 (B) Biome identity: distinct mechanic per biome, explicit realm affinity buff/penalty in the HUD
+- [x] 1+2 (B) Biome identity: Blessed Blossoms, Consecrated Circles, Updrafts, Resonant Crystals, Ember Vents, Thorn Thickets, blood pools that heal the infernal, drifting lava; realm attunement (+12% damage/+8% speed at home, +15% damage taken abroad) shown in the HUD; biome-test.mjs
 - [ ] 1+2 (C) Replay: endings by affinity, visible Descent ladder, creature mastery, daily run
 - [ ] 4 Sanctum constellation tree, gated unlocks, trophy rewards

@@ -9,7 +9,7 @@ export function realmAt(y: number): Realm {
   return y < WORLD.RIFT_Y ? 'heaven' : 'hell';
 }
 
-export interface PoolZone { kind: 'blood' | 'lava' | 'cloudhole'; x: number; y: number; r: number; life: number; img: Phaser.GameObjects.Image; }
+export interface PoolZone { kind: 'blood' | 'lava' | 'cloudhole'; x: number; y: number; r: number; life: number; img: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; x0?: number; r0?: number; ph?: number; }
 
 export interface PoiInstance {
   def: PoiDef;
@@ -52,6 +52,9 @@ export class World {
     if (kind === 'lava') {
       const gl = this.scene.add.image(x, y, 'soft').setDisplaySize(r * 3, r * 2.4).setTint(0xff6a1a).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD).setDepth(-879);
       this.props.push(gl);
+      const pool: PoolZone = { kind, x, y, r, life, img, glow: gl, x0: x, r0: r, ph: Math.random() * Math.PI * 2 };
+      this.pools.push(pool);
+      return pool;
     }
     const pool: PoolZone = { kind, x, y, r, life, img };
     this.pools.push(pool);

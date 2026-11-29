@@ -43,6 +43,8 @@ export class Environment {
   forceNight = false;
   /** current ambient warning for the HUD */
   warning: { label: string; dps: number } | null = null;
+  /** how your affinity relates to the realm you stand in */
+  attunement: 'balanced' | 'home' | 'foreign' = 'balanced';
   private hazards: Hazard[] = [];
   private fires: Fire[] = [];
   private hazardT = 4;
@@ -205,6 +207,13 @@ export class Environment {
       }
     }
 
+    // ── realm attunement: a clear lean toward one realm is rewarded there and punished in the other ──
+    const lean = sc.evo.heaven - sc.evo.hell;
+    this.attunement = Math.abs(lean) < 2 ? 'balanced' : (lean > 0 ? 'heaven' : 'hell') === this.biome.realm ? 'home' : 'foreign';
+    p.realmDmg = this.attunement === 'home' ? 1.12 : 1;
+    p.realmSpeed = this.attunement === 'home' ? 1.08 : 1;
+    p.realmTaken = this.attunement === 'foreign' ? 1.15 : 1;
+
     // ── pools ──
     this.poolScanT -= dt;
     if (this.poolScanT <= 0) {
@@ -220,12 +229,27 @@ export class Environment {
         if (q.life <= 0) { sc.world.removePool(q); this.nearPools = this.nearPools.filter((n) => n !== q); }
       }
     }
+    // the lava of the Volcanic Depths drifts and swells, so safe ground keeps changing
+    for (const q of this.nearPools) {
+      if (q.kind !== 'lava' || q.life !== Infinity || q.x0 === undefined) continue;
+      q.x = q.x0 + Math.sin(this.time * 0.08 + q.ph!) * 70;
+      q.r = q.r0! * (1 + 0.3 * Math.sin(this.time * 0.22 + q.ph! * 2));
+      q.img.setPosition(q.x, q.y).setDisplaySize(q.r * 2.2, q.r * 1.7);
+      q.glow?.setPosition(q.x, q.y).setDisplaySize(q.r * 3, q.r * 2.4);
+    }
+    const infernal = sc.evo.hell - sc.evo.heaven >= 2;
     for (const q of this.nearPools) {
       const inside = (x: number, y: number) => ((x - q.x) / (q.r * 1.05)) ** 2 + ((y - q.y) / (q.r * 0.8)) ** 2 < 1;
       if (p.alive && inside(p.x, p.y) && !(p.dashing && p.burrowDash)) {
-        if (q.kind === 'blood') { p.envSlow = Math.min(p.envSlow, 0.6); p.hp -= 3 * dt * (1 - this.heatResist() * 0.5); }
+        if (q.kind === 'blood') {
+          sc.features.hintOnce('blood');
+          // the marsh feeds those who belong to Hell and drains everyone else
+          if (infernal) { p.envSlow = Math.min(p.envSlow, 0.85); p.heal(p.stats.maxHp * 0.025 * dt); }
+          else { p.envSlow = Math.min(p.envSlow, 0.6); p.hp -= 4 * dt * (1 - this.heatResist() * 0.5); }
+        }
         else if (q.kind === 'cloudhole') p.envSlow = Math.min(p.envSlow, 0.65);
-        else if (q.kind === 'lava') { if (p.invuln <= 0) { p.hp -= 14 * dt * (1 - this.heatResist()); sc.run.damageTaken += 14 * dt; } if (Math.random() < 0.2) sc.fx.burst(p.x, p.y + 6, 0xff6a1a, 2); }
+        else if (q.kind === 'lava') {
+          sc.features.hintOnce('lava'); if (p.invuln <= 0) { p.hp -= 14 * dt * (1 - this.heatResist()); sc.run.damageTaken += 14 * dt; } if (Math.random() < 0.2) sc.fx.burst(p.x, p.y + 6, 0xff6a1a, 2); }
         if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, p.x, p.y + 1); }
       }
       for (const e of sc.enemies.inRadius(q.x, q.y, q.r, this.tmp)) {

@@ -58,6 +58,14 @@ export class Player {
   slowT = 0;
   /** terrain slow multiplier set each frame by the environment */
   envSlow = 1;
+  /** realm attunement, set each frame by the environment */
+  realmDmg = 1;
+  realmTaken = 1;
+  realmSpeed = 1;
+  /** standing on consecrated ground (damage bonus) */
+  consecrated = 0;
+  /** hidden in a thicket: creatures farther than a few steps lose track of you */
+  concealed = 0;
   /** food buffs */
   furyT = 0;
   swiftT = 0;
@@ -134,6 +142,8 @@ export class Player {
     if (this.slowT > 0) this.slowT -= dt;
     if (this.furyT > 0) this.furyT -= dt;
     if (this.swiftT > 0) this.swiftT -= dt;
+    if (this.consecrated > 0) this.consecrated -= dt;
+    if (this.concealed > 0) this.concealed -= dt;
     if (s.shieldCharges > 0 && this.shield < s.shieldCharges) {
       this.shieldTimer += dt;
       if (this.shieldTimer >= s.shieldCooldown) { this.shieldTimer = 0; this.shield++; }
@@ -156,7 +166,7 @@ export class Player {
       this.vx = this.dashDX * sp;
       this.vy = this.dashDY * sp;
     } else {
-      const speed = s.moveSpeed * this.buffs.speed * this.envSlow * (this.slowT > 0 ? 0.55 : 1) * (this.swiftT > 0 ? 1.25 : 1);
+      const speed = s.moveSpeed * this.buffs.speed * this.envSlow * this.realmSpeed * (this.slowT > 0 ? 0.55 : 1) * (this.swiftT > 0 ? 1.25 : 1);
       const tx = mag > 0.01 ? (mx / Math.hypot(mx, my)) * speed * mag : 0;
       const ty = mag > 0.01 ? (my / Math.hypot(mx, my)) * speed * mag : 0;
       const k = 1 - Math.exp(-(mag > 0.01 ? 14 : 10) * dt);

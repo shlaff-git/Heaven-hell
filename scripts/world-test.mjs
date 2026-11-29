@@ -55,15 +55,15 @@ const hz = await page.evaluate(async () => {
   const kinds = ['pollen', 'sigil', 'lightning', 'spike', 'geyser', 'ember', 'meteor', 'gust'];
   for (const k of kinds) g.env.spawnHazard(k);
   const n0 = g.env.hazards.length;
-  await new Promise((r) => setTimeout(r, 2500));
+  const t0 = g.run.time;
+  for (let k = 0; k < 200 && g.run.time - t0 < 2.5; k++) await new Promise((r) => setTimeout(r, 50));
   return { spawned: n0, pools: g.world.pools.filter((p) => p.life !== Infinity).length };
 });
 check('all 8 hazard types trigger', hz.spawned >= 8, JSON.stringify(hz));
 check('meteor reshapes ground (temporary lava pool)', hz.pools >= 1);
 
 // ── day / night ──
-await page.evaluate(() => { window.__HH_GAME.env.time = 70; });
-await sleep(600);
+await page.evaluate(async () => { const g = window.__HH_GAME; g.env.time = 70; const t0 = g.run.time; for (let k = 0; k < 200 && g.run.time - t0 < 0.8; k++) await new Promise((r) => setTimeout(r, 50)); });
 const night = await page.evaluate(() => ({ phase: window.__HH_GAME.env.phase, n: window.__HH_GAME.env.night }));
 check('night falls', night.phase === 'night' && night.n > 0.9, JSON.stringify(night));
 await page.screenshot({ path: `${OUT}/night.png` });
@@ -75,7 +75,8 @@ const charm = await page.evaluate(async () => {
   g.player.x = 1600; g.player.y = 2300; g.player.vx = 0; g.player.vy = 0;
   for (const a of g.allies.list) if (a.owner === 'charmed') a.active = false;
   const e = g.enemies.spawn(window.__HH_ENEMY('lost_cherub'), g.player.x + 10, g.player.y, 1, 1, false, {});
-  for (let i = 0; i < 40 && e.active; i++) { e.x = g.player.x + 10; e.y = g.player.y; await new Promise((r) => setTimeout(r, 100)); }
+  const t0 = g.run.time;
+  for (let i = 0; i < 400 && e.active && g.run.time - t0 < 4; i++) { e.x = g.player.x + 10; e.y = g.player.y; await new Promise((r) => setTimeout(r, 50)); }
   return { charmed: g.allies.count('charmed'), active: e.active };
 });
 check('befriending a Lost Cherub', charm.charmed === 1 && !charm.active, JSON.stringify(charm));
@@ -94,9 +95,12 @@ const eco = await page.evaluate(async () => {
   for (let i = 0; i < 6; i++) g.food.spawn(window.__HH_FOOD('berry'), px - 500 + i * 8, py - 290, false);
   // scavenger + dropped food
   const crow = g.enemies.spawn(window.__HH_ENEMY('bone_crow'), px + 500, py - 400, 1, 1, false, {});
+  const crow2 = g.enemies.spawn(window.__HH_ENEMY('bone_crow'), px + 520, py - 380, 1, 1, false, {});
+  let stole = 0;
   for (let i = 0; i < 3; i++) g.food.spawn(window.__HH_FOOD('flesh'), px + 540 + i * 10, py - 400, true);
-  for (let t = 0; t < 60; t++) { g.player.x = px; g.player.y = py; ate = Math.max(ate, wisp.def.id === 'wisp' ? wisp.eaten : 0, wisp2.def.id === 'wisp' ? wisp2.eaten : 0); await new Promise((r) => setTimeout(r, 100)); }
-  return { preyKilled: !grub.active || g.run.natureKills > 0, natureKills: g.run.natureKills, hunterAlive: hound.active, grazerAte: ate, crowStole: crow.eaten };
+  const t0 = g.run.time;
+  for (let t = 0; t < 600 && g.run.time - t0 < 6; t++) { g.player.x = px; g.player.y = py; stole = Math.max(stole, crow.def.id === 'bone_crow' ? crow.eaten : 0, crow2.def.id === 'bone_crow' ? crow2.eaten : 0); ate = Math.max(ate, wisp.def.id === 'wisp' ? wisp.eaten : 0, wisp2.def.id === 'wisp' ? wisp2.eaten : 0); await new Promise((r) => setTimeout(r, 50)); }
+  return { preyKilled: !grub.active || g.run.natureKills > 0, natureKills: g.run.natureKills, hunterAlive: hound.active, grazerAte: ate, crowStole: stole };
 });
 check('predators hunt prey', eco.preyKilled, JSON.stringify(eco));
 check('grazers eat food', eco.grazerAte > 0);

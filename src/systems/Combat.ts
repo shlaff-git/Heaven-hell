@@ -37,7 +37,7 @@ export class Combat {
     const s = p.stats;
     const src = o.source ?? 'attack';
     const dot = DOT.has(src);
-    let dmg = o.raw ? amount : amount * s.damage * p.buffs.damage * (p.furyT > 0 ? 1.25 : 1);
+    let dmg = o.raw ? amount : amount * s.damage * p.buffs.damage * (p.furyT > 0 ? 1.25 : 1) * p.realmDmg * (p.consecrated > 0 ? 1.3 : 1);
     if (e.def.armor && !dot) dmg *= 1 - e.def.armor;
     let crit = false;
     if (o.crit !== false && !dot) {
@@ -130,7 +130,7 @@ export class Combat {
       Sfx.zap();
       return;
     }
-    const dmg = amount * (1 - p.stats.armor);
+    const dmg = amount * (1 - p.stats.armor) * p.realmTaken;
     p.hp -= dmg;
     p.hurtCooldown = 0.6;
     sc.run.damageTaken += dmg;
