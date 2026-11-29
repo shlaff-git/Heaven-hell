@@ -96,3 +96,8 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] 4 Bolder mutations: body areas with a dominant feature and limits, four body forms (Hatchling → Juvenile → Beast → Abomination) with a "form grows" moment, affinity rim light / ember cracks / void flecks, branch-specific visuals
 - [x] 5 Biome art redraw: stained-glass / marble / cloud / crystal grounds for Heaven, woodcut-over-embers for Hell, star-flecked Abyss rift with void shards; 8 new props with glows; textures crossfade between bands; ambient motes, ash, embers, rift stars and daytime god rays (High quality)
 - [ ] 6 Hand-made art and music
+
+## Player review follow-ups
+- [x] 3 No attack-less runs: guaranteed attack card while you have none (two from level 4), pity until you own two attacks, adaptive attack weighting, banish (2 per run) alongside rerolls
+- [ ] 1+2 Gated descent: sealed bands, biome guardians, bosses at the bottom of each realm, depth rewards, biome identity, endings, descent ladder, mastery, daily run
+- [ ] 4 Sanctum constellation tree, gated unlocks, trophy rewards

@@ -70,7 +70,7 @@ export class LevelUpScene extends Phaser.Scene {
 
     data.offers.forEach((offer, i) => {
       const cy = startY + i * (ch + gap) + ch / 2;
-      const card = this.makeCard(offer, W / 2, cy, cw, ch, u);
+      const card = this.makeCard(offer, W / 2, cy, cw, ch, u, i);
       card.setAlpha(0).setY(cy + 60 * u);
       this.tweens.add({ targets: card, alpha: 1, y: cy, delay: 80 + i * 90, duration: 320, ease: 'Back.easeOut' });
       (card as any).armAt = performance.now() + 420 + i * 90;
@@ -78,7 +78,11 @@ export class LevelUpScene extends Phaser.Scene {
     });
 
     if (data.special) return;
-    const rb = button(this, W / 2, H - ins.bottom - 16 * u - footerH / 2, Math.min(220 * u, W * 0.6), 42 * u,
+    const banishes = this.game2.run.banishes;
+    const fy = H - ins.bottom - 16 * u - footerH / 2;
+    const rbx = banishes > 0 ? W / 2 - 70 * u : W / 2;
+    if (banishes > 0) text(this, W / 2 + 95 * u, fy, `✕ banish a card\n${banishes} left this run`, 11 * u, '#ff9a9a', { bold: true });
+    const rb = button(this, rbx, fy, Math.min(banishes > 0 ? 170 * u : 220 * u, W * 0.6), 42 * u,
       rerolls > 0 ? `REROLL  (${rerolls})` : 'NO REROLLS', () => {
         if (this.picked) return;
         const fresh = this.game2.reroll();
@@ -97,7 +101,7 @@ export class LevelUpScene extends Phaser.Scene {
     em.setDepth(5);
   }
 
-  private makeCard(offer: Offer, x: number, y: number, w: number, h: number, u: number) {
+  private makeCard(offer: Offer, x: number, y: number, w: number, h: number, u: number, index: number) {
     const game = this.game2;
     const c = this.add.container(x, y);
     const def: EvolutionDef | undefined = offer.def ?? EVOLUTION_MAP[offer.id];
@@ -204,13 +208,33 @@ export class LevelUpScene extends Phaser.Scene {
       if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
       if (!offer.branchPick && !notes.length) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
-      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 36 * u }));
+      if (footer) c.add(text(this, -w / 2 + 18 * u, h / 2 - 11 * u, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u }));
     }
 
     const zone = this.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
     c.add(zone);
     let down = false;
     (c as any).arm = () => { (c as any).armAt = 0; };
+    // banish: this evolution never appears again this run, and the card is replaced
+    if (def && !this.data2.special && game.run.banishes > 0) {
+      const br = 15 * u, bx = w / 2 - 22 * u, by = h / 2 - 20 * u;
+      const bg2 = this.add.graphics();
+      const drawB = (p: boolean) => { bg2.clear(); bg2.fillStyle(p ? 0x5a1a22 : 0x0b0812, 0.9).fillCircle(bx, by, br); bg2.lineStyle(1.5 * u, 0xff8a8a, 0.8).strokeCircle(bx, by, br); bg2.lineStyle(2.5 * u, 0xff8a8a, 1).lineBetween(bx - 5 * u, by - 5 * u, bx + 5 * u, by + 5 * u).lineBetween(bx + 5 * u, by - 5 * u, bx - 5 * u, by + 5 * u); };
+      drawB(false);
+      c.add(bg2);
+      const bz = this.add.zone(bx, by, br * 2.6, br * 2.6).setInteractive({ useHandCursor: true });
+      bz.on('pointerdown', () => drawB(true));
+      bz.on('pointerout', () => drawB(false));
+      bz.on('pointerup', () => {
+        if (this.picked || performance.now() < ((c as any).armAt ?? 0)) return;
+        const fresh = game.banish(this.data2.offers, index);
+        if (!fresh) return;
+        Sfx.select();
+        this.scene.restart({ ...this.data2, offers: fresh });
+      });
+      c.addAt(bz, c.length);
+      (c as any).banishZone = bz;
+    }
     // guard against the steering thumb landing on a card the instant the screen opens
     zone.on('pointerdown', () => { if (performance.now() < ((c as any).armAt ?? 0) || this.picked) return; down = true; draw(true); c.setScale(0.98); });
     zone.on('pointerout', () => { down = false; draw(false); c.setScale(1); });

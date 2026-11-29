@@ -55,6 +55,7 @@ export interface RunState {
   discoveries: string[];
   ultsCast: number;
   rerolls: number;
+  banishes: number;
   /** scratch state for evolution hooks (stacks, timers, counters) */
   hookState: Record<string, number>;
   /** synergies already announced this run */
@@ -134,7 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.inputState = createInputState();
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
-      essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, hookState: {}, announced: [],
+      essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, banishes: 2, hookState: {}, announced: [],
       mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature,
     };
 
@@ -319,6 +320,23 @@ export class GameScene extends Phaser.Scene {
     if (this.run.rerolls <= 0) return null;
     this.run.rerolls--;
     return this.evo.rollOffers(this.run.level);
+  }
+
+  /** Spends a banish: that evolution never appears again this run, and its card is replaced. */
+  banish(offers: Offer[], index: number): Offer[] | null {
+    const o = offers[index];
+    if (this.run.banishes <= 0 || !o?.def) return null;
+    this.run.banishes--;
+    this.evo.banished.add(o.id);
+    const others = offers.filter((_, i) => i !== index);
+    const fresh = (x: Offer) => !!x.def?.weapon && x.nextLevel === 1;
+    const needWeapon = others.filter(fresh).length < this.evo.weaponNeed(this.run.level);
+    const taken = new Set(others.map((x) => x.id));
+    let rep = this.evo.rollOffers(this.run.level, 1, Math.random, { filter: (d) => !taken.has(d.id) && (!needWeapon || (!!d.weapon && !this.evo.level(d.id))) })[0];
+    if (!rep || rep.filler) rep = this.evo.rollOffers(this.run.level, 1, Math.random, { filter: (d) => !taken.has(d.id) })[0];
+    const out = offers.slice();
+    out[index] = rep;
+    return out;
   }
 
   /** Starting creature, blessings and Descent: applied once when the run begins. */

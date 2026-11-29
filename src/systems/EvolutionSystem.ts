@@ -47,6 +47,22 @@ export class EvolutionSystem {
   /** newly unlocked synergies / abyss evolutions guaranteed a slot in the next offer */
   private guaranteed: string[] = [];
   private seenUnlocks = new Set<string>();
+  /** cards the player banished: never offered again this run */
+  banished = new Set<string>();
+
+  /** evolutions that bring their own way of dealing damage */
+  static isWeapon(def?: EvolutionDef) { return !!def?.weapon; }
+  weaponCount() { return this.order.filter((id) => EvolutionSystem.isWeapon(EVOLUTION_MAP[id])).length; }
+  /**
+   * How many fresh attack cards a normal level-up must show, so bad luck can never leave you without a way to fight:
+   * none owned → at least one (two from level 4); one owned by level 4 → two until you have a second.
+   */
+  weaponNeed(playerLevel: number) {
+    const w = this.weaponCount();
+    if (w === 0) return playerLevel >= 4 ? 2 : 1;
+    if (w === 1 && playerLevel >= 4) return playerLevel >= 6 ? 2 : 1;
+    return 0;
+  }
 
   level(id: string) { return this.levels[id] || 0; }
   branch(id: string): BranchKey | undefined { return this.branches[id]; }
@@ -61,6 +77,7 @@ export class EvolutionSystem {
   canOffer(def: EvolutionDef, playerLevel: number, allowRelic = false): boolean {
     const lvl = this.level(def.id);
     if (def.relic && !allowRelic) return false;
+    if (this.banished.has(def.id)) return false;
     if (!EvolutionSystem.unlocked(def.id)) return false;
     if (lvl >= def.maxLevel) return false;
     if (def.minPlayerLevel && playerLevel < def.minPlayerLevel) return false;
@@ -81,6 +98,11 @@ export class EvolutionSystem {
     if (def.affinity !== 'neutral') w *= Math.max(0.65, 1 + 0.12 * Math.min(same, 10) - 0.03 * Math.min(other, 10));
     if (def.synergy && this.level(def.id) === 0) w *= 4;   // a freshly unlocked combination should show up soon
     if (def.abyss && this.level(def.id) === 0) w *= 2.5;
+    // adaptive: fresh attacks are likelier while you have few, rarer once you have plenty
+    if (EvolutionSystem.isWeapon(def) && this.level(def.id) === 0) {
+      const n = this.weaponCount();
+      w *= n === 0 ? 2.2 : n === 1 ? 1.6 : n === 2 ? 1.2 : n >= 5 ? 0.6 : 1;
+    }
     return w;
   }
 
@@ -124,6 +146,26 @@ export class EvolutionSystem {
       offers.push({ id: def.id, def, nextLevel, rarity: roll(def), branchPick: !!def.branch && nextLevel === def.branch.at });
       pool.splice(idx, 1);
       weights.splice(idx, 1);
+    }
+    // attack guarantee: swap trailing non-attack cards (never a guaranteed synergy) for fresh attacks
+    if (!opts.filter) {
+      const fresh = (o: Offer) => EvolutionSystem.isWeapon(o.def) && o.nextLevel === 1;
+      let need = Math.min(count, this.weaponNeed(playerLevel)) - offers.filter(fresh).length;
+      for (let i = offers.length - 1; i >= 0 && need > 0; i--) {
+        const o = offers[i];
+        if (fresh(o) || o.def?.synergy || (o.def?.abyss && o.nextLevel === 1)) continue;
+        const cand = pool.map((d, k) => [d, weights[k]] as const).filter(([d]) => EvolutionSystem.isWeapon(d) && this.level(d.id) === 0);
+        if (!cand.length) break;
+        let total = 0;
+        for (const [, w] of cand) total += w;
+        let r = rng() * total;
+        let pick = cand[0][0];
+        for (const [d, w] of cand) { r -= w; if (r <= 0) { pick = d; break; } }
+        const k = pool.indexOf(pick);
+        pool.splice(k, 1); weights.splice(k, 1);
+        offers[i] = { id: pick.id, def: pick, nextLevel: 1, rarity: roll(pick) };
+        need--;
+      }
     }
     const fillers: ('feast' | 'essence')[] = ['feast', 'essence'];
     while (offers.length < count && fillers.length) {
