@@ -60,6 +60,30 @@ check('Abyss: affinity picks alone no longer wake it', ab.picks === false);
 check('Abyss: a Heaven attack at 5 and a Hell attack at 4 is not enough', ab.oneShort === false && ab.neutral === false);
 check('Abyss: both attacks at level 5 wake it (and it is logged)', ab.awake === true && ab.logged === true, JSON.stringify(ab));
 
+// Void Grub and the Crown of Two Thrones: level 4 attacks are enough
+await start({ creature: 'void_grub', descent: 0 });
+const vg = await page.evaluate(() => {
+  const g = window.__HH.scene.getScene('Game'), ev = g.evo;
+  const pick = (id, n) => { for (let i = 0; i < n; i++) g.applyChoice({ id, nextLevel: ev.level(id) + 1, rarity: 'common' }); };
+  const need = ev.abyssNeed;
+  pick('halo_orbs', 4); pick('rending_claws', 3);
+  const short = ev.abyssAwake;
+  pick('rending_claws', 1);
+  return { need, short, awake: ev.abyssAwake };
+});
+check('Void Grub: the Abyss wakes at level 4 attacks', vg.need === 4 && vg.short === false && vg.awake === true, JSON.stringify(vg));
+await start({ creature: 'hatchling', descent: 0 });
+const cr = await page.evaluate(() => {
+  const g = window.__HH.scene.getScene('Game'), ev = g.evo;
+  const pick = (id, n) => { for (let i = 0; i < n; i++) g.applyChoice({ id, nextLevel: ev.level(id) + 1, rarity: 'common' }); };
+  pick('halo_orbs', 4); pick('rending_claws', 4);
+  const before = ev.abyssAwake;
+  pick('kings_crown', 1);
+  return { before, need: ev.abyssNeed, awake: ev.abyssAwake, logged: g.run.log.some((e) => e.k === 'abyss') };
+});
+check('Crown of Two Thrones: lowers the bar to 4 and wakes an eligible build at once', cr.before === false && cr.need === 4 && cr.awake && cr.logged, JSON.stringify(cr));
+check('standard creatures still need level 5', ab.awake === true && ab.oneShort === false);
+
 // ── endings ──
 await start({ creature: 'hatchling', descent: 0 });
 let r = await finish({ heaven: 6, hell: 2, win: true, bosses: ['g_bloom', 'seraphim'] });

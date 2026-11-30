@@ -12,7 +12,7 @@ import { Player } from '../entities/Player';
 import { Combat } from '../systems/Combat';
 import { Director } from '../systems/Director';
 import { EnemyManager } from '../systems/EnemyManager';
-import { EvolutionSystem, type Offer } from '../systems/EvolutionSystem';
+import { ABYSS_ATTACK_LEVEL_EASY, EvolutionSystem, type Offer } from '../systems/EvolutionSystem';
 import { DEEDS, type DeedDef } from '../data/unlocks';
 import { FoodManager } from '../systems/FoodManager';
 import { FX } from '../systems/FX';
@@ -400,6 +400,7 @@ export class GameScene extends Phaser.Scene {
     const blessings = this.config.daily ? {} : meta.blessings;
     this.evo.heaven += v?.heaven ?? c.heaven ?? 0;
     this.evo.hell += v?.hell ?? c.hell ?? 0;
+    if (c.id === 'void_grub') this.evo.abyssNeed = ABYSS_ATTACK_LEVEL_EASY;
     this.run.rerolls += (c.rerolls ?? 0) + (blessings.fortune ?? 0);
     this.evo.luck += (blessings.favour ?? 0) * 0.3;
     const start = v ? [...v.start] : [...c.start];

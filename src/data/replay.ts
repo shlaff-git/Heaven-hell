@@ -64,7 +64,7 @@ export const VARIANTS: Record<string, VariantDef> = {
   imp_spawn: { name: 'Ember Spawn', desc: 'Starts with Hellfire Spit instead of Rending Claws.', start: ['fire_spit'], hell: 1 },
   rift_mite: { name: 'Blink Mite', desc: 'Starts with Blink: your dash teleports.', start: ['blink'] },
   golem_seed: { name: 'Iron Seed', desc: 'Starts with Iron Carapace instead of Thick Hide.', start: ['iron_shell'] },
-  void_grub: { name: 'Hollow Grub', desc: 'Starts with 3 Heaven + 3 Hell affinity, so cards from both realms keep coming. Even more fragile.', start: [], heaven: 3, hell: 3, hp: -15 },
+  void_grub: { name: 'Hollow Grub', desc: 'Starts with 3 Heaven + 3 Hell affinity, so cards from both realms keep coming. The Abyss still wakes at level 4 attacks. Even more fragile.', start: [], heaven: 3, hell: 3, hp: -15 },
 };
 
 

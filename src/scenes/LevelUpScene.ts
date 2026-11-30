@@ -5,7 +5,7 @@ import { Sfx } from '../core/Audio';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutions';
 import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
-import { ABYSS_ATTACK_LEVEL, EvolutionSystem, FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
+import { EvolutionSystem, FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
 import { button, dim, text } from '../ui/UI';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import type { GameScene } from './GameScene';
@@ -67,7 +67,7 @@ export class LevelUpScene extends Phaser.Scene {
     text(this, mx + mw + 6 * u, my + 3 * u, `${data.hell}`, 12 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [0, 0.5] });
     // the Abyss stirs once one realm's attack is at the waking level and the other's is close
     const ap = this.game2.evo.abyssProgress();
-    const stirs = Math.max(ap.heaven, ap.hell) >= ABYSS_ATTACK_LEVEL && Math.min(ap.heaven, ap.hell) >= ABYSS_ATTACK_LEVEL - 2;
+    const stirs = Math.max(ap.heaven, ap.hell) >= this.game2.evo.abyssNeed && Math.min(ap.heaven, ap.hell) >= this.game2.evo.abyssNeed - 2;
     const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : `HEAVEN  ·  affinity  ·  HELL${stirs ? '   (the Abyss stirs...)' : ''}`;
     text(this, W / 2, my + 18 * u, meterLabel, 10 * u, data.abyss ? '#c9a2ff' : '#8a7f98', { bold: true });
 
@@ -217,7 +217,7 @@ export class LevelUpScene extends Phaser.Scene {
       // the pick that completes the pair wakes the Abyss
       const ap = game.evo.abyssProgress();
       const wakes = !game.evo.abyssAwake && def.category === 'attack' && (def.affinity === 'heaven' || def.affinity === 'hell') && !offer.branchPick
-        && offer.nextLevel >= ABYSS_ATTACK_LEVEL && ap[def.affinity === 'heaven' ? 'hell' : 'heaven'] >= ABYSS_ATTACK_LEVEL;
+        && offer.nextLevel >= game.evo.abyssNeed && ap[def.affinity === 'heaven' ? 'hell' : 'heaven'] >= game.evo.abyssNeed;
       if (wakes) notes.push('✦ Wakes the Abyss');
       if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
       // combination hints only when you already own one of the pair (this evolution or its partner)

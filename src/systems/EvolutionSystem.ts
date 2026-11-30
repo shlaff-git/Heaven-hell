@@ -15,6 +15,8 @@ export const RARITY_WEIGHT: Record<Rarity, number> = { common: 100, rare: 48, ep
 export const RARITY_POTENCY: Record<Rarity, number> = { common: 0, rare: 0.12, epic: 0.25, legendary: 0.45 };
 /** The Abyss awakens once the creature has a Heaven attack and a Hell attack both at this level. */
 export const ABYSS_ATTACK_LEVEL = 5;
+/** the lower bar for creatures born near the Abyss (Void Grub) or wearing the Crown of Two Thrones */
+export const ABYSS_ATTACK_LEVEL_EASY = 4;
 
 export interface Offer {
   id: string;
@@ -69,6 +71,8 @@ export class EvolutionSystem {
   /** perks earned from epic / legendary picks, in order */
   perks: { id: string; perk: Perk }[] = [];
   heaven = 0;
+  /** attack level each realm needs before the Abyss wakes, for this run */
+  abyssNeed = ABYSS_ATTACK_LEVEL;
   hell = 0;
   abyss = 0;
   /** permanent run growth from Abyssal Hunger */
@@ -119,7 +123,7 @@ export class EvolutionSystem {
     }
     return out;
   }
-  get abyssAwake() { const p = this.abyssProgress(); return p.heaven >= ABYSS_ATTACK_LEVEL && p.hell >= ABYSS_ATTACK_LEVEL; }
+  get abyssAwake() { const p = this.abyssProgress(); return p.heaven >= this.abyssNeed && p.hell >= this.abyssNeed; }
 
   owned(): EvolutionDef[] { return this.order.map((id) => EVOLUTION_MAP[id]); }
 

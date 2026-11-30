@@ -43,7 +43,7 @@ export const CREATURES: CreatureDef[] = [
     stats: (s) => { s.maxHp += 30; s.armor += 0.08; s.moveSpeed *= 0.88; s.size += 0.12; }, start: ['thick_hide'], tint: 0xa8b0b8,
   },
   {
-    id: 'void_grub', name: 'Void Grub', desc: 'Born touching both realms (2 Heaven + 2 Hell affinity) with an extra reroll. The Abyss calls to it.', cost: 200,
+    id: 'void_grub', name: 'Void Grub', desc: 'Born touching both realms (2 Heaven + 2 Hell affinity) with an extra reroll. The Abyss calls to it: it wakes at level 4 attacks instead of 5.', cost: 200,
     stats: (s) => { s.maxHp -= 10; }, start: [], heaven: 2, hell: 2, rerolls: 1, tint: 0x9a7cff,
   },
 ];

@@ -4,7 +4,6 @@ import { Layout } from '../core/Layout';
 import { EVOLUTION_MAP } from '../data/evolutions';
 import { button, dim, formatTime, frame, text } from '../ui/UI';
 import { settingsToggles, SETTINGS_ROWS } from '../ui/SettingsPanel';
-import { ABYSS_ATTACK_LEVEL } from '../systems/EvolutionSystem';
 import { levelText } from '../data/evoTypes';
 import type { GameScene } from './GameScene';
 
@@ -49,7 +48,7 @@ export class PauseScene extends Phaser.Scene {
     text(this, bx, y + 15 * u, `HEAVEN ${ev.heaven}`, 11 * u, hex(AFFINITY_COLORS.heaven), { bold: true, origin: [0, 0.5] });
     text(this, bx + bw, y + 15 * u, `${ev.hell} HELL`, 11 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [1, 0.5] });
     const ap = ev.abyssProgress();
-    const abyss = ev.abyssAwake ? 'ABYSS AWAKE' : `Abyss: Heaven attack ${Math.min(ap.heaven, ABYSS_ATTACK_LEVEL)}/${ABYSS_ATTACK_LEVEL} · Hell attack ${Math.min(ap.hell, ABYSS_ATTACK_LEVEL)}/${ABYSS_ATTACK_LEVEL}`;
+    const abyss = ev.abyssAwake ? 'ABYSS AWAKE' : `Abyss: Heaven attack ${Math.min(ap.heaven, ev.abyssNeed)}/${ev.abyssNeed} · Hell attack ${Math.min(ap.hell, ev.abyssNeed)}/${ev.abyssNeed}`;
     text(this, W / 2, y + 15 * u, abyss, 10 * u, ev.abyssAwake ? hex(AFFINITY_COLORS.abyss) : '#8a7f98', { bold: true });
     y += balH + 10 * u;
 

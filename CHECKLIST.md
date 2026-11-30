@@ -31,7 +31,7 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] Synergies: 10 hidden combinations unlocked by owning both parents (Celestial Wings, Infernal Dragon, Vampiric Claws, Divine Healing, Toxic Tendrils, Hellfire Dive, Bone Fortress, Storm Herald, Crimson Choir, Event Horizon); guaranteed a card when first unlocked
 - [x] Mutually exclusive evolutions (Blink ↔ Burrower, Iron Carapace ↔ Skittering Legs) shown on cards
 - [x] Heaven/Hell affinity + build-dependent weighting (owned ×2.3, same affinity favoured, hybrids never blocked)
-- [x] Abyss: hidden third affinity awakens once a Heaven attack and a Hell attack both reach level 5 (was 4 + 4 picks); 5 Abyss evolutions incl. the Black Sun ultimate
+- [x] Abyss: hidden third affinity awakens once a Heaven attack and a Hell attack both reach level 5 (level 4 for the Void Grub or with the Crown of Two Thrones; was 4 + 4 picks); 5 Abyss evolutions incl. the Black Sun ultimate
 - [x] Visible modular mutations (registry of part builders; synergies restyle the parts they combine; body colour follows affinity incl. Abyss violet)
 - [x] 7 ultimates with cooldowns: Judgement, Infernal Howl, Legion of Light, Horde Call, Inferno Form (transformation), Ascension, Black Sun
 - [x] New systems: summoned allies (cherubs, imps, angels), spectral blades, poison stacks, holy shields, dash charges, stealth, cheat-death, teleport/burrow dashes, enemy pulls, evolution reaction hooks (kill/hit/hurt/heal/eat/dash/lethal)
