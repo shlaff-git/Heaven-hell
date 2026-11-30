@@ -71,6 +71,14 @@ check('Attuned in your own realm: +12% damage, +8% speed', r.home.att === 'home'
 check('Foreign realm: +15% damage taken', r.foreign.att === 'foreign' && r.foreign.taken === 1.15, JSON.stringify(r.foreign));
 check('Blood pools drain the holy and heal the infernal', r.bloodHoly < 0 && r.bloodInfernal > 0, JSON.stringify({ holy: r.bloodHoly, infernal: r.bloodInfernal }));
 check('Volcanic lava drifts and swells', r.lava.moved);
+const res = await page.evaluate(() => {
+  const g = window.__HH_GAME, ev = g.evo, out = {};
+  const hell = ev.hell, heaven = ev.heaven;
+  for (const n of [0, 3, 6, 10, 20, 40]) { ev.hell = n; out[n] = Math.round(g.env.heatResist() * 100); }
+  ev.hell = hell; ev.heaven = heaven;
+  return out;
+});
+check('affinity resistance has diminishing returns (no 90% from a few picks)', res[0] === 0 && res[3] >= 12 && res[3] <= 20 && res[6] <= 30 && res[10] === 35 && res[40] < 60, JSON.stringify(res));
 check('no runtime errors', errors.length === 0, errors.slice(0, 5).join('\n'));
 await browser.close();
 const passed = results.filter(Boolean).length;

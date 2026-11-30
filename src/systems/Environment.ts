@@ -66,8 +66,8 @@ export class Environment {
     return { speed: 1, dmg: 1 };
   }
 
-  heatResist() { return Math.min(0.9, this.sc.evo.hell * 0.15 + (this.sc.evo.level('inferno_form') ? 0.5 : 0)); }
-  radianceResist() { return Math.min(0.9, this.sc.evo.heaven * 0.15 + (this.sc.evo.level('ascension') ? 0.5 : 0)); }
+  heatResist() { return Math.min(0.9, affinityResist(this.sc.evo.hell) + (this.sc.evo.level('inferno_form') ? 0.5 : 0)); }
+  radianceResist() { return Math.min(0.9, affinityResist(this.sc.evo.heaven) + (this.sc.evo.level('ascension') ? 0.5 : 0)); }
 
   /** Fire on the ground that hurts the player (from magma brutes, geysers, embers). */
   addFire(x: number, y: number, r: number, dps: number, life: number) {
@@ -311,3 +311,9 @@ export class Environment {
     }
   }
 }
+
+/**
+ * Resistance from Heaven (radiance) or Hell (heat) affinity, with diminishing returns:
+ * 3 points ≈ 16%, 6 ≈ 26%, 10 = 35%, 20 ≈ 47%, never above 70% from affinity alone.
+ */
+export const affinityResist = (points: number) => (0.7 * Math.max(0, points)) / (Math.max(0, points) + 10);

@@ -46,7 +46,7 @@ Legend: [x] done & verified · [~] partial / foundation in place · [ ] not star
 - [x] Each biome: own ground, props, creature table, food table, hazards, points of interest, HP/damage scaling, XP richness
 - [x] World enlarged to 3200×4800; blended seams; off-screen scenery culling for phone performance
 - [x] Divine/Infernal cycle (100s): sunlight heals Heaven creatures (and Heaven-aligned you); darkness empowers demons (+speed/+damage); night overlay + HUD sun/moon
-- [x] Ambient heat (Blood Marsh, Volcanic Depths) and radiance (Cloud Kingdom, Crystal Paradise) hurt opposite-affinity builds; resistance from matching evolutions
+- [x] Ambient heat (Blood Marsh, Volcanic Depths) and radiance (Cloud Kingdom, Crystal Paradise) hurt opposite-affinity builds; resistance from matching affinity with diminishing returns (3 ≈ 16%, 10 = 35%, 20 ≈ 47%; Inferno Form / Ascension +50%; cap 90%)
 - [x] Pools: blood (slow + drain, heals demons), lava (burns), thin clouds (slow)
 - [x] 8 telegraphed hazards: pollen, holy sigils, lightning, crystal spikes, ash geysers, falling embers, meteors (leave lava — the ground changes), gales
 - [x] 13 new creatures (Cherubim Warden, Storm Seraph, Crystal Golem, Prism Wisp, Thorn Stalker, Bone Crow, Blood Leech, Bog Horror, Magma Brute, Flame Wyrmling, Lost Cherub, Stray Hellpup, Mimic) with new behaviours: healer, diver, tank (armour, fire trail, shatter), ambush, scavenger, charmable, lifesteal, slowing
