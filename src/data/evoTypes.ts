@@ -61,7 +61,7 @@ export interface EvolutionDef {
   excludes?: string[];
   /** synergy evolutions are hidden until discovered and get a SYNERGY ribbon */
   synergy?: boolean;
-  /** only offered once the Abyss has awakened (hybrid Heaven + Hell builds) */
+  /** only offered once the Abyss has awakened (a Heaven attack and a Hell attack both at level 5) */
   abyss?: boolean;
   /** boss relic: only ever offered as a boss reward */
   relic?: boolean;

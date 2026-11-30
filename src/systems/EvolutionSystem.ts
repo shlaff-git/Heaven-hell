@@ -13,8 +13,8 @@ export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 export const RARITY_WEIGHT: Record<Rarity, number> = { common: 100, rare: 48, epic: 20, legendary: 7 };
 /** Potency gained when a level is taken at a given rarity. Potency scales that evolution's effects. */
 export const RARITY_POTENCY: Record<Rarity, number> = { common: 0, rare: 0.12, epic: 0.25, legendary: 0.45 };
-/** Heaven and Hell picks needed (each) before the Abyss awakens. */
-export const ABYSS_THRESHOLD = 4;
+/** The Abyss awakens once the creature has a Heaven attack and a Hell attack both at this level. */
+export const ABYSS_ATTACK_LEVEL = 5;
 
 export interface Offer {
   id: string;
@@ -109,7 +109,17 @@ export class EvolutionSystem {
   potency(id: string) { return 1 + (this.potencyBonus[id] || 0); }
   /** recharge speed multiplier for an evolution's own attack (from Quickened / Exalted perks) */
   haste(id: string) { let h = 1; for (const p of this.perks) if (p.id === id && p.perk.haste) h += p.perk.haste; return h; }
-  get abyssAwake() { return this.heaven >= ABYSS_THRESHOLD && this.hell >= ABYSS_THRESHOLD; }
+  /** highest level among owned attacks of each realm (what the Abyss is waiting on) */
+  abyssProgress(): { heaven: number; hell: number } {
+    const out = { heaven: 0, hell: 0 };
+    for (const id of this.order) {
+      const d = EVOLUTION_MAP[id];
+      if (d.category !== 'attack' || (d.affinity !== 'heaven' && d.affinity !== 'hell')) continue;
+      out[d.affinity] = Math.max(out[d.affinity], this.level(id));
+    }
+    return out;
+  }
+  get abyssAwake() { const p = this.abyssProgress(); return p.heaven >= ABYSS_ATTACK_LEVEL && p.hell >= ABYSS_ATTACK_LEVEL; }
 
   owned(): EvolutionDef[] { return this.order.map((id) => EVOLUTION_MAP[id]); }
 

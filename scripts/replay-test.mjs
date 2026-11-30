@@ -28,6 +28,8 @@ const start = (cfg) => page.evaluate(async (cfg) => {
 // win (or lose) a run with a given affinity spread and bosses
 const finish = (o) => page.evaluate((o) => {
   const g = window.__HH.scene.getScene('Game');
+  // the Abyss wakes from a Heaven attack and a Hell attack both at level 5
+  if (o.awake) for (const id of ['halo_orbs', 'rending_claws']) { if (!g.evo.levels[id]) g.evo.order.push(id); g.evo.levels[id] = 5; }
   g.evo.heaven = o.heaven; g.evo.hell = o.hell; g.evo.abyss = o.abyss ?? 0;
   g.run.bossesDefeated = o.bosses ?? [];
   g.run.time = o.time ?? 600;
@@ -37,6 +39,26 @@ const finish = (o) => page.evaluate((o) => {
   g.endRun(o.win);
   return { ending: d.ending?.id ?? null, endingNew: d.endingNew, firstClear: d.firstClear, mastery: d.mastery, daily: d.dailyResult, essence: d.essenceEarned };
 }, o);
+
+// ── the Abyss: a Heaven attack and a Hell attack, both at level 5 ──
+await start({ creature: 'hatchling', descent: 0 });
+const ab = await page.evaluate(() => {
+  const g = window.__HH.scene.getScene('Game'), ev = g.evo, out = {};
+  const pick = (id, n) => { for (let i = 0; i < n; i++) g.applyChoice({ id, nextLevel: ev.level(id) + 1, rarity: 'common' }); };
+  ev.heaven = 6; ev.hell = 6;
+  out.picks = ev.abyssAwake;                       // lots of picks of each realm is no longer enough
+  pick('halo_orbs', 5); pick('rending_claws', 4);
+  out.oneShort = ev.abyssAwake;
+  pick('iron_shell', 5);                           // neutral, and not an attack
+  out.neutral = ev.abyssAwake;
+  pick('rending_claws', 1);
+  out.awake = ev.abyssAwake;
+  out.logged = g.run.log.some((e) => e.k === 'abyss');
+  return out;
+});
+check('Abyss: affinity picks alone no longer wake it', ab.picks === false);
+check('Abyss: a Heaven attack at 5 and a Hell attack at 4 is not enough', ab.oneShort === false && ab.neutral === false);
+check('Abyss: both attacks at level 5 wake it (and it is logged)', ab.awake === true && ab.logged === true, JSON.stringify(ab));
 
 // ── endings ──
 await start({ creature: 'hatchling', descent: 0 });
@@ -52,10 +74,10 @@ await start({ creature: 'hatchling', descent: 0 });
 r = await finish({ heaven: 5, hell: 5, win: true });
 check('balanced victory → THE GREY ACCORD', r.ending === 'twilight', r.ending);
 await start({ creature: 'hatchling', descent: 0 });
-r = await finish({ heaven: 5, hell: 4, abyss: 3, win: true });
+r = await finish({ heaven: 5, hell: 4, abyss: 3, awake: true, win: true });
 check('Abyss awake + 3 abyss picks → secret UNMADE', r.ending === 'abyss', r.ending);
 await start({ creature: 'hatchling', descent: 0 });
-r = await finish({ heaven: 5, hell: 4, abyss: 3, win: true });
+r = await finish({ heaven: 5, hell: 4, abyss: 3, awake: true, win: true });
 check('repeat ending is not new', r.ending === 'abyss' && !r.endingNew, JSON.stringify(r));
 await start({ creature: 'hatchling', descent: 0 });
 r = await finish({ heaven: 5, hell: 1, win: false });

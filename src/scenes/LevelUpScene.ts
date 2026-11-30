@@ -5,7 +5,7 @@ import { Sfx } from '../core/Audio';
 import { SaveManager } from '../core/SaveManager';
 import { EVOLUTION_MAP, SYNERGIES_OF, type EvolutionDef } from '../data/evolutions';
 import { levelText, type BranchKey, type BranchOption } from '../data/evoTypes';
-import { EvolutionSystem, FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
+import { ABYSS_ATTACK_LEVEL, EvolutionSystem, FILLERS, RARITY_POTENCY, type Offer } from '../systems/EvolutionSystem';
 import { button, dim, text } from '../ui/UI';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import type { GameScene } from './GameScene';
@@ -65,8 +65,10 @@ export class LevelUpScene extends Phaser.Scene {
     if (data.abyss) { g.lineStyle(2 * u, AFFINITY_COLORS.abyss, 1).strokeRoundedRect(mx - 4 * u, my - 4 * u, mw + 8 * u, 14 * u, 6 * u); }
     text(this, mx - 6 * u, my + 3 * u, `${data.heaven}`, 12 * u, hex(AFFINITY_COLORS.heaven), { bold: true, origin: [1, 0.5] });
     text(this, mx + mw + 6 * u, my + 3 * u, `${data.hell}`, 12 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [0, 0.5] });
-    const need = Math.max(0, 4 - data.heaven) + Math.max(0, 4 - data.hell);
-    const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : `HEAVEN  ·  affinity  ·  HELL${need <= 3 ? '   (the Abyss stirs...)' : ''}`;
+    // the Abyss stirs once one realm's attack is at the waking level and the other's is close
+    const ap = this.game2.evo.abyssProgress();
+    const stirs = Math.max(ap.heaven, ap.hell) >= ABYSS_ATTACK_LEVEL && Math.min(ap.heaven, ap.hell) >= ABYSS_ATTACK_LEVEL - 2;
+    const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : `HEAVEN  ·  affinity  ·  HELL${stirs ? '   (the Abyss stirs...)' : ''}`;
     text(this, W / 2, my + 18 * u, meterLabel, 10 * u, data.abyss ? '#c9a2ff' : '#8a7f98', { bold: true });
 
     const rerolls = this.game2.run.rerolls;
@@ -212,6 +214,11 @@ export class LevelUpScene extends Phaser.Scene {
     const perk = def ? EvolutionSystem.perkOf(def, rarity) : null;
     if (def) {
       const notes: string[] = [];
+      // the pick that completes the pair wakes the Abyss
+      const ap = game.evo.abyssProgress();
+      const wakes = !game.evo.abyssAwake && def.category === 'attack' && (def.affinity === 'heaven' || def.affinity === 'hell') && !offer.branchPick
+        && offer.nextLevel >= ABYSS_ATTACK_LEVEL && ap[def.affinity === 'heaven' ? 'hell' : 'heaven'] >= ABYSS_ATTACK_LEVEL;
+      if (wakes) notes.push('✦ Wakes the Abyss');
       if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
       // combination hints only when you already own one of the pair (this evolution or its partner)
       const ownSelf = game.evo.level(def.id) > 0;
@@ -231,7 +238,7 @@ export class LevelUpScene extends Phaser.Scene {
       if (!offer.branchPick && !notes.length && !perk) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
       if (footer) {
-        const ft = text(this, -w / 2 + 18 * u, footBottom, footer, 12 * u, syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u });
+        const ft = text(this, -w / 2 + 18 * u, footBottom, footer, 12 * u, wakes ? hex(AFFINITY_COLORS.abyss) : syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u });
         c.add(ft);
         footBottom -= ft.height + 3 * u;
       }

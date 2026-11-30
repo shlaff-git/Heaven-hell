@@ -677,7 +677,7 @@ export const EVOLUTIONS: EvolutionDef[] = [
   {
     id: 'kings_crown', name: 'Crown of Two Thrones', category: 'passive', affinity: 'abyss', rarity: 'legendary', maxLevel: 1, relic: true,
     icon: 'ic_twocrown', part: 'two_crown', flavor: 'Half gold, half brimstone. Whoever wears it rules both realms, and neither.',
-    levels: ['RELIC: counts as +2 Heaven and +2 Hell affinity (awakening the Abyss sooner), +15% damage, +15% max health'],
+    levels: ['RELIC: counts as +2 Heaven and +2 Hell affinity, +15% damage, +15% max health'],
     apply: (s) => { s.damage *= 1.15; s.maxHp *= 1.15; },
     hooks: { onChoose: (sc) => { sc.evo.heaven += 2; sc.evo.hell += 2; } },
   },

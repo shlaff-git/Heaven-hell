@@ -129,7 +129,7 @@ export class CodexScene extends Phaser.Scene {
       ['HEAVEN', AFFINITY_COLORS.heaven, (e) => e.affinity === 'heaven' && !e.synergy && !e.relic],
       ['HELL', AFFINITY_COLORS.hell, (e) => e.affinity === 'hell' && !e.synergy && !e.relic],
       ['NEUTRAL', AFFINITY_COLORS.neutral, (e) => e.affinity === 'neutral' && !e.synergy && !e.relic],
-      ['ABYSS', AFFINITY_COLORS.abyss, (e) => e.affinity === 'abyss' && !e.synergy && !e.relic, 'Wakes when a creature carries 4+ Heaven and 4+ Hell evolutions'],
+      ['ABYSS', AFFINITY_COLORS.abyss, (e) => e.affinity === 'abyss' && !e.synergy && !e.relic, 'Wakes when a Heaven attack and a Hell attack both reach level 5'],
       ['BOSS RELICS', 0xffd23a, (e) => !!e.relic, 'Dropped by the realm bosses and the Fallen King'],
     ];
     const tile = 58 * u, gap = 10 * u;
@@ -189,7 +189,7 @@ export class CodexScene extends Phaser.Scene {
     if (SEALED_BY[def.id] && !EvolutionSystem.unlocked(def.id)) return `Sealed. ${SEALED_BY[def.id].label} to unseal it.`;
     if (def.relic) return 'Dropped by a boss as its spoils.';
     if (def.synergy) return 'Own both of its halves in one run.';
-    if (def.abyss) return 'Appears once the Abyss wakes in a run.';
+    if (def.abyss) return 'Appears once the Abyss wakes: raise a Heaven attack and a Hell attack to level 5 in the same run.';
     return 'Waiting to be offered in a run.';
   }
 

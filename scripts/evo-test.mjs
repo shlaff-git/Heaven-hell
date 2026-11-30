@@ -44,7 +44,7 @@ const result = await page.evaluate(async () => {
   for (const def of EVOLUTIONS) {
     for (const br of def.branch ? ['a', 'b'] : [undefined]) {
       const g = await fresh();
-      if (def.abyss) { g.evo.heaven = 4; g.evo.hell = 4; }
+      if (def.abyss) for (const id of ['halo_orbs', 'rending_claws']) for (let i = 1; i <= 5; i++) g.applyChoice({ id, nextLevel: i, rarity: 'common' });
       for (const r of def.requires ?? []) g.applyChoice({ id: r, nextLevel: 1, rarity: 'common' });
       const before = snap(g);
       for (let i = 0; i < def.maxLevel; i++) g.applyChoice({ id: def.id, nextLevel: i + 1, rarity: 'common' }, br);

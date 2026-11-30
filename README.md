@@ -87,7 +87,7 @@ src/
 - **Rarity rolls**: each card rolls common/rare/epic/legendary (never below the evolution's base rarity). Rarer picks add *potency* (+12/+25/+45%) that scales everything that evolution does, including its hooks; epic and legendary picks also grant a perk (`data/perks.ts`). Cards show the real before/after numbers.
 - **Specialisations**: `branch: { at, options }` — at that level the player picks one of two permanent paths.
 - **Synergies**: `synergy: true` + `requires: [a, b]` — hidden until both parents are owned, then guaranteed a card.
-- **Abyss**: `abyss: true` — offered once the creature has 4+ Heaven and 4+ Hell picks.
+- **Abyss**: `abyss: true` — offered once the creature has a Heaven attack and a Hell attack both at level 5 (`ABYSS_ATTACK_LEVEL`).
 - **Hooks**: `hooks: { onKill, onHit, onHurt, onHeal, onEat, onDashStart, onDashEnd, onLethal, modifyDamage, tick, onChoose }`.
 
 ### Adding an evolution
