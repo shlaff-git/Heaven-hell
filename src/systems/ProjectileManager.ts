@@ -40,9 +40,10 @@ export class ProjectileManager {
     return p;
   }
 
-  enemyShot(x: number, y: number, angle: number, speed: number, damage: number, texture: string) {
+  enemyShot(x: number, y: number, angle: number, speed: number, damage: number, texture: string, by = '') {
     const p = this.get();
     p.kind = 'enemy';
+    p.by = by;
     p.x = x; p.y = y;
     p.vx = Math.cos(angle) * speed; p.vy = Math.sin(angle) * speed;
     p.damage = damage;
@@ -85,7 +86,7 @@ export class ProjectileManager {
       if (p.kind === 'enemy') {
         const d = Math.hypot(pl.x - p.x, pl.y - p.y);
         if (d < p.r + pl.radius * 0.85) {
-          sc.combat.hurtPlayer(p.damage, p.x, p.y);
+          sc.combat.hurtPlayer(p.damage, p.x, p.y, p.by);
           sc.fx.burst(p.x, p.y, 0x9fdcff, 6);
           this.release(p, i);
         }

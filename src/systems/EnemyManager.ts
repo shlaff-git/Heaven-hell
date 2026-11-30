@@ -245,7 +245,7 @@ export class EnemyManager {
               if (e.shotTimer < 0.35) e.sprite.setScale(e.baseScale * (1 + (0.35 - Math.max(0, e.shotTimer)) * 0.5));
               if (e.shotTimer <= 0) {
                 e.shotTimer = shot.cooldown * Phaser.Math.FloatBetween(0.85, 1.15);
-                sc.projectiles.enemyShot(e.x, e.y, Math.atan2(dy, dx), shot.speed, shot.damage * (e.damage > 0 ? e.damage / e.def.damage : 1) * cyc.dmg, shot.texture);
+                sc.projectiles.enemyShot(e.x, e.y, Math.atan2(dy, dx), shot.speed, shot.damage * (e.damage > 0 ? e.damage / e.def.damage : 1) * cyc.dmg, shot.texture, e.def.id);
                 e.sprite.setScale(e.baseScale);
               }
             }
@@ -389,7 +389,7 @@ export class EnemyManager {
         if (p.dashing && sc.weapons.ramLevel > 0) sc.weapons.ram(e);
         else if (e.damage > 0 && e.stun <= 0 && e.fear <= 0 && p.hidden <= 0) {
           const before = p.hp;
-          sc.combat.hurtPlayer(e.damage * cyc.dmg, e.x, e.y);
+          sc.combat.hurtPlayer(e.damage * cyc.dmg, e.x, e.y, e.def.id);
           const dealt = before - p.hp;
           if (dealt > 0) {
             if (e.def.lifesteal) { e.hp = Math.min(e.maxHp * 1.5, e.hp + dealt * e.def.lifesteal); sc.fx.burst(e.x, e.y, 0xff2a3a, 5); }

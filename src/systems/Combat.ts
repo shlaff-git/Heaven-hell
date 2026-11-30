@@ -114,7 +114,8 @@ export class Combat {
     if (wasBoss) sc.onBossDefeated(def, x, y);
   }
 
-  hurtPlayer(amount: number, sx: number, sy: number) {
+  /** `by`: enemy id, or '~label' for the land itself (recorded as the cause of death) */
+  hurtPlayer(amount: number, sx: number, sy: number, by = '') {
     const sc = this.sc;
     const p = sc.player;
     if (!p.alive || p.invuln > 0 || p.hurtCooldown > 0) return;
@@ -149,7 +150,7 @@ export class Combat {
     if (p.hp <= 0) {
       let saved = false;
       sc.evo.each('onLethal', (h, l) => { if (!saved) saved = h(sc, l); });
-      if (!saved) { p.hp = 0; sc.onPlayerDeath(); return; }
+      if (!saved) { p.hp = 0; sc.run.killer = by || '~hazard'; sc.onPlayerDeath(); return; }
     }
     sc.evo.each('onHurt', (h, l) => h(sc, l, dmg, sx, sy));
   }

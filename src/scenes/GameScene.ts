@@ -80,7 +80,13 @@ export interface RunState {
   /** this run is today's Daily Rite */
   daily: string | null;
   variant: boolean;
+  /** what killed the player: an enemy id, or '~kind' for the land itself */
+  killer: string;
+  /** what happened when, for the results screen's timeline */
+  log: RunEvent[];
 }
+
+export type RunEvent = { t: number; k: 'evo' | 'form' | 'abyss' | 'boss' | 'biome'; id?: string; lv?: number };
 
 export interface RunSummary {
   victory: boolean;
@@ -175,7 +181,7 @@ export class GameScene extends Phaser.Scene {
     this.run = {
       time: 0, level: 1, xp: 0, xpNext: xpFor(1), kills: 0, eaten: 0, combo: 0, comboTimer: 0, damageDealt: 0, damageTaken: 0,
       essence: 0, bossSpawned: false, bossDefeated: false, discoveries: [], ultsCast: 0, rareEaten: 0, rerolls: 1, banishes: 2, hookState: {}, announced: [],
-      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature, daily: daily?.key ?? null, variant: this.config.variant,
+      mods: { maxHp: 1, damage: 1, xpGain: 1, attackSpeed: 1, moveSpeed: 1, dashCharges: 0, shieldCharges: 0 }, timed: [], poisUsed: 0, charmed: 0, alphas: 0, biomesVisited: [], deepest: 0, trialLeft: 0, natureKills: 0, bossesDefeated: [], descentTier: this.config.descent, creature: this.config.creature, daily: daily?.key ?? null, variant: this.config.variant, killer: '', log: [],
     };
 
     this.world = buildWorld(this);
@@ -470,6 +476,7 @@ export class GameScene extends Phaser.Scene {
     const formBefore = formOf(this.evo.levels);
     this.evo.choose(def.id, offer.rarity, branch);
     if (SaveManager.discover(def.id)) this.run.discoveries.push(def.id);
+    this.logEvent({ k: 'evo', id: def.id, lv: this.evo.level(def.id) });
     def.hooks?.onChoose?.(this, this.evo.level(def.id));
     this.refreshStats();
     p.visual.setBuild(this.evo.buildInfo());
@@ -478,6 +485,7 @@ export class GameScene extends Phaser.Scene {
     const formAfter = formOf(this.evo.levels);
     if (formAfter > formBefore) {
       // body-shape milestone: a bigger moment than a normal evolution
+      this.logEvent({ k: 'form', id: FORMS[formAfter].name });
       this.hud?.toast(`YOUR FORM GROWS: ${FORMS[formAfter].name.toUpperCase()}`, '#ffe9a0', 2);
       this.fx.ring(p.x, p.y, 10, 160, 0xffffff, 0.8);
       this.fx.glow(p.x, p.y, 110, 0xffe9a0, 0.8, 0.9);
@@ -489,6 +497,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (!wasAwake && this.evo.abyssAwake) {
       if (!SaveManager.data.meta.abyssAwakened) { SaveManager.data.meta.abyssAwakened = true; SaveManager.save(); }
+      this.logEvent({ k: 'abyss' });
       Sfx.abyss(); Haptics.pulse([40, 60, 120]);
       this.hud?.toast('THE ABYSS AWAKENS', '#c9a2ff', 2);
       this.fx.ring(p.x, p.y, 10, 220, 0x8a5cff, 1);
@@ -534,6 +543,7 @@ export class GameScene extends Phaser.Scene {
     meta.bosses[def.id] = (meta.bosses[def.id] || 0) + 1;
     SaveManager.save();
     this.run.bossesDefeated.push(def.id);
+    this.logEvent({ k: 'boss', id: def.id });
     this.fx.ring(x, y, 20, 400, 0xffe9a0, 1.2);
     this.fx.ring(x, y, 20, 300, 0x8a5cff, 1);
     this.fx.burst(x, y, 0xffe9a0, 60, true);
@@ -573,6 +583,16 @@ export class GameScene extends Phaser.Scene {
     Sfx.relic();
     this.scene.pause();
     this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title: `SPOILS OF ${bossTitle.replace('THE ', '')}`, special: true });
+  }
+
+  /** record a moment for the results timeline (bounded, so long runs stay small) */
+  logEvent(e: Omit<RunEvent, 't'>) {
+    const log = this.run.log;
+    if (log.length >= 600) return;
+    const last = log[log.length - 1];
+    // brushing along a border: fold quick back-and-forth into one entry
+    if (e.k === 'biome' && last?.k === 'biome' && this.run.time - last.t < 3) { last.id = e.id; return; }
+    log.push({ t: Math.round(this.run.time * 10) / 10, ...e });
   }
 
   onPlayerDeath() {
@@ -743,6 +763,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (!r.biomesVisited.includes(biome.id)) r.biomesVisited.push(biome.id);
       r.deepest = Math.max(r.deepest, biome.depth);
+      this.logEvent({ k: 'biome', id: biome.id });
       this.biome = biome;
     }
 

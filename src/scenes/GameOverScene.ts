@@ -8,8 +8,9 @@ import { EVOLUTION_MAP } from '../data/evolutions';
 import { PlayerVisual } from '../gfx/PlayerVisual';
 import { Progression } from '../meta/Progression';
 import { ENEMY_MAP } from '../data/enemies';
-import { button, formatTime, realmBackdrop, text } from '../ui/UI';
-import type { RunSummary } from './GameScene';
+import { button, formatTime, frame, realmBackdrop, text } from '../ui/UI';
+import { BIOME_MAP } from '../data/biomes';
+import type { RunEvent, RunSummary } from './GameScene';
 import { ENDINGS, MASTERY_REWARDS, MASTERY_STEPS, dailySetup } from '../data/replay';
 import { CREATURES, CREATURE_MAP } from '../data/meta';
 
@@ -41,42 +42,34 @@ export class GameOverScene extends Phaser.Scene {
     const line = end ? end.line : DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)];
     const lineT = text(this, W / 2, y, line, 14 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u, origin: [0.5, 0], stroke: true }).setDepth(10);
 
-    // the creature you became (smaller when the build is huge, so the page still fits)
-    const compact = H / u < 760;
-    const big = data.order.length > 24;
-    const vScale = (compact ? 2.9 : 3.6) * (big ? 0.78 : 1) * u;
-    y += lineT.height + 30 * vScale / u * u;
-    const glow = this.add.image(W / 2, y, 'soft').setDisplaySize(190 * u, 190 * u).setTint(data.build.hell > data.build.heaven ? 0xff5a3a : 0xffe9a0).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
+    // ── hero: the creature you became, beside the numbers ──
+    const cw = Math.min(W - 24 * u, 420 * u), x0 = (W - cw) / 2;
+    y += lineT.height + 14 * u;
+    const heroH = 124 * u;
+    frame(this, x0, y, cw, heroH, end ? end.color : 0x6a3a4a, u);
+    const vw = Math.min(140 * u, cw * 0.38);
+    const vx = x0 + vw / 2 + 6 * u, vy = y + heroH / 2;
+    const glow = this.add.image(vx, vy, 'soft').setDisplaySize(150 * u, 150 * u).setTint(data.build.hell > data.build.heaven ? 0xff5a3a : 0xffe9a0).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 1200, yoyo: true, repeat: -1 });
-    this.visual = new PlayerVisual(this, W / 2, y);
+    this.visual = new PlayerVisual(this, vx, vy);
     this.visual.setBuild(data.build);
-    this.visual.root.setScale(vScale);
-    y += 24 * vScale / u * u;
-
-    // stats
+    this.visual.root.setScale((data.order.length > 24 ? 1.6 : 1.9) * u);
     const stats: [string, string, boolean?][] = [
       ['Survived', formatTime(r.time), data.newBestTime], ['Level', String(r.level), data.newBestLevel],
-      ['Slain', String(r.kills)], ['Eaten', String(r.eaten)],
-      ['Damage', compactNum(r.damageDealt)], ['Evolutions', String(data.order.length)],
+      ['Slain', String(r.kills)], ['Damage', compactNum(r.damageDealt)],
+      ['Evolutions', String(data.order.length)], ['Eaten', String(r.eaten)],
       ['Biomes', `${r.biomesVisited.length} / 8`], ['Shrines & relics', String(r.poisUsed + r.charmed)],
     ];
-    const colW = Math.min(W - 40 * u, 360 * u) / 2;
-    const sx = W / 2 - colW;
+    const sx = x0 + vw + 8 * u, sw = cw - vw - 20 * u, colW = sw / 2, rowH = (heroH - 16 * u) / 4;
     stats.forEach(([k, v, best], i) => {
-      const cx = sx + (i % 2) * colW, cy = y + Math.floor(i / 2) * (compact ? 21 : 24) * u;
-      text(this, cx + 8 * u, cy, k, 13 * u, '#9a8fa8', { origin: [0, 0.5] });
-      text(this, cx + colW - 12 * u, cy, v + (best ? ' ★' : ''), 14 * u, best ? '#ffe27a' : '#f3e6c4', { bold: true, origin: [1, 0.5] });
+      const cx = sx + (i % 2) * colW, cy = y + 8 * u + Math.floor(i / 2) * rowH;
+      text(this, cx, cy + rowH * 0.36, v + (best ? ' ★' : ''), 16 * u, best ? '#ffe27a' : '#f3e6c4', { title: true, origin: [0, 0.5] });
+      text(this, cx, cy + rowH * 0.78, k.toUpperCase(), 8.5 * u, '#8a7f98', { bold: true, origin: [0, 0.5] });
     });
-    y += Math.ceil(stats.length / 2) * (compact ? 21 : 24) * u + 8 * u;
-    if (!data.victory) {
-      const k = Math.min(1, (r.bossesDefeated?.length ?? 0) / 10);
-      const bw = Math.min(W - 60 * u, 320 * u);
-      const g = this.add.graphics();
-      g.fillStyle(0x000000, 0.6).fillRoundedRect(W / 2 - bw / 2, y, bw, 8 * u, 4 * u);
-      g.fillGradientStyle(0x8a5cff, 0xe8c66a, 0x8a5cff, 0xe8c66a, 1).fillRect(W / 2 - bw / 2, y, bw * k, 8 * u);
-      text(this, W / 2, y + 20 * u, `${Math.round(k * 100)}% of the way to the Archfiend`, 11 * u, '#9a8fa8');
-      y += 40 * u;
-    }
+    y += heroH + 10 * u;
+
+    // ── timeline: what happened when; drag along it to relive the run ──
+    y += this.timeline(data, x0, y, cw, u) + 10 * u;
 
     // everything below the icons is laid out first, so the icons can shrink to fit the space that is left
     const bw = Math.min(W - 60 * u, 320 * u), bh = 58 * u;
@@ -135,7 +128,6 @@ export class GameOverScene extends Phaser.Scene {
     for (const n of unlockedNow) notes.push(`${n} unlocked!`);
     const newTrophies = Progression.claimableTrophies();
     if (newTrophies.length) notes.push(`${newTrophies.length} trophy reward${newTrophies.length > 1 ? 's' : ''} to claim in the Sanctum`);
-    if (r.bossesDefeated.length && !data.victory) notes.push(`Bosses slain: ${r.bossesDefeated.map((b) => ENEMY_MAP[b].name.replace('The ', '')).join(', ')}`);
     if (notes.length) add(text(this, W / 2, 0, notes.join('\n'), 12 * u, '#ffd27a', { bold: true, wrap: W - 40 * u }));
     // discoveries: what this run unsealed for future runs
     const unsealed = data.unsealed ?? [];
@@ -148,7 +140,110 @@ export class GameOverScene extends Phaser.Scene {
     return out;
   }
 
+  /** The run as a strip: biome colours over time, bosses and turning points above, evolution picks below. */
+  private timeline(data: RunSummary, x0: number, y0: number, w: number, u: number): number {
+    const r = data.run, log = r.log ?? [];
+    const h = 112 * u;
+    frame(this, x0, y0, w, h, 0x4a3a5a, u);
+    text(this, x0 + 16 * u, y0 + 16 * u, 'THE RUN', 12 * u, '#e8c66a', { title: true, origin: [0, 0.5] });
+    const cause = data.victory ? `${data.ending?.title ?? 'Victory'} at ${formatTime(r.time)}` : `${killerName(r.killer)} at ${formatTime(r.time)}`;
+    text(this, x0 + w - 16 * u, y0 + 16 * u, cause, 11 * u, data.victory ? '#ffe27a' : '#ff8a7a', { bold: true, origin: [1, 0.5] });
+    const ax0 = x0 + 18 * u, ax1 = x0 + w - 30 * u, T = Math.max(1, r.time);
+    const X = (t: number) => ax0 + (ax1 - ax0) * Math.min(1, Math.max(0, t / T));
+    const markY = y0 + 38 * u, bandY = y0 + 52 * u, bandH = 10 * u, tickY = bandY + bandH;
+    const g = this.add.graphics();
+    // biome band
+    const biomes = log.filter((e) => e.k === 'biome');
+    g.fillStyle(0x0b0812, 1).fillRoundedRect(ax0, bandY, ax1 - ax0, bandH, 3 * u);
+    biomes.forEach((e, i) => {
+      const b = BIOME_MAP[e.id!]; if (!b) return;
+      const a = X(e.t), z = X(i + 1 < biomes.length ? biomes[i + 1].t : T);
+      g.fillStyle(bright(b.color), 0.95).fillRect(a, bandY, Math.max(1, z - a), bandH);
+    });
+    g.lineStyle(1.5 * u, 0x6a5a80, 1).strokeRoundedRect(ax0, bandY, ax1 - ax0, bandH, 3 * u);
+    // evolution picks: a long tick for something new, a short one for a level
+    for (const e of log) {
+      if (e.k !== 'evo') continue;
+      const def = EVOLUTION_MAP[e.id!]; if (!def) continue;
+      const x = X(e.t), c = AFFINITY_COLORS[def.affinity];
+      g.lineStyle(1.5 * u, c, e.lv === 1 ? 1 : 0.55).lineBetween(x, tickY + 2 * u, x, tickY + (e.lv === 1 ? 12 : 6) * u);
+      if (e.lv === 1) g.fillStyle(c, 1).fillCircle(x, tickY + 13 * u, 1.8 * u);
+    }
+    // turning points
+    for (const e of log) {
+      const x = X(e.t);
+      if (e.k === 'boss') {
+        const d = 6 * u;
+        g.fillStyle(0xffd27a, 1).fillTriangle(x - d, markY, x, markY - d, x + d, markY).fillTriangle(x - d, markY, x, markY + d, x + d, markY);
+        g.lineStyle(1 * u, 0xffd27a, 0.5).lineBetween(x, markY + d, x, bandY);
+      } else if (e.k === 'abyss') {
+        g.lineStyle(2 * u, AFFINITY_COLORS.abyss, 1).strokeCircle(x, markY, 5 * u);
+      } else if (e.k === 'form') {
+        g.fillStyle(0xffffff, 0.9).fillTriangle(x - 4 * u, markY + 3 * u, x, markY - 4 * u, x + 4 * u, markY + 3 * u);
+      }
+    }
+    // the end: a crown or a cross
+    text(this, ax1 + 12 * u, bandY + bandH / 2, data.victory ? '♛' : '✝', 16 * u, data.victory ? '#ffe27a' : '#ff6a5a', { bold: true });
+    text(this, ax0, tickY + 22 * u, '0:00', 9 * u, '#6a5f78', { bold: true, origin: [0, 0.5] });
+    text(this, ax1, tickY + 22 * u, formatTime(r.time), 9 * u, '#6a5f78', { bold: true, origin: [1, 0.5] });
+    const toArch = Math.round(Math.min(1, (r.bossesDefeated?.length ?? 0) / 10) * 100);
+    const idle = !log.length ? 'No record of this run' : data.victory ? 'Drag along the run to relive it' : `${toArch}% of the way to the Archfiend · drag to relive the run`;
+    const info = text(this, x0 + w / 2, y0 + h - 16 * u, idle, 11 * u, '#8a7f98', { bold: true, wrap: w - 24 * u });
+    const cur = this.add.graphics();
+    const PRIO: Record<RunEvent['k'], number> = { boss: 5, abyss: 4, form: 3, evo: 1, biome: 2 };
+    const pick = (px: number) => {
+      let best: RunEvent | null = null, bs = Infinity;
+      for (const e of log) {
+        const s = Math.abs(X(e.t) - px) - PRIO[e.k] * 3 * u - (e.k === 'evo' && e.lv === 1 ? 3 * u : 0);
+        if (s < bs) { bs = s; best = e; }
+      }
+      if (!best) return;
+      const x = X(best.t);
+      cur.clear().lineStyle(1.5 * u, 0xffffff, 0.8).lineBetween(x, markY - 9 * u, x, tickY + 15 * u);
+      const [msg, col] = describe(best);
+      info.setText(`${formatTime(best.t)} · ${msg}`).setColor(col);
+    };
+    const zone = this.add.zone(x0 + w / 2, y0 + h / 2, w, h).setInteractive();
+    let held = false;
+    zone.on('pointerdown', (p: Phaser.Input.Pointer) => { held = true; pick(p.x); });
+    zone.on('pointermove', (p: Phaser.Input.Pointer) => { if (held || !p.wasTouch) pick(p.x); });
+    zone.on('pointerup', () => { held = false; });
+    zone.on('pointerout', () => { held = false; });
+    return h;
+  }
+
   update(_t: number, dms: number) {
     this.visual?.update(dms / 1000, false, 1, 1, 0);
   }
+}
+
+const HAZARDS: Record<string, string> = {
+  hazard: 'Slain by the land', heat: 'Burned by the heat', radiance: 'Burned by holy radiance', pollen: 'Choked by pollen', sigil: 'Struck by a sigil',
+  lightning: 'Struck by lightning', spike: 'Impaled', geyser: 'Scalded by a geyser', ember: 'Burned by embers', meteor: 'Crushed by a meteor',
+  blood: 'Drowned in the blood marsh', lava: 'Melted in lava', fire: 'Burned by ground fire', vent: 'Caught in an eruption',
+};
+function killerName(id: string | undefined): string {
+  if (!id) return 'Devoured';
+  if (id.startsWith('~')) return HAZARDS[id.slice(1)] ?? 'Slain by the land';
+  const e = ENEMY_MAP[id];
+  return e ? `Slain by ${e.boss ? e.name : e.name.replace(/^The /, 'the ')}` : 'Devoured';
+}
+function describe(e: RunEvent): [string, string] {
+  switch (e.k) {
+    case 'boss': return [`${ENEMY_MAP[e.id!]?.name ?? 'A boss'} falls`, '#ffd27a'];
+    case 'abyss': return ['The Abyss awakens', hex(AFFINITY_COLORS.abyss)];
+    case 'form': return [`Your form grows: ${e.id}`, '#ffffff'];
+    case 'biome': return [`Entered ${BIOME_MAP[e.id!]?.name ?? 'new ground'}`, hex(bright(BIOME_MAP[e.id!]?.color ?? 0xcbbfd8))];
+    case 'evo': {
+      const d = EVOLUTION_MAP[e.id!];
+      return [e.lv === 1 ? `Evolved ${d?.name}` : `${d?.name} → level ${e.lv}`, hex(AFFINITY_COLORS[d?.affinity ?? 'neutral'])];
+    }
+  }
+}
+
+/** lift dark ground colours so every biome reads on the strip */
+function bright(c: number): number {
+  const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, m = Math.max(r, g, b, 1);
+  const k = Math.max(1, 175 / m);
+  return (Math.min(255, Math.round(r * k)) << 16) | (Math.min(255, Math.round(g * k)) << 8) | Math.min(255, Math.round(b * k));
 }

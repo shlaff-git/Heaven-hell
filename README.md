@@ -32,6 +32,7 @@ node scripts/rarity-test.mjs          # rarity potency, card previews, epic/lege
 node scripts/sanctum-test.mjs         # constellation gating, trophies + rewards, boons in runs, Codex world
 node scripts/replay-test.mjs          # endings, Descent ladder first clears, creature mastery, Daily Rite seeding
 node scripts/progression-test.mjs     # fresh-save gating: starting pool, rarity cap, deeds that unseal evolutions / modes
+node scripts/ui-test.mjs              # run log, cause of death, results timeline scrubbing, hatchery egg picking
 node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
 node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
 ```

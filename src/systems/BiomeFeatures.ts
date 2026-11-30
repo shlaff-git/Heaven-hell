@@ -301,7 +301,7 @@ export class BiomeFeatures {
     sc.fx.burst(f.x, f.y, 0xff6a1a, 22, true);
     sc.fx.ring(f.x, f.y, 10, f.r, 0xff6a1a, 0.35);
     for (let i = 0; i < 6; i++) sc.fx.sprite('soft', f.x, f.y, { life: 0.6, s0: 0.6, s1: 1.2, tint: 0xff5a1a, alpha: 0.7, vx: (Math.random() - 0.5) * 80, vy: -80 - Math.random() * 80 });
-    if (playerDist < f.r + p.radius * 0.5) sc.combat.hurtPlayer(14 * f.biome.dmg * sc.director.dmgMult * (1 - sc.env.heatResist() * 0.7), f.x, f.y);
+    if (playerDist < f.r + p.radius * 0.5) sc.combat.hurtPlayer(14 * f.biome.dmg * sc.director.dmgMult * (1 - sc.env.heatResist() * 0.7), f.x, f.y, '~vent');
     const dmg = 35 * sc.director.hpMult * 0.5 + 20;
     for (const e of sc.enemies.inRadius(f.x, f.y, f.r, this.tmp).slice()) {
       if (e.def.behaviour === 'boss') continue;

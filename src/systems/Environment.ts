@@ -124,36 +124,36 @@ export class Environment {
         break;
       case 'sigil':
         sc.fx.glow(h.x, h.y, h.r, 0xfff0a0, 0.4); sc.fx.ring(h.x, h.y, 10, h.r, 0xffffff, 0.3);
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         hurtEnemies((e) => e.def.realm !== 'heaven', 3);
         break;
       case 'lightning':
         sc.fx.lightning(h.x + 30, h.y - 300, h.x, h.y, 0xeaf6ff, 5); sc.fx.glow(h.x, h.y, h.r, 0xbfe8ff, 0.3); Sfx.zap();
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         hurtEnemies(undefined, 2);
         break;
       case 'spike':
         for (let i = 0; i < 5; i++) sc.fx.sprite('hz_spike', h.x + (Math.random() - 0.5) * h.r, h.y + (Math.random() - 0.5) * h.r * 0.6, { life: 1.2, s0: 0.25, s1: 0.32, normal: true, depth: h.y });
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         hurtEnemies(undefined, 2);
         break;
       case 'geyser':
         sc.fx.sprite('pt_flame', h.x, h.y, { life: 0.5, s0: 0.5, s1: 1.4, normal: true, depth: h.y + 2 });
         sc.fx.burst(h.x, h.y, 0xff7a2a, 12);
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         hurtEnemies((e) => e.def.realm !== 'hell', 2);
         this.addFire(h.x, h.y, h.r * 0.8, 6, 2.5);
         break;
       case 'ember':
         sc.fx.burst(h.x, h.y, 0xff8a3a, 8);
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         this.addFire(h.x, h.y, h.r, 5, 1.8);
         break;
       case 'meteor':
         h.extra?.destroy();
         sc.fx.glow(h.x, h.y, h.r * 1.3, 0xff5a1a, 0.6, 1); sc.fx.ring(h.x, h.y, 10, h.r * 1.4, 0xff8a3a, 0.4); sc.fx.shake(250, 0.012);
         sc.fx.burst(h.x, h.y, 0xff7a2a, 30, true);
-        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y);
+        if (hitPlayer) sc.combat.hurtPlayer(h.dmg, h.x, h.y, '~' + h.kind);
         hurtEnemies(undefined, 3);
         // eruptions reshape the ground: a lava pool remains
         sc.world.addPool('lava', h.x, h.y, 40 + Math.random() * 20, 20);
@@ -203,7 +203,7 @@ export class Environment {
         this.warning = { label: amb.label, dps };
         p.hp -= dps * dt;
         sc.run.damageTaken += dps * dt;
-        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, p.x, p.y + 1); }
+        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, p.x, p.y + 1, '~' + amb.kind); }
       }
     }
 
@@ -250,7 +250,7 @@ export class Environment {
         else if (q.kind === 'cloudhole') p.envSlow = Math.min(p.envSlow, 0.65);
         else if (q.kind === 'lava') {
           sc.features.hintOnce('lava'); if (p.invuln <= 0) { p.hp -= 14 * dt * (1 - this.heatResist()); sc.run.damageTaken += 14 * dt; } if (Math.random() < 0.2) sc.fx.burst(p.x, p.y + 6, 0xff6a1a, 2); }
-        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, p.x, p.y + 1); }
+        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, p.x, p.y + 1, '~' + q.kind); }
       }
       for (const e of sc.enemies.inRadius(q.x, q.y, q.r, this.tmp)) {
         if (!inside(e.x, e.y)) continue;
@@ -268,7 +268,7 @@ export class Environment {
       f.img.setAlpha(Math.min(0.85, f.life) * (0.8 + Math.sin(this.time * 20 + f.x) * 0.15));
       if (p.alive && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.radius * 0.5 && p.invuln <= 0) {
         p.hp -= f.dps * dt * (1 - this.heatResist() * 0.6);
-        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, f.x, f.y); }
+        if (p.hp <= 0) { p.hp = 1; sc.combat.hurtPlayer(999, f.x, f.y, '~fire'); }
       }
     }
 

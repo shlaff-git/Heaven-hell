@@ -34,7 +34,7 @@ function beamGfx(sc: GameScene) {
 
 function shoot(sc: GameScene, e: Enemy, a: number, speed: number, dmgK = 1, tex?: string) {
   const base = e.def.id === 'archfiend' ? 11 : e.def.id === 'fallen_king' ? 10 : 8;
-  sc.projectiles.enemyShot(e.x, e.y, a, speed, base * (e.damage / e.def.damage) * dmgK, tex ?? (e.def.realm === 'heaven' ? 'pj_holy_enemy' : 'pj_fire_enemy'));
+  sc.projectiles.enemyShot(e.x, e.y, a, speed, base * (e.damage / e.def.damage) * dmgK, tex ?? (e.def.realm === 'heaven' ? 'pj_holy_enemy' : 'pj_fire_enemy'), e.def.id);
 }
 function radial(sc: GameScene, e: Enemy, n: number, speed: number, off = Math.random() * Math.PI, alt = false) {
   for (let i = 0; i < n; i++) shoot(sc, e, off + (i / n) * Math.PI * 2, speed, 1, alt ? (i % 2 ? 'pj_fire_enemy' : 'pj_holy_enemy') : undefined);
@@ -67,7 +67,7 @@ function updateBeams(sc: GameScene, e: Enemy, dt: number, color: number) {
     g.lineStyle(18, color, 0.25); g.lineBetween(e.x, e.y, ex, ey);
     g.lineStyle(7, 0xffffff, 0.9); g.lineBetween(e.x, e.y, ex, ey);
     const rx = p.x - e.x, ry = p.y - e.y, t = rx * cx + ry * cy;
-    if (t > 0 && t < b.len && Math.abs(rx * cy - ry * cx) < 9 + p.radius * 0.7) sc.combat.hurtPlayer(12 * (e.damage / e.def.damage), p.x - cy * 5, p.y + cx * 5);
+    if (t > 0 && t < b.len && Math.abs(rx * cy - ry * cx) < 9 + p.radius * 0.7) sc.combat.hurtPlayer(12 * (e.damage / e.def.damage), p.x - cy * 5, p.y + cx * 5, e.def.id);
   }
 }
 function addBeams(e: Enemy, n: number, speed: number, len: number, life: number, warn = 1) {
@@ -188,7 +188,7 @@ function devourer(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, d
       if (e.timer <= 0) {
         e.sprite.setAlpha(1);
         sc.fx.glow(e.x, e.y, 90, 0xff5a1a, 0.5, 0.8); sc.fx.burst(e.x, e.y, 0xd8a080, 30, true); sc.fx.shake(300, 0.014);
-        if (Math.hypot(p.x - e.x, p.y - e.y) < 95) sc.combat.hurtPlayer(e.damage, e.x, e.y);
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 95) sc.combat.hurtPlayer(e.damage, e.x, e.y, e.def.id);
         radial(sc, e, e.phase ? 16 : 10, 160);
         e.state = 'stalk'; e.timer = 2;
       }
@@ -206,7 +206,7 @@ function devourer(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, d
         const a = Math.random() * Math.PI * 2;
         sc.fx.sprite('dot', e.x + Math.cos(a) * 160, e.y + Math.sin(a) * 160, { life: 0.5, s0: 0.6, s1: 0.1, tint: 0xff8a6a, vx: -Math.cos(a) * 320, vy: -Math.sin(a) * 320 });
       }
-      if (dist < e.r + p.radius + 6) sc.combat.hurtPlayer(e.damage * 1.2, e.x, e.y);
+      if (dist < e.r + p.radius + 6) sc.combat.hurtPlayer(e.damage * 1.2, e.x, e.y, e.def.id);
       if (e.timer <= 0) { e.state = 'stalk'; e.timer = 1.6; }
       return { tx: 0, ty: 0, speed: 0 };
     }

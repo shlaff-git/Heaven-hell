@@ -12,6 +12,8 @@ export class Projectile {
   vy = 0;
   r = 4;
   damage = 0;
+  /** enemy id that fired an enemy shot (for the results screen) */
+  by = '';
   life = 0;
   pierce = 0;
   explode = 0;  // explosion radius (0 = none)
