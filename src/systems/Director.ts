@@ -105,7 +105,7 @@ export class Director {
   update(dt: number) {
     const sc = this.sc;
     const t = sc.run.time;
-    this.hpMult = (1 + t / 120 + (t / 450) ** 2) * sc.descent.hp;
+    this.hpMult = (1 + t / 150 + (t / 600) ** 2) * sc.descent.hp;
     this.dmgMult = (1 + t / 360) * sc.descent.dmg;
 
     this.spawnTimer -= dt;
@@ -145,8 +145,10 @@ export class Director {
     if (final) sc.run.bossSpawned = true;
     const def = ENEMY_MAP[id];
     const pt = x !== undefined && y !== undefined ? { x, y } : this.spawnPoint(-60);
-    const hp = (1 + (sc.run.level - 1) * 0.03) * sc.descent.bossHp;
-    sc.enemies.spawn(def, pt.x, pt.y, hp, 1 + sc.run.time / 600);
+    // bosses keep pace with the run like everything else (and never fall behind a strong level)
+    const t = sc.run.time;
+    const hp = Math.max(1 + t / 150 + (t / 600) ** 2, 1 + (sc.run.level - 1) * 0.03) * sc.descent.bossHp;
+    sc.enemies.spawn(def, pt.x, pt.y, hp, (1 + t / 360) * sc.descent.dmg);
     sc.fx.shake(600, 0.01);
     sc.hud?.bossIntro(def.boss!.title, def.boss!.sub);
     Sfx.boss();

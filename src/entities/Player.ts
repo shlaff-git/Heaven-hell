@@ -21,6 +21,12 @@ export interface Buffs {
 
 const NO_BUFF = (): Buffs => ({ attackSpeed: 1, lifesteal: 0, speed: 1, damage: 1, size: 1, timer: 0, source: '' });
 
+/** healing a creature can take in freely (as a share of max health over ~1.5s) before it tapers */
+export const HEAL_FREE = 0.06;
+const HEAL_TAPER = 8;
+/** regeneration ceiling, as a share of max health per second */
+export const REGEN_CAP = 0.03;
+
 export class Player {
   x: number;
   y: number;
@@ -103,10 +109,17 @@ export class Player {
     this.visual.setSize(this.stats.size * this.buffs.size);
   }
 
+  /** healing received recently (decays over ~1.5s): heavy streams of healing are softened */
+  recentHeal = 0;
+
   heal(amount: number): number {
     if (amount <= 0 || !this.alive) return 0;
     const before = this.hp;
-    this.hp = Math.min(this.stats.maxHp, this.hp + amount * this.stats.healing * HookCtx.potency);
+    // sustain soft cap: once ~6% of max health has been healed in the last moment, further healing tapers off
+    const over = Math.max(0, this.recentHeal / this.stats.maxHp - HEAL_FREE);
+    const k = 1 / (1 + over * HEAL_TAPER);
+    this.hp = Math.min(this.stats.maxHp, this.hp + amount * this.stats.healing * HookCtx.potency * k);
+    this.recentHeal += this.hp - before;
     const healed = this.hp - before;
     if (healed > 0) this.onHealed?.(healed);
     return healed;
@@ -181,7 +194,9 @@ export class Player {
     if (this.y <= BOUNDS.top || this.y >= BOUNDS.bottom) this.vy = 0;
     this.distanceTravelled += Math.hypot(this.x - ox, this.y - oy);
 
-    if (s.regen > 0 && this.alive) this.heal(s.regen * dt);
+    this.recentHeal *= Math.exp(-dt / 1.5);
+    // regeneration tops out at 3% of max health per second, however many healing bonuses stack on it
+    if (s.regen > 0 && this.alive) this.heal(Math.min(s.regen, (REGEN_CAP * s.maxHp) / Math.max(1, s.healing)) * dt);
 
     const moving = Math.hypot(this.vx, this.vy) > 20;
     const lookX = input.aiming ? input.aimX : this.dirX;

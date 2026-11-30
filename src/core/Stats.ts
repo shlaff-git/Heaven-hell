@@ -56,5 +56,8 @@ export const clampStats = (s: Stats): Stats => {
   s.shieldCharges = Math.max(0, Math.round(s.shieldCharges));
   s.shieldCooldown = Math.max(3, s.shieldCooldown);
   s.moveSpeed = Math.max(70, s.moveSpeed);
+  // healing bonuses multiply together, so soften the total: +100% → +50%, +200% → +67%, never above +100%
+  // (penalties such as the Withering Descent still apply in full)
+  if (s.healing > 1) s.healing = 1 + (s.healing - 1) / s.healing;
   return s;
 };

@@ -79,6 +79,32 @@ const res = await page.evaluate(() => {
   return out;
 });
 check('affinity resistance has diminishing returns (no 90% from a few picks)', res[0] === 0 && res[3] >= 12 && res[3] <= 20 && res[6] <= 30 && res[10] === 35 && res[40] < 60, JSON.stringify(res));
+const bal = await page.evaluate(() => {
+  const g = window.__HH_GAME, p = g.player, out = {};
+  window.__HH.loop.sleep();
+  // healing: bonuses soften, regeneration tops out at 3% of max health per second, streams of heals taper
+  for (const id of ['mending_glow', 'sanctified_blood']) for (let i = 0; i < 5; i++) g.applyChoice({ id, nextLevel: g.evo.level(id) + 1, rarity: 'common' });
+  out.healing = +p.stats.healing.toFixed(2);
+  const envUp = g.env.update; g.env.update = () => {}; p.invuln = 99;
+  p.hp = 1; p.recentHeal = 0;
+  const hp0 = p.hp; for (let i = 0; i < 20; i++) g.step(0, 50);
+  g.env.update = envUp; p.invuln = 0;
+  out.regenPerSec = +((p.hp - hp0) / p.stats.maxHp).toFixed(3);
+  p.hp = 1; p.recentHeal = 0;
+  let got = 0; for (let i = 0; i < 40; i++) got += p.heal(5);
+  out.burst = +(got / p.stats.maxHp).toFixed(2);
+  // bosses keep pace with run time
+  const t = g.run.time; g.run.time = 578;
+  g.director.spawnBoss('seraphim', false);
+  const b = g.enemies.boss; out.bossMult = +(b.maxHp / b.def.hp).toFixed(2); out.mobMult = +g.director.hpMult.toFixed(2);
+  g.director.update(0); out.mobMult = +g.director.hpMult.toFixed(2);
+  b.hp = 0; g.run.time = t;
+  return out;
+});
+check('healing bonuses soften (never above double)', bal.healing > 1 && bal.healing < 2, bal.healing);
+check('regeneration capped near 3% of max health per second', bal.regenPerSec > 0.01 && bal.regenPerSec <= 0.035, bal.regenPerSec);
+check('a stream of heals tapers (40 × 5 does not heal 200)', bal.burst < 1, bal.burst);
+check('a late boss scales with run time like the creatures around it', bal.bossMult > 5 && Math.abs(bal.bossMult - bal.mobMult) < 0.6, JSON.stringify(bal));
 check('no runtime errors', errors.length === 0, errors.slice(0, 5).join('\n'));
 await browser.close();
 const passed = results.filter(Boolean).length;
