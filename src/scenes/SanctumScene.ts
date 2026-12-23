@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
@@ -23,7 +24,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 export function starName(s: StarDef): string {
   switch (s.kind) {
     case 'heart': return 'The Altar';
-    case 'blessing': return `${BLESSING_MAP[s.ref].name} ${ROMAN[s.rank ?? 1]}`;
+    case 'blessing': return L`${BLESSING_MAP[s.ref].name} ${ROMAN[s.rank ?? 1]}`;
     case 'seed': return EVOLUTION_MAP[s.ref].name;
     case 'creature': return CREATURE_MAP[s.ref].name;
     case 'boon': return BOONS[s.ref].name;
@@ -44,10 +45,10 @@ function starKind(s: StarDef): string {
 function starDesc(s: StarDef): string {
   switch (s.kind) {
     case 'heart': return 'Every path of the constellation begins at the altar. Light linked stars to spread outward.';
-    case 'blessing': return `${BLESSING_MAP[s.ref].desc(s.rank ?? 1)} (permanent).`;
-    case 'seed': { const d = EVOLUTION_MAP[s.ref]; return `Unseals ${d.name} so it can appear in runs. ${d.flavor}`; }
-    case 'creature': return `New starting creature. ${CREATURE_MAP[s.ref].desc}${TROPHIES.some((t) => t.reward.creature === s.ref) ? ' (Also a trophy reward.)' : ''}`;
-    case 'boon': return `${BOONS[s.ref].desc} (permanent).`;
+    case 'blessing': return L`${BLESSING_MAP[s.ref].desc(s.rank ?? 1)} (permanent).`;
+    case 'seed': { const d = EVOLUTION_MAP[s.ref]; return L`Unseals ${d.name} so it can appear in runs. ${d.flavor}`; }
+    case 'creature': return L`New starting creature. ${CREATURE_MAP[s.ref].desc}${TROPHIES.some((t) => t.reward.creature === s.ref) ? ' (Also a trophy reward.)' : ''}`;
+    case 'boon': return L`${BOONS[s.ref].desc} (permanent).`;
   }
 }
 
@@ -66,10 +67,10 @@ export class SanctumScene extends Phaser.Scene {
     Music.play('menu');
     this.add.rectangle(0, 0, W, H, 0x05030a, 0.72).setOrigin(0);
     text(this, W / 2, ins.top + 30 * u, 'THE SANCTUM', 28 * u, '#c9a2ff', { title: true, stroke: true });
-    text(this, W / 2, ins.top + 56 * u, `${SaveManager.data.essence} Essence`, 15 * u, '#e6d0ff', { bold: true });
+    text(this, W / 2, ins.top + 56 * u, L`${SaveManager.data.essence} Essence`, 15 * u, '#e6d0ff', { bold: true });
 
     const claim = Progression.claimableTrophies().length;
-    const tabs: [Tab, string][] = [['constellation', 'CONSTELLATION'], ['trophies', claim ? `TROPHIES (${claim})` : 'TROPHIES']];
+    const tabs: [Tab, string][] = [['constellation', 'CONSTELLATION'], ['trophies', claim ? L`TROPHIES (${claim})` : 'TROPHIES']];
     const tw = Math.min(W - 24 * u, 420 * u) / tabs.length;
     tabs.forEach(([t, label], i) => {
       const b = button(this, W / 2 - (tw * tabs.length) / 2 + tw * (i + 0.5), ins.top + 86 * u, tw - 8 * u, 34 * u, label, () => this.scene.restart({ tab: t }), { style: t === this.tab ? 'primary' : 'secondary', size: 11.5 * u });
@@ -156,7 +157,7 @@ export class SanctumScene extends Phaser.Scene {
       const icon = this.add.image(p.x, p.y, starIcon(s)).setDisplaySize(r * 1.1, r * 1.1).setTint(st === 'owned' ? col : st === 'available' ? 0xffffff : 0x5a4a6a);
       map.add(icon);
       if (st === 'available') this.tweens.add({ targets: node, scale: 1.12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      const label = st === 'owned' ? starName(s) : `${starName(s)}\n${s.cost}`;
+      const label = st === 'owned' ? starName(s) : L`${starName(s)}\n${s.cost}`;
       map.add(text(this, p.x, p.y + r + (s.kind === 'heart' ? 10 : 4) * u, label, 9 * u, st === 'owned' ? hex(col) : st === 'available' ? '#fff6e0' : '#7a6a90', { bold: true, stroke: true, origin: [0.5, 0] }));
       if (featured?.id === s.id) map.add(text(this, p.x + r * 0.9, p.y - r * 0.9, '★', 13 * u, '#ffd27a', { bold: true }));
       const z = this.add.zone(p.x, p.y, colW, rowH * 0.9).setInteractive({ useHandCursor: true });
@@ -189,7 +190,7 @@ export class SanctumScene extends Phaser.Scene {
       const p = pos(s); selRing.setPosition(p.x, p.y);
       detail.add(panel(this, x0, dy, cw, detailH - 12 * u, 0x120e18, st === 'owned' ? col : 0x3a2e4a, 14 * u, 2 * u, 0.96));
       const isFeat = featured?.id === s.id && st === 'available';
-      detail.add(text(this, x0 + 16 * u, dy + 18 * u, `${isFeat ? '★ NEXT  ·  ' : ''}${starKind(s)}  ·  ${s.branch.toUpperCase()}`, 10 * u, isFeat ? '#ffd27a' : hex(col), { bold: true, origin: [0, 0.5] }));
+      detail.add(text(this, x0 + 16 * u, dy + 18 * u, L`${isFeat ? '★ NEXT  ·  ' : ''}${starKind(s)}  ·  ${s.branch.toUpperCase()}`, 10 * u, isFeat ? '#ffd27a' : hex(col), { bold: true, origin: [0, 0.5] }));
       detail.add(text(this, x0 + 16 * u, dy + 38 * u, starName(s), 18 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
       detail.add(text(this, x0 + 16 * u, dy + 52 * u, starDesc(s), 11 * u, '#cbbfd8', { origin: [0, 0], align: 'left', wrap: cw - 130 * u }));
       const block = st === 'owned' ? 'Lit' : Progression.starBlocker(s);
@@ -197,13 +198,13 @@ export class SanctumScene extends Phaser.Scene {
       if (st === 'owned') detail.add(text(this, x0 + cw - 58 * u, dy + 40 * u, '✓ LIT', 14 * u, hex(col), { title: true }));
       else if (block) {
         const isMile = s.milestone && block === MILESTONES[s.milestone].label;
-        detail.add(text(this, x0 + cw - 58 * u, dy + 40 * u, `${isMile ? 'MILESTONE\n' : ''}${block}`, 10 * u, '#ffb22a', { bold: true, wrap: 100 * u }));
+        detail.add(text(this, x0 + cw - 58 * u, dy + 40 * u, L`${isMile ? 'MILESTONE\n' : ''}${block}`, 10 * u, '#ffb22a', { bold: true, wrap: 100 * u }));
       } else {
-        const b = button(this, x0 + cw - 58 * u, dy + 42 * u, 96 * u, 40 * u, ess >= s.cost ? `LIGHT · ${s.cost}` : `${s.cost}`, () => {
+        const b = button(this, x0 + cw - 58 * u, dy + 42 * u, 96 * u, 40 * u, ess >= s.cost ? L`LIGHT · ${s.cost}` : `${s.cost}`, () => {
           if (!Progression.buyStar(s.id)) return;
           this.lightUp(p.x, map.y + p.y, col, u, () => this.scene.restart({ tab: 'constellation', sel: s.id, scroll: map.y }));
         }, { style: ess >= s.cost ? 'primary' : 'secondary', size: 12 * u });
-        if (ess < s.cost) { b.setAlpha(0.5); detail.add(text(this, x0 + cw - 58 * u, dy + 72 * u, `need ${s.cost - ess} more`, 9.5 * u, '#9a8fa8', { bold: true })); }
+        if (ess < s.cost) { b.setAlpha(0.5); detail.add(text(this, x0 + cw - 58 * u, dy + 72 * u, L`need ${s.cost - ess} more`, 9.5 * u, '#9a8fa8', { bold: true })); }
         detail.add(b);
       }
     };
@@ -244,8 +245,8 @@ export class SanctumScene extends Phaser.Scene {
       const tx = x0 + 58 * u;
       list.add(text(this, tx, y + 16 * u, t.name, 15 * u, claimed || earned ? '#fff6e0' : '#b8acc8', { title: true, origin: [0, 0.5] }));
       const prog = t.progress && !earned ? `  (${t.progress(d)[0]} / ${t.progress(d)[1]})` : '';
-      list.add(text(this, tx, y + 32 * u, t.desc + prog, 11 * u, '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - 170 * u }));
-      list.add(text(this, tx, y + h - 14 * u, `Reward: ${rewardText(t.reward, { creature: (id) => CREATURE_MAP[id].name })}`, 10.5 * u, claimed ? '#8a7f98' : '#c9a2ff', { bold: true, origin: [0, 0.5], wrap: cw - 80 * u }));
+      list.add(text(this, tx, y + 32 * u, L`${t.desc}${prog}`, 11 * u, '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - 170 * u }));
+      list.add(text(this, tx, y + h - 14 * u, L`Reward: ${rewardText(t.reward, { creature: (id) => CREATURE_MAP[id].name })}`, 10.5 * u, claimed ? '#8a7f98' : '#c9a2ff', { bold: true, origin: [0, 0.5], wrap: cw - 80 * u }));
       if (!claimed && earned) {
         const b = button(this, x0 + cw - 52 * u, y + 30 * u, 88 * u, 36 * u, 'CLAIM', () => {
           if (list.wasDrag || !Progression.claimTrophy(t.id)) return;

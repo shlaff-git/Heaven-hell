@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { FONT_BODY, FONT_TITLE, WORLD } from '../config';
 import { BIOMES, BAND, type BiomeDef } from '../data/biomes';
@@ -84,7 +85,7 @@ export class Progress {
       const cx = l.x + Math.cos(t) * (LAIR_R - 6), cy = l.y + Math.sin(t) * (LAIR_R - 6);
       g.fillStyle(col, a).fillTriangle(cx + Math.cos(t) * 10, cy + Math.sin(t) * 10, cx + Math.cos(t + 2.3) * 7, cy + Math.sin(t + 2.3) * 7, cx + Math.cos(t - 2.3) * 7, cy + Math.sin(t - 2.3) * 7);
     }
-    if (l.state === 'cleared') { l.glow.setVisible(false); l.label.setAlpha(0.45).setText('✓ ' + ENEMY_MAP[l.boss].name); }
+    if (l.state === 'cleared') { l.glow.setVisible(false); l.label.setAlpha(0.45).setText(L`✓ ${ENEMY_MAP[l.boss].name}`); }
   }
 
   private makeSeal(realm: Realm, depth: number, y: number, guardianName: string): Seal {
@@ -105,7 +106,7 @@ export class Progress {
     const objs: Phaser.GameObjects.GameObject[] = [g];
     sc.tweens.add({ targets: g, alpha: 0.65, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     for (let x = 400; x < W; x += 800) {
-      const t = sc.add.text(x, y + dir * 34, `SEALED  ·  defeat ${guardianName}`, { fontFamily: FONT_BODY, fontStyle: 'bold', fontSize: '13px', color: realm === 'heaven' ? '#ffe9a0' : '#ffb08a', stroke: '#000000', strokeThickness: 4 })
+      const t = sc.add.text(x, y + dir * 34, L`SEALED  ·  defeat ${guardianName}`, { fontFamily: FONT_BODY, fontStyle: 'bold', fontSize: '13px', color: realm === 'heaven' ? '#ffe9a0' : '#ffb08a', stroke: '#000000', strokeThickness: 4 })
         .setOrigin(0.5).setResolution(3).setDepth(9400);
       objs.push(t);
     }
@@ -132,14 +133,14 @@ export class Progress {
     if (had < need && had + 1 >= need) {
       this.labelLair(l);
       this.sc.fx.ring(l.x, l.y, 10, LAIR_R * 1.4, l.color, 0.6);
-      this.sc.hud?.toast(`${ENEMY_MAP[l.boss].name} stirs. Its lair awaits you.`, '#' + l.color.toString(16).padStart(6, '0'), 1);
+      this.sc.hud?.toast(L`${ENEMY_MAP[l.boss].name} stirs. Its lair awaits you.`, '#' + l.color.toString(16).padStart(6, '0'), 1);
     } else if (had < need) this.labelLair(l);
   }
 
   private labelLair(l: Lair) {
     if (l.state !== 'dormant') return;
     const name = ENEMY_MAP[l.boss].name.toUpperCase();
-    l.label.setText(this.ready(l) ? `${name}\nenter to challenge` : `${name}\n${Math.min(this.have(l), this.need(l))} / ${this.need(l)} slain here`);
+    l.label.setText(this.ready(l) ? L`${name}\nenter to challenge` : L`${name}\n${Math.min(this.have(l), this.need(l))} / ${this.need(l)} slain here`);
     l.glow.setAlpha(this.ready(l) ? 0.3 : 0.1);
   }
 
@@ -178,14 +179,14 @@ export class Progress {
     if (this.bumpT <= 0 && (p.y <= BOUNDS.top + 1 || p.y >= BOUNDS.bottom - 1)) {
       const realm: Realm = p.y < WORLD.RIFT_Y ? 'heaven' : 'hell';
       const holder = this.lairs.find((l) => l.biome && l.biome.realm === realm && l.biome.depth === this.open[realm] - 1);
-      if (holder && this.open[realm] < 4) { sc.hud?.toast(`Sealed. Defeat ${ENEMY_MAP[holder.boss].name} to open the way`, realm === 'heaven' ? '#ffe9a0' : '#ffb08a'); this.bumpT = 6; }
+      if (holder && this.open[realm] < 4) { sc.hud?.toast(L`Sealed. Defeat ${ENEMY_MAP[holder.boss].name} to open the way`, realm === 'heaven' ? '#ffe9a0' : '#ffb08a'); this.bumpT = 6; }
     }
     if (sc.enemies.boss) return;
     for (const l of this.lairs) {
       if (l.state !== 'dormant' || !this.reachable(l)) continue;
       if (Math.hypot(p.x - l.x, p.y - l.y) < LAIR_R - 10) {
         if (this.ready(l)) this.awaken(l);
-        else if (this.bumpT <= 0) { this.bumpT = 5; sc.hud?.toast(`The lair sleeps. Slay ${this.need(l) - this.have(l)} more creatures of ${l.biome!.name}.`, '#cbbfd8'); }
+        else if (this.bumpT <= 0) { this.bumpT = 5; sc.hud?.toast(L`The lair sleeps. Slay ${this.need(l) - this.have(l)} more creatures of ${l.biome!.name}.`, '#cbbfd8'); }
       }
     }
   }
@@ -219,7 +220,7 @@ export class Progress {
       if (seal) this.breakSeal(seal);
       this.applyBounds();
       const next = BIOMES.find((b) => b.realm === realm && b.depth === l.biome!.depth + 1)!;
-      sc.after(1.6, () => sc.hud?.toast(`THE WAY TO ${next.name.toUpperCase()} OPENS`, next.title, 2));
+      sc.after(1.6, () => sc.hud?.toast(L`THE WAY TO ${next.name.toUpperCase()} OPENS`, next.title, 2));
     }
     if ((id === 'seraphim' || id === 'devourer')) {
       const both = ['seraphim', 'devourer'].every((b) => this.lairs.some((x) => x.boss === b && x.state === 'cleared'));

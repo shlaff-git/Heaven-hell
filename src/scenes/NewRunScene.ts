@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { hex } from '../config';
 
@@ -142,7 +143,7 @@ export class NewRunScene extends Phaser.Scene {
     const refresh = (hatch = false) => {
       const c = CREATURES[ci];
       drawEggs();
-      ess.setText(`Essence: ${SaveManager.data.essence}`);
+      ess.setText(L`Essence: ${SaveManager.data.essence}`);
       const owned = Progression.hasCreature(c.id);
       const levels: Record<string, number> = {};
       for (const id of c.start) levels[id] = 1;
@@ -164,10 +165,10 @@ export class NewRunScene extends Phaser.Scene {
         const k = ms.next ? Math.min(1, ms.pts / ms.next) : 1;
         mastG.fillStyle(0x0b0812, 1).fillRoundedRect(bx, byy, bw2, 6 * u, 3 * u);
         if (k > 0) mastG.fillStyle(0xc9a2ff, 1).fillRoundedRect(bx, byy, Math.max(6 * u, bw2 * k), 6 * u, 3 * u);
-        mast.setText(`MASTERY ${ms.level}  ·  ${ms.next ? `${ms.pts} / ${ms.next} → ${MASTERY_REWARDS[ms.level].toLowerCase()}` : 'mastered'}`);
+        mast.setText(L`MASTERY ${ms.level}  ·  ${ms.next ? L`${ms.pts} / ${ms.next} → ${MASTERY_REWARDS[ms.level].toLowerCase()}` : 'mastered'}`);
       } else mast.setText('');
       skinBtn.setVisible(owned); varBtn.setVisible(owned);
-      skinBtn.setLabel(`Skin: ${skin.name === 'Creature hue' ? 'Hue' : skin.name}${ms.level < 1 && !meta.boons.includes('regal_crown') ? '  🔒' : ''}`);
+      skinBtn.setLabel(L`Skin: ${skin.name === 'Creature hue' ? 'Hue' : skin.name}${ms.level < 1 && !meta.boons.includes('regal_crown') ? '  🔒' : ''}`);
       skinBtn.setAlpha(ms.level >= 1 || meta.boons.includes('regal_crown') ? 1 : 0.45);
       varBtn.setLabel(ms.level >= 2 ? (variant ? VARIANTS[c.id].name : 'Standard start') : 'Variant  🔒');
       varBtn.setAlpha(ms.level >= 2 ? 1 : 0.45);
@@ -176,7 +177,7 @@ export class NewRunScene extends Phaser.Scene {
       name.setText(c.name).setColor(owned ? '#fff6e0' : '#8a7f98');
       desc.setText(c.desc);
       const startIds = variant ? variant.start : c.start;
-      if (variant) desc.setText(`${variant.name}: ${variant.desc}`);
+      if (variant) desc.setText(L`${variant.name}: ${variant.desc}`);
       // what it hatches with, as chips
       for (const o of startObjs) o.destroy();
       startObjs = [];
@@ -214,10 +215,10 @@ export class NewRunScene extends Phaser.Scene {
         rungG.lineStyle(2 * u, cleared ? 0xffd27a : open ? 0x8a5cff : 0x3a2e4a, 1).strokeCircle(x, ry, r);
         rungLabels[i].setText(open ? (cleared && i !== tier ? '★' : String(i)) : '·').setColor(open ? (cleared ? '#ffd27a' : '#fff6e0') : '#5a4a6a');
       });
-      dName.setText(tier === 0 ? d.name : `${d.name} · ${d.modifier}`);
-      dAdds.setText(tier === 0 ? d.desc : `${d.desc}${tier > 1 ? '  (plus every rung above)' : ''}`);
+      dName.setText(tier === 0 ? d.name : L`${d.name} · ${d.modifier}`);
+      dAdds.setText(tier === 0 ? d.desc : L`${d.desc}${tier > 1 ? '  (plus every rung above)' : ''}`);
       const cleared = meta.cleared.includes(tier);
-      dEss.setText(`Essence ×${descentEffects(tier).essence.toFixed(1)}  ·  ${cleared ? 'cleared ★' : `first clear +${d.firstClear} essence`}${meta.descentUnlocked < 6 && tier === meta.descentUnlocked ? `  ·  win to open rung ${tier + 1}` : ''}`);
+      dEss.setText(L`Essence ×${descentEffects(tier).essence.toFixed(1)}  ·  ${cleared ? 'cleared ★' : L`first clear +${d.firstClear} essence`}${meta.descentUnlocked < 6 && tier === meta.descentUnlocked ? L`  ·  win to open rung ${tier + 1}` : ''}`);
       if (owned) start.setLabel('DESCEND');
       else start.setLabel('TO THE SANCTUM');
       start.setAlpha(1);

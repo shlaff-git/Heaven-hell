@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import type { SaveData } from '../core/SaveManager';
 
 /**
@@ -124,8 +125,8 @@ export const TROPHIES: TrophyDef[] = [
 ];
 
 export function rewardText(r: TrophyReward, names: { creature?: (id: string) => string } = {}): string {
-  if (r.essence) return `+${r.essence} Essence`;
-  if (r.boon) return `${BOONS[r.boon].name}: ${BOONS[r.boon].desc}`;
-  if (r.creature) return `Creature: ${names.creature ? names.creature(r.creature) : r.creature}`;
+  if (r.essence) return L`+${r.essence} Essence`;
+  if (r.boon) return L`${BOONS[r.boon].name}: ${BOONS[r.boon].desc}`;
+  if (r.creature) return L`Creature: ${names.creature ? names.creature(r.creature) : r.creature}`;
   return '';
 }

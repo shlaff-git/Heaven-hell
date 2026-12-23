@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { ENEMY_MAP } from '../data/enemies';
 import type { Enemy } from '../entities/Enemy';
@@ -373,7 +374,7 @@ function guardian(sc: GameScene, e: Enemy, dt: number, dx: number, dy: number, m
   updateBeams(sc, e, dt, HOSTILE);
   phaseCheck(sc, e, [0.5], () => {
     sc.fx.ring(e.x, e.y, 20, 200, G.color, 0.7); sc.fx.shake(300, 0.01);
-    sc.hud?.toast(`${e.def.name.toUpperCase()} IS ENRAGED`, '#ffb08a', 1);
+    sc.hud?.toast(L`${e.def.name.toUpperCase()} IS ENRAGED`, '#ffb08a', 1);
     e.speed *= 1.2;
   });
   const enraged = e.phase >= 1;

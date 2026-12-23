@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import type { Stats } from '../core/Stats';
 import type { SaveData } from '../core/SaveManager';
 
@@ -52,12 +53,12 @@ export const CREATURE_MAP: Record<string, CreatureDef> = Object.fromEntries(CREA
 // ── Blessings: small permanent starting bonuses ──
 export interface BlessingDef { id: string; name: string; desc: (rank: number) => string; costs: number[]; apply: (s: Stats, rank: number) => void; }
 export const BLESSINGS: BlessingDef[] = [
-  { id: 'vitality', name: 'Vitality', desc: (r) => `+${r * 5}% max health`, costs: [30, 60, 90, 120], apply: (s, r) => { s.maxHp *= 1 + 0.05 * r; } },
-  { id: 'insight', name: 'Insight', desc: (r) => `+${r * 4}% experience`, costs: [30, 60, 90, 120], apply: (s, r) => { s.xpGain *= 1 + 0.04 * r; } },
-  { id: 'appetite', name: 'Appetite', desc: (r) => `+${r * 12}% food magnet`, costs: [25, 50, 75], apply: (s, r) => { s.pickupRadius *= 1 + 0.12 * r; } },
-  { id: 'swiftness', name: 'Swiftness', desc: (r) => `+${r * 4}% movement speed`, costs: [30, 60, 90], apply: (s, r) => { s.moveSpeed *= 1 + 0.04 * r; } },
-  { id: 'fortune', name: 'Fortune', desc: (r) => `+${r} reroll${r > 1 ? 's' : ''} each run`, costs: [50, 100], apply: () => undefined },
-  { id: 'favour', name: 'Divine Favour', desc: (r) => `Rarer evolution cards (+${r * 15}% luck)`, costs: [40, 80, 120], apply: () => undefined },
+  { id: 'vitality', name: 'Vitality', desc: (r) => L`+${r * 5}% max health`, costs: [30, 60, 90, 120], apply: (s, r) => { s.maxHp *= 1 + 0.05 * r; } },
+  { id: 'insight', name: 'Insight', desc: (r) => L`+${r * 4}% experience`, costs: [30, 60, 90, 120], apply: (s, r) => { s.xpGain *= 1 + 0.04 * r; } },
+  { id: 'appetite', name: 'Appetite', desc: (r) => L`+${r * 12}% food magnet`, costs: [25, 50, 75], apply: (s, r) => { s.pickupRadius *= 1 + 0.12 * r; } },
+  { id: 'swiftness', name: 'Swiftness', desc: (r) => L`+${r * 4}% movement speed`, costs: [30, 60, 90], apply: (s, r) => { s.moveSpeed *= 1 + 0.04 * r; } },
+  { id: 'fortune', name: 'Fortune', desc: (r) => L`+${r} reroll${r > 1 ? 's' : ''} each run`, costs: [50, 100], apply: () => undefined },
+  { id: 'favour', name: 'Divine Favour', desc: (r) => L`Rarer evolution cards (+${r * 15}% luck)`, costs: [40, 80, 120], apply: () => undefined },
 ];
 export const BLESSING_MAP: Record<string, BlessingDef> = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));
 

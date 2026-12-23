@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { SaveManager, type QualitySetting } from '../core/SaveManager';
 import { Quality } from '../core/Quality';
@@ -18,7 +19,7 @@ export function settingsToggles(scene: Phaser.Scene, x: number, y: number, w: nu
   const cw = (w - gap) / 2;
   const cell = (i: number) => ({ cx: x - w / 2 + cw / 2 + (i % 2) * (cw + gap), cy: y + Math.floor(i / 2) * (h + gap) + h / 2 });
   keys.forEach((key, i) => {
-    const label = () => `${LABELS[key]}: ${SaveManager.settings[key] ? 'ON' : 'OFF'}`;
+    const label = () => L`${LABELS[key]}: ${SaveManager.settings[key] ? 'ON' : 'OFF'}`;
     const { cx, cy } = cell(i);
     const b = button(scene, cx, cy, cw, h, label(), () => {
       SaveManager.settings[key] = !SaveManager.settings[key];
@@ -27,7 +28,7 @@ export function settingsToggles(scene: Phaser.Scene, x: number, y: number, w: nu
       b.setLabel(label());
     }, { style: 'secondary', size: h * 0.3 });
   });
-  const qLabel = () => `Graphics: ${SaveManager.settings.quality.toUpperCase()}${SaveManager.settings.quality === 'auto' ? (Quality.low ? ' (low)' : ' (high)') : ''}`;
+  const qLabel = () => L`Graphics: ${SaveManager.settings.quality.toUpperCase()}${SaveManager.settings.quality === 'auto' ? (Quality.low ? ' (low)' : ' (high)') : ''}`;
   const { cy } = cell(keys.length);
   const qb = button(scene, x, cy, w, h, qLabel(), () => {
     SaveManager.settings.quality = QUALITY_NEXT[SaveManager.settings.quality];

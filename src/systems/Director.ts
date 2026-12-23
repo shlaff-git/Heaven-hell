@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { WORLD } from '../config';
 import { BOUNDS } from '../world/Bounds';
@@ -79,7 +80,7 @@ export class Director {
         sc.enemies.spawn(def, x + Math.cos(a) * d, y + Math.sin(a) * d, hp, dmg, false, { variant, rich: b.riches * 0.5 });
       }
     }
-    if (alpha) sc.hud?.toast(`An alpha ${def.name} leads a pack`, '#ffd27a');
+    if (alpha) sc.hud?.toast(L`An alpha ${def.name} leads a pack`, '#ffd27a');
     return lead;
   }
 
@@ -121,7 +122,7 @@ export class Director {
       this.nextElite = t + this.eliteGap;
       const pt = this.spawnPoint();
       const e = this.spawnIn(pt.x, pt.y, (d) => d.behaviour !== 'grazer' && d.behaviour !== 'charmable' && d.behaviour !== 'scavenger', true);
-      if (e) sc.hud?.toast(`An elite ${e.def.name} hunts you`, '#ffd27a');
+      if (e) sc.hud?.toast(L`An elite ${e.def.name} hunts you`, '#ffd27a');
     }
   }
 
@@ -137,7 +138,7 @@ export class Director {
       const a = (i / n) * Math.PI * 2;
       sc.enemies.spawn(def, Phaser.Math.Clamp(p.x + Math.cos(a) * R, 30, WORLD.W - 30), Phaser.Math.Clamp(p.y + Math.sin(a) * R, BOUNDS.top, BOUNDS.bottom), this.hpMult * b.hp, this.dmgMult * b.dmg, false, { rich: b.riches });
     }
-    sc.hud?.toast(`A swarm of ${def.name}s!`, b.title);
+    sc.hud?.toast(L`A swarm of ${def.name}s!`, b.title);
   }
 
   spawnBoss(id: string, final: boolean, x?: number, y?: number) {

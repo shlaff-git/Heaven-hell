@@ -1,3 +1,4 @@
+import { L, LANG, done, t } from '../core/i18n';
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
@@ -23,12 +24,21 @@ const CARD_BG: Record<string, [number, number]> = {
 /** Scales the "+N" / "+N%" bonuses in a level description by an evolution's potency (counts and charges are left alone). */
 function boostText(desc: string, k: number): string {
   if (k <= 1.0001) return desc;
-  return desc.replace(/\+(\d+(?:\.\d+)?)(%?)(\s+\w+)?/g, (m, n: string, pctSign: string, word = '') => {
-    if (/dash|shield|charge|orb|reroll|extra|level|projectile|blade|imp|cherub|mine/i.test(word)) return m;
+  const swaps: (string | null)[] = [];
+  const en = desc.replace(/\+(\d+(?:\.\d+)?)(%?)(\s+\w+)?/g, (m, n: string, pctSign: string, word = '') => {
+    if (/dash|shield|charge|orb|reroll|extra|level|projectile|blade|imp|cherub|mine/i.test(word)) { swaps.push(null); return m; }
     const v = parseFloat(n) * k;
     const out = n.includes('.') ? v.toFixed(1) : String(Math.round(v));
+    swaps.push(out);
     return `+${out}${pctSign}${word}`;
   });
+  if (LANG === 'en') return en;
+  // translated text: boost the same "+N" numbers, which appear in the same order
+  const fr = t(desc);
+  const holes = fr.match(/\+\d+(?:,\d+)?/g) ?? [];
+  if (fr === desc || holes.length !== swaps.length) return fr;
+  let i = 0;
+  return done(fr.replace(/\+\d+(?:,\d+)?/g, (m) => { const s = swaps[i++]; return s === null ? m : '+' + s.replace('.', ','); }));
 }
 
 export class LevelUpScene extends Phaser.Scene {
@@ -51,7 +61,7 @@ export class LevelUpScene extends Phaser.Scene {
 
     const top = ins.top + 24 * u;
     const title = text(this, W / 2, top + 20 * u, data.title ?? 'EVOLVE', (data.title ? 26 : 36) * u, data.special ? '#c9a2ff' : '#ffe9a0', { title: true, stroke: true, wrap: W - 30 * u });
-    text(this, W / 2, top + 52 * u, data.special ? 'a gift: choose one' : `Level ${data.level}  ·  choose a mutation`, 14 * u, '#cbbfd8', { bold: true });
+    text(this, W / 2, top + 52 * u, data.special ? 'a gift: choose one' : L`Level ${data.level}  ·  choose a mutation`, 14 * u, '#cbbfd8', { bold: true });
     this.tweens.add({ targets: title, scale: { from: 1.3, to: 1 }, alpha: { from: 0, to: 1 }, duration: 300, ease: 'Back.easeOut' });
 
     // affinity balance meter
@@ -68,7 +78,7 @@ export class LevelUpScene extends Phaser.Scene {
     // the Abyss stirs once one realm's attack is at the waking level and the other's is close
     const ap = this.game2.evo.abyssProgress();
     const stirs = Math.max(ap.heaven, ap.hell) >= this.game2.evo.abyssNeed && Math.min(ap.heaven, ap.hell) >= this.game2.evo.abyssNeed - 2;
-    const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : `HEAVEN  ·  affinity  ·  HELL${stirs ? '   (the Abyss stirs...)' : ''}`;
+    const meterLabel = data.abyss ? 'THE ABYSS IS AWAKE' : L`HEAVEN  ·  affinity  ·  HELL${stirs ? '   (the Abyss stirs...)' : ''}`;
     text(this, W / 2, my + 18 * u, meterLabel, 10 * u, data.abyss ? '#c9a2ff' : '#8a7f98', { bold: true });
 
     const rerolls = this.game2.run.rerolls;
@@ -94,9 +104,9 @@ export class LevelUpScene extends Phaser.Scene {
     const banishes = this.game2.run.banishes;
     const fy = H - ins.bottom - 16 * u - footerH / 2;
     const rbx = banishes > 0 ? W / 2 - 70 * u : W / 2;
-    if (banishes > 0) text(this, W / 2 + 95 * u, fy, `✕ banish a card\n${banishes} left this run`, 11 * u, '#ff9a9a', { bold: true });
+    if (banishes > 0) text(this, W / 2 + 95 * u, fy, L`✕ banish a card\n${banishes} left this run`, 11 * u, '#ff9a9a', { bold: true });
     const rb = button(this, rbx, fy, Math.min(banishes > 0 ? 170 * u : 220 * u, W * 0.6), 42 * u,
-      rerolls > 0 ? `REROLL  (${rerolls})` : 'NO REROLLS', () => {
+      rerolls > 0 ? L`REROLL  (${rerolls})` : 'NO REROLLS', () => {
         if (this.picked) return;
         const fresh = this.game2.reroll();
         if (!fresh) return;
@@ -138,6 +148,7 @@ export class LevelUpScene extends Phaser.Scene {
 
     // ribbons: rarity (+ potency) and synergy / abyss
     const ribbon = (label: string, color: number, xRight: number, dark = true) => {
+      label = done(t(label));
       const rw = Math.max(70 * u, label.length * 7.2 * u + 16 * u), rh = 18 * u;
       const rib = this.add.graphics().fillStyle(color, 1).fillRoundedRect(xRight - rw, -h / 2 - rh / 2, rw, rh, 6 * u);
       c.add(rib);
@@ -145,7 +156,7 @@ export class LevelUpScene extends Phaser.Scene {
       return rw;
     };
     const pot = def && RARITY_POTENCY[rarity] > 0 ? `  +${Math.round(RARITY_POTENCY[rarity] * 100)}%` : '';
-    const rw = ribbon(rarity.toUpperCase() + pot, rc, w / 2 - 12 * u);
+    const rw = ribbon(done(t(rarity.toUpperCase()) + pot), rc, w / 2 - 12 * u);
     if (def?.synergy) ribbon('SYNERGY', 0x7affc0, w / 2 - 20 * u - rw);
     else if (def?.abyss) ribbon('ABYSS', AFFINITY_COLORS.abyss, w / 2 - 20 * u - rw, false);
 
@@ -174,9 +185,9 @@ export class LevelUpScene extends Phaser.Scene {
     }
 
     const tx = ix + iconR + 14 * u;
-    const name = def?.name ?? FILLERS[offer.id].name;
+    const name = t(def?.name ?? FILLERS[offer.id].name);
     c.add(text(this, tx, -h / 2 + 22 * u, name, name.length > 17 ? 16 * u : 19 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
-    const cat = def ? `${CATEGORY_LABEL[def.category]}  ·  ${aff.toUpperCase()}` : 'BOON';
+    const cat = def ? L`${CATEGORY_LABEL[def.category]}  ·  ${aff.toUpperCase()}` : 'BOON';
     c.add(text(this, tx, -h / 2 + 44 * u, cat, 11.5 * u, hex(ac), { bold: true, origin: [0, 0.5] }));
 
     if (def) {
@@ -194,20 +205,21 @@ export class LevelUpScene extends Phaser.Scene {
         c.add(pg);
         if (next) this.tweens.add({ targets: pg, alpha: 0.35, duration: 380, yoyo: true, repeat: -1 });
       }
-      const tag = offer.branchPick ? 'SPECIALISE!' : lvl === 1 ? (SaveManager.data.discovered.includes(def.id) ? 'NEW' : 'UNDISCOVERED!') : lvl === def.maxLevel ? `MAX LV ${lvl}` : `LV ${lvl - 1} → ${lvl}`;
+      const tag = offer.branchPick ? 'SPECIALISE!' : lvl === 1 ? (SaveManager.data.discovered.includes(def.id) ? 'NEW' : 'UNDISCOVERED!') : lvl === def.maxLevel ? L`MAX LV ${lvl}` : L`LV ${lvl - 1} → ${lvl}`;
       c.add(text(this, tx + def.maxLevel * 14 * u + 8 * u, pipY, tag, 11 * u, offer.branchPick ? '#ffb22a' : lvl === 1 ? '#7affc0' : '#ffe9a0', { bold: true, origin: [0, 0.5] }));
     }
 
     // description
     const branch = def ? game.evo.branch(def.id) : undefined;
     const desc = !def ? FILLERS[offer.id].desc : offer.branchPick
-      ? `Choose a permanent path:  ${def.branch!.options[0].name}  or  ${def.branch!.options[1].name}`
+      ? L`Choose a permanent path:  ${def.branch!.options[0].name}  or  ${def.branch!.options[1].name}`
       : levelText(def, offer.nextLevel, branch);
     const descSize = h < 150 * u ? 12.5 * u : 13.5 * u;
     // stat evolutions: the description's numbers include this card's rarity bonus, tinted in the rarity colour
     const boosted = def && !offer.branchPick && rarity !== 'common' && def.apply && !def.weapon && !def.ultimate;
     const shown = boosted ? boostText(desc, game.evo.potency(def!.id) + RARITY_POTENCY[rarity]) : desc;
-    c.add(text(this, tx, -h / 2 + 74 * u, shown, descSize, boosted && shown !== desc ? hex(rc) : '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u }));
+    const descT = text(this, tx, -h / 2 + 74 * u, shown, descSize, boosted && shown !== desc ? hex(rc) : '#f3e6c4', { origin: [0, 0], align: 'left', wrap: w / 2 - tx - 14 * u });
+    c.add(descT);
 
     // footer (bottom up): why it matters, then the rarity perk stacked above it — never overlapping
     let footBottom = h / 2 - 11 * u;
@@ -219,7 +231,7 @@ export class LevelUpScene extends Phaser.Scene {
       const wakes = !game.evo.abyssAwake && def.category === 'attack' && (def.affinity === 'heaven' || def.affinity === 'hell') && !offer.branchPick
         && offer.nextLevel >= game.evo.abyssNeed && ap[def.affinity === 'heaven' ? 'hell' : 'heaven'] >= game.evo.abyssNeed;
       if (wakes) notes.push('✦ Wakes the Abyss');
-      if (def.synergy) notes.push(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
+      if (def.synergy) notes.push(L`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`);
       // combination hints only when you already own one of the pair (this evolution or its partner)
       const ownSelf = game.evo.level(def.id) > 0;
       const syns = (SYNERGIES_OF[def.id] ?? []).filter((s) => {
@@ -231,11 +243,11 @@ export class LevelUpScene extends Phaser.Scene {
         const partner = s.requires!.find((r) => r !== def.id)!;
         const owned = game.evo.level(partner) > 0;
         const known = SaveManager.data.discovered.includes(s.id);
-        notes.push(`${owned ? '★ ' : ''}+ ${EVOLUTION_MAP[partner].name} → ${known ? s.name : '???'}`);
+        notes.push(L`${owned ? '★ ' : ''}+ ${EVOLUTION_MAP[partner].name} → ${known ? s.name : '???'}`);
       }
-      if (def.excludes?.length && offer.nextLevel === 1) notes.push(`Blocks ${def.excludes.map((x) => EVOLUTION_MAP[x].name).join(', ')}`);
+      if (def.excludes?.length && offer.nextLevel === 1) notes.push(L`Blocks ${def.excludes.map((x) => EVOLUTION_MAP[x].name).join(', ')}`);
       if (def.category === 'ultimate' && offer.nextLevel === 1) notes.push('Adds the ULT button');
-      if (!offer.branchPick && !notes.length && !perk) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(`Next: ${nn}`); }
+      if (!offer.branchPick && !notes.length && !perk) { const nn = levelText(def, offer.nextLevel + 1, branch); if (nn && offer.nextLevel < def.maxLevel) notes.push(L`Next: ${nn}`); }
       const footer = notes.join('  ·  ');
       if (footer) {
         const ft = text(this, -w / 2 + 18 * u, footBottom, footer, 12 * u, wakes ? hex(AFFINITY_COLORS.abyss) : syns.some((s) => game.evo.level(s.requires!.find((r) => r !== def.id)!) > 0) ? '#7affc0' : '#b8acc8', { origin: [0, 1], align: 'left', wrap: w - 76 * u });
@@ -245,11 +257,14 @@ export class LevelUpScene extends Phaser.Scene {
     }
     // rarity: one short perk line on epic / legendary cards (the numbers above already include the bonus)
     if (perk) {
-      const tt = text(this, -w / 2 + 18 * u, footBottom, `✦ ${perk.name}: ${perk.desc}`, 12 * u, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff', { bold: true, origin: [0, 1], align: 'left' });
+      const tt = text(this, -w / 2 + 18 * u, footBottom, L`✦ ${perk.name}: ${perk.desc}`, 12 * u, rarity === 'legendary' ? '#ffd27a' : '#e0b0ff', { bold: true, origin: [0, 1], align: 'left' });
       const maxW = w - 70 * u;
       if (tt.width > maxW) tt.setScale(maxW / tt.width);
       c.add(tt);
+      footBottom -= tt.displayHeight + 2 * u;
     }
+    // longer translations: shrink the description until it clears the footer lines
+    for (let fs = descSize; descT.y + descT.height > footBottom - 2 * u && fs > 9.5 * u; ) { fs -= 0.5 * u; descT.setFontSize(Math.round(fs)); }
 
     const zone = this.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
     c.add(zone);
@@ -327,7 +342,7 @@ export class LevelUpScene extends Phaser.Scene {
     const layer = this.add.container(0, 0).setDepth(20).setAlpha(0);
     layer.add(this.add.rectangle(0, 0, W, H, 0x05030a, 0.94).setOrigin(0).setInteractive());
     layer.add(text(this, W / 2, ins.top + 50 * u, 'SPECIALISE', 32 * u, '#ffb22a', { title: true, stroke: true }));
-    layer.add(text(this, W / 2, ins.top + 82 * u, `${def.name}: this choice is permanent for the run`, 13 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u }));
+    layer.add(text(this, W / 2, ins.top + 82 * u, L`${def.name}: this choice is permanent for the run`, 13 * u, '#cbbfd8', { bold: true, wrap: W - 40 * u }));
     const ac = AFFINITY_COLORS[def.affinity];
     const cw = Math.min(W - 28 * u, 440 * u);
     const top = ins.top + 108 * u, bottom = H - ins.bottom - 24 * u;
@@ -344,10 +359,10 @@ export class LevelUpScene extends Phaser.Scene {
       };
       draw(false);
       c.add(g);
-      c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 26 * u, `PATH ${opt.key.toUpperCase()}`, 11 * u, hex(col), { bold: true, origin: [0, 0.5] }));
+      c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 26 * u, L`PATH ${opt.key.toUpperCase()}`, 11 * u, hex(col), { bold: true, origin: [0, 0.5] }));
       c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 52 * u, opt.name, 22 * u, '#fff6e0', { title: true, origin: [0, 0.5] }));
       opt.levels.forEach((lt, k) => {
-        c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 80 * u + k * 44 * u * (ch / (250 * u)), `Lv ${def.branch!.at + k}  ${lt}`, (k === 0 ? 14 : 12) * u, k === 0 ? '#f3e6c4' : '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - (k === 0 ? 150 : 40) * u }));
+        c.add(text(this, -cw / 2 + 20 * u, -ch / 2 + 80 * u + k * 44 * u * (ch / (250 * u)), L`Lv ${def.branch!.at + k}  ${lt}`, (k === 0 ? 14 : 12) * u, k === 0 ? '#f3e6c4' : '#b8acc8', { origin: [0, 0], align: 'left', wrap: cw - (k === 0 ? 150 : 40) * u }));
       });
       const pr = Math.min(52 * u, ch * 0.3);
       const pg = this.add.graphics();

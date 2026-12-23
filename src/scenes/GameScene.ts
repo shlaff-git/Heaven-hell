@@ -1,3 +1,4 @@
+import { L, stripThe } from '../core/i18n';
 import Phaser from 'phaser';
 import { VIEW_WIDTH, WORLD } from '../config';
 import { createInputState, type InputState, type Realm } from '../core/types';
@@ -227,7 +228,7 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onVis);
       this.hud = null;
     });
-    if (daily) this.after(1.2, () => this.hud?.toast(`DAILY RITE · ${daily.key}`, '#ff9a6a', 2.5));
+    if (daily) this.after(1.2, () => this.hud?.toast(L`DAILY RITE · ${daily.key}`, '#ff9a6a', 2.5));
     else if (this.config.variant) this.after(1.2, () => this.hud?.toast(VARIANTS[this.config.creature].name.toUpperCase(), '#c9a2ff', 2));
     SaveManager.data.stats.runs++;
     this.ultHinted = SaveManager.data.stats.runs > 2;
@@ -297,7 +298,7 @@ export class GameScene extends Phaser.Scene {
       Sfx.rareEat();
       this.fx.ring(x, y, 4, 30, def.color, 0.3);
     } else Sfx.eat(r.combo);
-    if (r.combo >= 5 && r.combo % 5 === 0) this.fx.text(this.player.x, this.player.y - 26, `FEAST x${r.combo}`, '#ffe27a', 0.45);
+    if (r.combo >= 5 && r.combo % 5 === 0) this.fx.text(this.player.x, this.player.y - 26, L`FEAST x${r.combo}`, '#ffe27a', 0.45);
   }
 
   /** Test hook: when set, level-ups are resolved instantly by this picker (used by the balance bot). */
@@ -487,7 +488,7 @@ export class GameScene extends Phaser.Scene {
     if (formAfter > formBefore) {
       // body-shape milestone: a bigger moment than a normal evolution
       this.logEvent({ k: 'form', id: FORMS[formAfter].name });
-      this.hud?.toast(`YOUR FORM GROWS: ${FORMS[formAfter].name.toUpperCase()}`, '#ffe9a0', 2);
+      this.hud?.toast(L`YOUR FORM GROWS: ${FORMS[formAfter].name.toUpperCase()}`, '#ffe9a0', 2);
       this.fx.ring(p.x, p.y, 10, 160, 0xffffff, 0.8);
       this.fx.glow(p.x, p.y, 110, 0xffe9a0, 0.8, 0.9);
       this.fx.burst(p.x, p.y, 0xffffff, 40, true);
@@ -549,7 +550,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.ring(x, y, 20, 300, 0x8a5cff, 1);
     this.fx.burst(x, y, 0xffe9a0, 60, true);
     this.fx.shake(800, 0.015);
-    this.hud?.toast(`${def.boss!.title} FALLS`, '#ffe9a0', 2);
+    this.hud?.toast(L`${def.boss!.title} FALLS`, '#ffe9a0', 2);
     this.slowmo(0.25, 1.4);
     this.hud?.flash(0xffffff);
     if (def.boss!.final) {
@@ -566,7 +567,7 @@ export class GameScene extends Phaser.Scene {
       // guardian spoils: a heal and a strong pick, better the deeper it stood
       const depth = BIOMES.find((b) => b.lair === def.id)?.depth ?? 0;
       this.player.heal(this.player.stats.maxHp * 0.3);
-      this.after(0.9, () => this.openSpecialOffer(`SPOILS OF ${def.boss!.title.replace('THE ', '')}`, () => true, depth >= 1 ? 'epic' : 'rare'));
+      this.after(0.9, () => this.openSpecialOffer(L`SPOILS OF ${stripThe(def.boss!.title)}`, () => true, depth >= 1 ? 'epic' : 'rare'));
       return;
     }
     if (def.boss!.relic) this.after(0.9, () => this.openRelicOffer(def.boss!.relic!, def.boss!.title));
@@ -583,7 +584,7 @@ export class GameScene extends Phaser.Scene {
     this.hud?.controls?.reset();
     Sfx.relic();
     this.scene.pause();
-    this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title: `SPOILS OF ${bossTitle.replace('THE ', '')}`, special: true });
+    this.scene.launch('LevelUp', { offers, level: this.run.level, heaven: this.evo.heaven, hell: this.evo.hell, abyss: this.evo.abyssAwake, title: L`SPOILS OF ${stripThe(bossTitle)}`, special: true });
   }
 
   /** record a moment for the results timeline (bounded, so long runs stay small) */
@@ -637,7 +638,7 @@ export class GameScene extends Phaser.Scene {
     let dailyResult: RunSummary['dailyResult'] = null;
     if (r.daily) {
       const score = dailyScore(victory, r.bossesDefeated.length, r.time);
-      const text = victory ? `Ascended in ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}` : `${r.bossesDefeated.length} boss${r.bossesDefeated.length === 1 ? '' : 'es'} · ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}`;
+      const text = victory ? L`Ascended in ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}` : L`${r.bossesDefeated.length} boss${r.bossesDefeated.length === 1 ? '' : 'es'} · ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')}`;
       if (meta.daily.key !== r.daily) meta.daily = { key: r.daily, best: -1, bestText: '', attempts: 0 };
       meta.daily.attempts++;
       const best = score > meta.daily.best;
@@ -759,7 +760,7 @@ export class GameScene extends Phaser.Scene {
     if (biome !== this.biome) {
       if (this.biome !== null) {
         const depth = ['', ' · Depth II', ' · Depth III', ' · Depth IV'][biome.depth];
-        this.hud?.toast(`${biome.realm.toUpperCase()} — ${biome.name}${depth}`, biome.title, 1);
+        this.hud?.toast(L`${biome.realm.toUpperCase()} — ${biome.name}${depth}`, biome.title, 1);
         if (biome.ambient && biome.depth >= 2 && !r.biomesVisited.includes(biome.id)) this.hud?.toast(biome.ambient.label, '#ffb08a');
       }
       if (!r.biomesVisited.includes(biome.id)) r.biomesVisited.push(biome.id);

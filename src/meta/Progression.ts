@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import { SaveManager } from '../core/SaveManager';
 import { BLESSING_MAP, CREATURES, CREATURE_MAP, SEED_COSTS } from '../data/meta';
 import { MILESTONES, NEIGHBOURS, STARS, STAR_MAP, TROPHIES, type StarDef } from '../data/constellation';
@@ -65,7 +66,7 @@ export const Progression = {
   starBlocker(st: StarDef): string | null {
     const d = SaveManager.data;
     if (this.starOwned(st)) return 'Already lit';
-    if (st.rank && st.rank > 1 && (d.meta.blessings[st.ref] ?? 0) < st.rank - 1) return `Needs rank ${st.rank - 1} first`;
+    if (st.rank && st.rank > 1 && (d.meta.blessings[st.ref] ?? 0) < st.rank - 1) return L`Needs rank ${st.rank - 1} first`;
     if (!NEIGHBOURS[st.id].some((n) => this.starOwned(STAR_MAP[n]))) return 'Light a linked star first';
     if (st.milestone && !MILESTONES[st.milestone].test(d)) return MILESTONES[st.milestone].label;
     return null;

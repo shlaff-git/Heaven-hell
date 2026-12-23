@@ -33,7 +33,8 @@ node scripts/sanctum-test.mjs         # constellation gating, trophies + rewards
 node scripts/replay-test.mjs          # endings, Descent ladder first clears, creature mastery, Daily Rite seeding
 node scripts/progression-test.mjs     # fresh-save gating: starting pool, rarity cap, deeds that unseal evolutions / modes
 node scripts/ui-test.mjs              # run log, cause of death, results timeline scrubbing, hatchery egg picking
-node scripts/fuzz.mjs 20 [url]        # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks)
+node scripts/i18n-test.mjs            # every screen in French: no English left over, no text off screen
+node scripts/fuzz.mjs 20 [url] [fr]   # soak test: randomized full runs, reports the first exception (use the dev server URL for readable stacks; fr also reports untranslated text)
 node scripts/perf.mjs                 # heavy late-game scene: fps, update/render ms, object counts (env: DPR, QUALITY)
 ```
 
@@ -58,6 +59,8 @@ src/
   core/                   Stats, SaveManager, procedural Audio (sfx) and Music (adaptive tracks), Haptics, Quality, Layout
   data/                   PURE DATA: evolutions.ts, enemies.ts, foods.ts, biomes.ts, pois.ts, meta.ts, perks.ts, replay.ts, constellation.ts  ← add content here
   meta/Progression.ts     Sanctum purchases and achievement unlocks
+  core/i18n.ts + i18n/    French: English text is the key (i18n/fr-*.ts). Plain literals are translated as Phaser Text is set;
+                          write composed text as L`Slain by ${name}` (key "Slain by {0}"); wrap text measured before display in t()
   entities/               Player, Enemy, Food, Projectile/Hazard (plain pooled objects + sprites)
   systems/
     EvolutionSystem.ts    offers (rarity + build-weighted), prerequisites/exclusions, stats recompute

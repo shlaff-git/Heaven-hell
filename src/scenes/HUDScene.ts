@@ -1,3 +1,4 @@
+import { L, t as tr } from '../core/i18n';
 import { BOUNDS } from '../world/Bounds';
 import { ENEMY_MAP } from '../data/enemies';
 import Phaser from 'phaser';
@@ -174,7 +175,7 @@ export class HUDScene extends Phaser.Scene {
     this.toastBusy = true;
     const u = this.u;
     const y = Layout.insets.top + 10 * u + 94 * u;
-    const size = next.msg.length > 40 ? 13 * u : 15 * u;
+    const size = tr(next.msg).length > 40 ? 13 * u : 15 * u;
     const t = text(this, this.scale.width / 2, y, next.msg, size, next.color, { bold: true, stroke: true, wrap: this.scale.width * 0.86 });
     t.setAlpha(0).setScale(0.92);
     this.toasts = [t];
@@ -255,8 +256,8 @@ export class HUDScene extends Phaser.Scene {
     // timer / kills / combo
     this.timeText.setText(r.bossDefeated ? 'VICTORY' : formatTime(r.time));
     this.timeText.setColor(sc.enemies.boss ? '#c9a2ff' : '#f3e6c4');
-    this.killText.setText(`${r.kills} slain`);
-    this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? `feast x${r.combo}` : '');
+    this.killText.setText(L`${r.kills} slain`);
+    this.comboText.setText(r.combo >= 3 && r.comboTimer > 0 ? L`feast x${r.combo}` : '');
 
     // pause button ring
     g.fillStyle(0x0b0812, 0.6).fillCircle(this.L.pause.x, this.L.pause.y, this.L.pause.r);
@@ -353,11 +354,11 @@ export class HUDScene extends Phaser.Scene {
     void here;
 
     const status: string[] = [];
-    if (env.warning) status.push(`${env.warning.label}  −${env.warning.dps.toFixed(1)}/s`);
-    if (p.furyT > 0) status.push(`FURY ${Math.ceil(p.furyT)}s`);
-    if (p.swiftT > 0) status.push(`SWIFT ${Math.ceil(p.swiftT)}s`);
+    if (env.warning) status.push(L`${env.warning.label}  −${env.warning.dps.toFixed(1)}/s`);
+    if (p.furyT > 0) status.push(L`FURY ${Math.ceil(p.furyT)}s`);
+    if (p.swiftT > 0) status.push(L`SWIFT ${Math.ceil(p.swiftT)}s`);
     if (p.slowT > 0) status.push('SLOWED');
-    for (const m of r.timed) status.push(`${m.label} ${Math.ceil(m.t)}s`);
+    for (const m of r.timed) status.push(L`${m.label} ${Math.ceil(m.t)}s`);
     this.statusText.setText(status.join('\n'));
 
     // realm attunement
@@ -367,14 +368,14 @@ export class HUDScene extends Phaser.Scene {
       this.attuneShown = key;
       const realm = env.biome.realm === 'heaven' ? 'HEAVEN' : 'HELL';
       // during boss fights the boss bar sits here; the bonus still applies
-      if (att === 'home') this.attuneText.setText(sc.enemies.boss ? '' : `◆ ATTUNED TO ${realm}  ·  +12% damage, +8% speed`).setColor(env.biome.realm === 'heaven' ? '#ffe9a0' : '#ffb08a');
+      if (att === 'home') this.attuneText.setText(sc.enemies.boss ? '' : L`◆ ATTUNED TO ${realm}  ·  +12% damage, +8% speed`).setColor(env.biome.realm === 'heaven' ? '#ffe9a0' : '#ffb08a');
       else if (att === 'foreign') this.attuneText.setText(sc.enemies.boss ? '' : `✕ FOREIGN REALM  ·  +15% damage taken`).setColor('#ff8a8a');
       else this.attuneText.setText('');
     }
 
     // objective: the lair to head for
     const obj = sc.progress.objective();
-    this.objText.setText(obj ? `◆ ${ENEMY_MAP[obj.boss].name}${sc.progress.ready(obj) ? '' : `  ·  ${sc.progress.have(obj)}/${sc.progress.need(obj)} slain`}` : '').setColor(obj ? hex(obj.color) : '#ffffff');
+    this.objText.setText(obj ? L`◆ ${ENEMY_MAP[obj.boss].name}${sc.progress.ready(obj) ? '' : L`  ·  ${sc.progress.have(obj)}/${sc.progress.need(obj)} slain`}` : '').setColor(obj ? hex(obj.color) : '#ffffff');
     if (obj && !sc.cameras.main.worldView.contains(obj.x, obj.y)) {
       const ang = Math.atan2(obj.y - p.y, obj.x - p.x);
       const ax = this.scale.width / 2 + Math.cos(ang) * this.scale.width * 0.36;

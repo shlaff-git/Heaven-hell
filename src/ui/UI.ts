@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT_BODY, FONT_TITLE, hex } from '../config';
 import { Sfx } from '../core/Audio';
+import { t as tr } from '../core/i18n';
 
 export type ButtonStyle = 'primary' | 'secondary' | 'danger' | 'heaven' | 'hell';
 
@@ -141,9 +142,10 @@ export function tabs(scene: Phaser.Scene, cx: number, y: number, w: number, h: n
     g.lineStyle(2 * u, it.color, 1).strokeRoundedRect(cx - w / 2 + a * tw + 3 * u, y + 3 * u, tw - 6 * u, h - 6 * u, 8 * u);
     items.forEach((t, i) => { labels[i].setColor(i === a ? hex(t.color) : '#8a7f98'); subs[i]?.setColor(i === a ? '#cbbfd8' : '#5a4a6a'); });
   };
+  items = items.map((it) => ({ ...it, label: tr(it.label) }));
   items.forEach((t, i) => {
     const x = cx - w / 2 + tw * (i + 0.5);
-    labels.push(text(scene, x, y + (t.sub ? h * 0.38 : h / 2), t.label, Math.min(13 * u, tw / (t.label.length * 0.72)), '#8a7f98', { title: true }));
+    labels.push(text(scene, x, y + (t.sub ? h * 0.38 : h / 2), t.label, Math.min(13 * u, tw / (t.label.length * 0.8)), '#8a7f98', { title: true }));
     subs.push(t.sub ? text(scene, x, y + h * 0.72, t.sub, 9.5 * u, '#5a4a6a', { bold: true }) : null);
     const z = scene.add.zone(x, y + h / 2, tw, h).setInteractive({ useHandCursor: true });
     z.on('pointerup', () => { Sfx.ui(); draw(i); onPick(i); });

@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
@@ -32,7 +33,7 @@ export class PauseScene extends Phaser.Scene {
     button(this, gx, gy, gs, gs, '⚙', () => this.scene.restart({ page: 'settings' }), { style: 'secondary', size: 22 * u });
     y += 28 * u;
     const r = game.run;
-    text(this, W / 2, y, `${formatTime(r.time)}  ·  Level ${r.level}  ·  ${r.kills} slain`, 13 * u, '#cbbfd8', { bold: true });
+    text(this, W / 2, y, L`${formatTime(r.time)}  ·  Level ${r.level}  ·  ${r.kills} slain`, 13 * u, '#cbbfd8', { bold: true });
     y += 22 * u;
 
     // ── realm balance: what you are becoming ──
@@ -45,10 +46,10 @@ export class PauseScene extends Phaser.Scene {
     g.fillStyle(0x0b0812, 1).fillRoundedRect(bx, by - 5 * u, bw, 10 * u, 5 * u);
     if (ev.heaven) g.fillStyle(AFFINITY_COLORS.heaven, 1).fillRoundedRect(bx, by - 5 * u, (bw * ev.heaven) / tot, 10 * u, 5 * u);
     if (ev.hell) g.fillStyle(AFFINITY_COLORS.hell, 1).fillRoundedRect(bx + bw - (bw * ev.hell) / tot, by - 5 * u, (bw * ev.hell) / tot, 10 * u, 5 * u);
-    text(this, bx, y + 15 * u, `HEAVEN ${ev.heaven}`, 11 * u, hex(AFFINITY_COLORS.heaven), { bold: true, origin: [0, 0.5] });
-    text(this, bx + bw, y + 15 * u, `${ev.hell} HELL`, 11 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [1, 0.5] });
+    text(this, bx, y + 15 * u, L`HEAVEN ${ev.heaven}`, 11 * u, hex(AFFINITY_COLORS.heaven), { bold: true, origin: [0, 0.5] });
+    text(this, bx + bw, y + 15 * u, L`${ev.hell} HELL`, 11 * u, hex(AFFINITY_COLORS.hell), { bold: true, origin: [1, 0.5] });
     const ap = ev.abyssProgress();
-    const abyss = ev.abyssAwake ? 'ABYSS AWAKE' : `Abyss: Heaven attack ${Math.min(ap.heaven, ev.abyssNeed)}/${ev.abyssNeed} · Hell attack ${Math.min(ap.hell, ev.abyssNeed)}/${ev.abyssNeed}`;
+    const abyss = ev.abyssAwake ? 'ABYSS AWAKE' : L`Abyss: Heaven attack ${Math.min(ap.heaven, ev.abyssNeed)}/${ev.abyssNeed} · Hell attack ${Math.min(ap.hell, ev.abyssNeed)}/${ev.abyssNeed}`;
     text(this, W / 2, y + 15 * u, abyss, 10 * u, ev.abyssAwake ? hex(AFFINITY_COLORS.abyss) : '#8a7f98', { bold: true });
     y += balH + 10 * u;
 
@@ -90,7 +91,7 @@ export class PauseScene extends Phaser.Scene {
       if (!ev.perks.length) return '';
       const counts = new Map<string, { n: number; name: string }>();
       for (const { perk } of ev.perks) { const c = counts.get(perk.id); if (c) c.n++; else counts.set(perk.id, { n: 1, name: perk.name }); }
-      return [...counts.values()].map((c) => `✦ ${c.name}${c.n > 1 ? ` ×${c.n}` : ''}`).join('   ');
+      return [...counts.values()].map((c) => L`✦ ${c.name}${c.n > 1 ? ` ×${c.n}` : ''}`).join('   ');
     })();
     const buildTop = y, buildBottom = resumeY - 10 * u;
     const head = 30 * u, infoH = 34 * u;
@@ -127,7 +128,7 @@ export class PauseScene extends Phaser.Scene {
       this.add.zone(cx, cy, size + gap, size + gap).setInteractive({ useHandCursor: true }).on('pointerup', () => {
         sel.clear().lineStyle(2.5 * u, 0xffffff, 1).strokeCircle(cx, cy, size / 2 + 3 * u);
         const now = levelText(def, lv, ev.branch(id)) || def.levels[lv - 1] || '';
-        info.setText(`${def.name} · Lv ${lv}${lv >= def.maxLevel ? ' (max)' : ''}\n${now}`).setColor(hex(RARITY_COLORS[def.rarity]));
+        info.setText(L`${def.name} · Lv ${lv}${lv >= def.maxLevel ? ' (max)' : ''}\n${now}`).setColor(hex(RARITY_COLORS[def.rarity]));
       });
     });
     if (perkT) perkT.setPosition(W / 2, infoY + infoH / 2 + perkH / 2).setVisible(true).setDepth(5);

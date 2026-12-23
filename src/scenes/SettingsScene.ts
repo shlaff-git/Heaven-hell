@@ -3,6 +3,7 @@ import { Layout } from '../core/Layout';
 import { SaveManager } from '../core/SaveManager';
 import { button, dim, realmBackdrop, text } from '../ui/UI';
 import { settingsToggles } from '../ui/SettingsPanel';
+import { L, LANG, LANG_NAMES, setLang } from '../core/i18n';
 
 export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
@@ -20,6 +21,9 @@ export class SettingsScene extends Phaser.Scene {
     y += settingsToggles(this, W / 2, y, bw, 48 * u, 10 * u) + 16 * u;
     text(this, W / 2, y, 'Auto-attack: your creature attacks the nearest enemy.\nTurn it off to aim by dragging on the right side of the screen.\n(Dragging right always overrides auto-aim.)', 12 * u, '#9a8fa8', { wrap: W - 50 * u, origin: [0.5, 0] });
     y += 80 * u;
+    // language: switching reloads the game so every screen is rebuilt in the new language
+    button(this, W / 2, y, bw, 46 * u, L`Language / Langue: ${LANG_NAMES[LANG]}`, () => setLang(LANG === 'en' ? 'fr' : 'en'), { style: 'secondary', size: 15 * u });
+    y += 60 * u;
     let confirm = false;
     const reset = button(this, W / 2, y, bw, 46 * u, 'Erase all progress', () => {
       if (!confirm) { confirm = true; reset.setLabel('Tap again to confirm'); return; }

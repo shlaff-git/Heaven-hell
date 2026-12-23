@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import Phaser from 'phaser';
 import { nextDeed, opened } from '../data/unlocks';
 import { ENDINGS } from '../data/replay';
@@ -69,21 +70,21 @@ export class MenuScene extends Phaser.Scene {
       return b;
     };
     if (opened(SaveManager.data, 'sanctum'))
-      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? `${Progression.claimableTrophies().length} trophy reward${Progression.claimableTrophies().length > 1 ? "s" : ""}!` : `${SaveManager.data.essence} essence` });
+      button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SANCTUM', () => this.scene.start('Sanctum'), { style: 'heaven', size: 17 * u, sub: Progression.claimableTrophies().length ? L`${Progression.claimableTrophies().length} trophy reward${Progression.claimableTrophies().length > 1 ? "s" : ""}!` : L`${SaveManager.data.essence} essence` });
     else locked(W / 2 - hw / 2 - 5 * u, by + bh * 0.42, 'SANCTUM', 'finish a run to open');
-    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: `${Math.round((disc / EVOLUTIONS.length) * 100)}% found` });
+    button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'CODEX', () => this.scene.start('Codex'), { style: 'secondary', size: 17 * u, sub: L`${Math.round((disc / EVOLUTIONS.length) * 100)}% found` });
     by += bh * 0.84 + 14 * u;
     // Daily Rite: one seeded run per day, the same for everyone
     const daily = dailySetup(CREATURES.map((c) => c.id));
     const dm = SaveManager.data.meta.daily;
-    const dSub = dm.key === daily.key && dm.best >= 0 ? `best: ${dm.bestText}` : `${CREATURE_MAP[daily.creature].name} · Descent ${daily.descent}`;
+    const dSub = dm.key === daily.key && dm.best >= 0 ? L`best: ${dm.bestText}` : L`${CREATURE_MAP[daily.creature].name} · Descent ${daily.descent}`;
     if (opened(SaveManager.data, 'modes'))
       button(this, W / 2 - hw / 2 - 5 * u, by + bh * 0.42, hw, bh * 0.84, 'DAILY RITE', () => this.scene.start('Game', { daily }), { style: 'hell', size: 17 * u, sub: dSub });
     else locked(W / 2 - hw / 2 - 5 * u, by + bh * 0.42, 'DAILY RITE', 'win a run to open');
     button(this, W / 2 + hw / 2 + 5 * u, by + bh * 0.42, hw, bh * 0.84, 'SETTINGS', () => this.scene.start('Settings'), { style: 'secondary', size: 17 * u });
 
     const st = SaveManager.data.stats;
-    const rec = st.runs ? `Runs ${st.runs}  ·  Best ${formatTime(st.bestTime)}  ·  Best Lv ${st.bestLevel}  ·  Essence ${SaveManager.data.essence}` : 'Your first life awaits.';
+    const rec = st.runs ? L`Runs ${st.runs}  ·  Best ${formatTime(st.bestTime)}  ·  Best Lv ${st.bestLevel}  ·  Essence ${SaveManager.data.essence}` : 'Your first life awaits.';
     text(this, W / 2, H - ins.bottom - 22 * u, rec, 11 * u, '#8a7f98', { bold: true });
 
     this.input.keyboard?.on('keydown-SPACE', () => this.scene.start('NewRun'));
@@ -99,15 +100,15 @@ export class MenuScene extends Phaser.Scene {
   private goal(): { text: string; color: number; go?: string } | null {
     const d = SaveManager.data;
     const nd = nextDeed(d);
-    if (nd) return { text: `${nd.deed.label} → ${nd.reward}`, color: 0x7affc0 };
+    if (nd) return { text: L`${nd.deed.label} → ${nd.reward}`, color: 0x7affc0 };
     const claim = Progression.claimableTrophies().length;
-    if (claim) return { text: `Claim ${claim} trophy reward${claim > 1 ? 's' : ''} in the Sanctum`, color: 0xffd27a, go: 'Sanctum' };
+    if (claim) return { text: L`Claim ${claim} trophy reward${claim > 1 ? 's' : ''} in the Sanctum`, color: 0xffd27a, go: 'Sanctum' };
     const star = Progression.featuredStar();
-    if (star && d.essence >= star.cost) return { text: `Light a new star in the Sanctum (${star.cost} essence)`, color: 0xffe9a0, go: 'Sanctum' };
+    if (star && d.essence >= star.cost) return { text: L`Light a new star in the Sanctum (${star.cost} essence)`, color: 0xffe9a0, go: 'Sanctum' };
     const m = d.meta;
-    if (m.descentUnlocked < 6 && !m.cleared.includes(m.descentUnlocked)) return { text: `Win on Descent ${m.descentUnlocked} to open rung ${m.descentUnlocked + 1}`, color: 0xc9a2ff, go: 'NewRun' };
+    if (m.descentUnlocked < 6 && !m.cleared.includes(m.descentUnlocked)) return { text: L`Win on Descent ${m.descentUnlocked} to open rung ${m.descentUnlocked + 1}`, color: 0xc9a2ff, go: 'NewRun' };
     const left = ENDINGS.length - Object.keys(m.endings).length;
-    if (left) return { text: `${left} ending${left > 1 ? 's' : ''} still unseen`, color: 0xff9a7a, go: 'Codex' };
+    if (left) return { text: L`${left} ending${left > 1 ? 's' : ''} still unseen`, color: 0xff9a7a, go: 'Codex' };
     return null;
   }
 

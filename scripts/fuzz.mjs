@@ -1,17 +1,20 @@
 // Fuzz/soak test: plays many randomized runs at high speed and reports the first exception with a stack trace.
-// Usage: node scripts/fuzz.mjs [runs] [url]   (use the dev server URL for readable stacks)
+// Usage: node scripts/fuzz.mjs [runs] [url] [lang]   (use the dev server URL for readable stacks;
+// with lang=fr, text the French dictionary missed is reported too)
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const RUNS = Number(process.argv[2] || 10);
 const URL = process.argv[3] || 'http://localhost:4173/';
+const LANGP = process.argv[4] || '';
+const missed = new Set();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack || e)));
 let failures = 0;
 for (let run = 0; run < RUNS; run++) {
-  await page.goto(URL + '?scene=game');
+  await page.goto(URL + '?scene=game' + (LANGP ? `&lang=${LANGP}` : ''));
   await page.waitForFunction(() => window.__HH_GAME?.world, null, { timeout: 30000 });
   const res = await page.evaluate(async (seed) => {
     const game = window.__HH;
@@ -56,9 +59,11 @@ for (let run = 0; run < RUNS; run++) {
     }
     return { ok: true, time: Math.round(g.run.time), level: g.run.level, bosses: g.run.bossesDefeated.join(','), evos: g.evo.order.length, victory: g.run.bossDefeated };
   }, run);
+  if (LANGP) for (const m of await page.evaluate(() => [...(window.__HH_I18N_MISSES ?? [])])) missed.add(m);
   if (res.error || errors.length) { failures++; console.log(`RUN ${run + 1} FAILED`, JSON.stringify(res, null, 1), errors.slice(0, 3).join('\n')); errors.length = 0; }
   else console.log(`run ${run + 1}: ok t=${res.time}s lv=${res.level} bosses=[${res.bosses}] evos=${res.evos}${res.victory ? ' VICTORY' : ''}`);
 }
+if (LANGP) { console.log(`untranslated (${missed.size}):`); for (const m of missed) console.log('  ', JSON.stringify(m)); if (missed.size) failures++; }
 await browser.close();
 console.log(failures ? `${failures} failing run(s)` : 'all runs clean');
 process.exit(failures ? 1 : 0);

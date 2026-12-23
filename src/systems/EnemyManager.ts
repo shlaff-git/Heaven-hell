@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import { BOUNDS } from '../world/Bounds';
 import Phaser from 'phaser';
 import { TS, WORLD } from '../config';
@@ -336,7 +337,7 @@ export class EnemyManager {
               if (!full) e.charm += dt;
               if (e.charm >= 1.5) {
                 sc.allies.summon(e.def.charmAs!, 'charmed', { damage: 12, cooldown: e.def.charmAs === 'pup' ? 0.55 : 0.9, burn: e.def.charmAs === 'pup' ? 6 : 0 }, e.x, e.y);
-                sc.hud?.toast(`${e.def.name} joins you!`, '#7affc0');
+                sc.hud?.toast(L`${e.def.name} joins you!`, '#7affc0');
                 Sfx.charm(); Haptics.pulse(30);
                 sc.run.charmed++;
                 this.despawn(e);

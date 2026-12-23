@@ -1,3 +1,4 @@
+import { L } from '../core/i18n';
 import type { Realm } from '../core/types';
 import type { GameScene } from '../scenes/GameScene';
 import { FOOD_MAP } from './foods';
@@ -56,7 +57,7 @@ export const POIS: PoiDef[] = [
           const id = sc.evo.order[(Math.random() * sc.evo.order.length) | 0];
           sc.loseEvolutionLevel(id);
           sc.openSpecialOffer('THE ALTAR PAYS', () => true, 'epic');
-          return `${EVOLUTION_MAP[id].name} withers.`;
+          return L`${EVOLUTION_MAP[id].name} withers.`;
         } },
       { label: 'Pact of fury', desc: '+60% attack speed for 45s. Afterwards, -25% movement speed for 30s.', tone: 'risky',
         apply: (sc) => { sc.addTimedMod('Pact of fury', { attackSpeed: 1.6 }, 45, { label: 'Pact debt', mods: { moveSpeed: 0.75 }, t: 30 }); return 'Your heart hammers.'; } },
@@ -79,7 +80,7 @@ export const POIS: PoiDef[] = [
       { label: 'Eat the black fruit', desc: '65%: one of your evolutions gains a level. 35%: you are badly poisoned.', tone: 'risky',
         apply: (sc) => {
           const up = ownedUpgradable(sc);
-          if (up.length && Math.random() < 0.65) { const id = up[(Math.random() * up.length) | 0]; sc.applyChoice({ id, nextLevel: sc.evo.level(id) + 1, rarity: 'rare' }); return `${EVOLUTION_MAP[id].name} surges!`; }
+          if (up.length && Math.random() < 0.65) { const id = up[(Math.random() * up.length) | 0]; sc.applyChoice({ id, nextLevel: sc.evo.level(id) + 1, rarity: 'rare' }); return L`${EVOLUTION_MAP[id].name} surges!`; }
           sc.player.hp = Math.max(1, sc.player.hp * 0.65); sc.player.slowT = 4; return 'Poison! Your limbs go numb.';
         } },
       { label: 'Take its curse', desc: '+35% experience for the rest of the run, but -15% max health.', tone: 'dark',

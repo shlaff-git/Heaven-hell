@@ -1,3 +1,4 @@
+import { L as F, LANG, done, stripThe, t as tr } from '../core/i18n';
 import Phaser from 'phaser';
 import { AFFINITY_COLORS, RARITY_COLORS, hex } from '../config';
 import { Layout } from '../core/Layout';
@@ -185,8 +186,8 @@ export class CodexScene extends Phaser.Scene {
 
   /** how to find an evolution you have not discovered yet */
   private howToFind(def: EvolutionDef): string {
-    if (SEED_COSTS[def.id] && !SaveManager.data.meta.seeds.includes(def.id)) return `Sealed. Light its star in the Sanctum (${SEED_COSTS[def.id]} essence).`;
-    if (SEALED_BY[def.id] && !EvolutionSystem.unlocked(def.id)) return `Sealed. ${SEALED_BY[def.id].label} to unseal it.`;
+    if (SEED_COSTS[def.id] && !SaveManager.data.meta.seeds.includes(def.id)) return F`Sealed. Light its star in the Sanctum (${SEED_COSTS[def.id]} essence).`;
+    if (SEALED_BY[def.id] && !EvolutionSystem.unlocked(def.id)) return F`Sealed. ${SEALED_BY[def.id].label} to unseal it.`;
     if (def.relic) return 'Dropped by a boss as its spoils.';
     if (def.synergy) return 'Own both of its halves in one run.';
     if (def.abyss) return 'Appears once the Abyss wakes: raise a Heaven attack and a Hell attack to level 5 in the same run (level 4 for the Void Grub or with the Crown of Two Thrones).';
@@ -223,21 +224,21 @@ export class CodexScene extends Phaser.Scene {
       c.add(g);
       c.add(this.add.image(x0 + s / 2, 18 * u + s / 2, def.icon).setDisplaySize(s * 0.6, s * 0.6).setTint(known ? ac : 0x2a2236));
       const tx = x0 + s + 14 * u;
-      c.add(text(this, tx, 34 * u, known ? def.name : '???', def.name.length > 18 ? 17 * u : 20 * u, known ? '#fff6e0' : '#6a5a80', { title: true, origin: [0, 0.5] }));
-      c.add(text(this, tx, 58 * u, `${def.rarity.toUpperCase()} · ${def.affinity.toUpperCase()} · ${CATEGORY_NAME[def.category] ?? def.category}`, 10.5 * u, known ? hex(ac) : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
+      c.add(text(this, tx, 34 * u, known ? def.name : '???', tr(def.name).length > 18 ? 17 * u : 20 * u, known ? '#fff6e0' : '#6a5a80', { title: true, origin: [0, 0.5] }));
+      c.add(text(this, tx, 58 * u, F`${def.rarity.toUpperCase()} · ${def.affinity.toUpperCase()} · ${CATEGORY_NAME[def.category] ?? def.category}`, 10.5 * u, known ? hex(ac) : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
       let y = 18 * u + s + 14 * u;
       const para = (s: string, size: number, color: string) => { const t = text(this, x0, y, s, size, color, { origin: [0, 0], align: 'left', wrap: w - 36 * u }); c.add(t); y += t.height + 10 * u; };
       if (known) {
         para(def.flavor, 12.5 * u, '#cbbfd8');
-        para(`Level 1: ${def.levels[0]}`, 11.5 * u, '#f3e6c4');
-        if (def.branch) para(`At level ${def.branch.at}, choose a path:\n${def.branch.options.map((o) => `• ${o.name}: ${o.levels[0]}`).join('\n')}`, 11 * u, '#e8c66a');
-        else para(`Level ${def.maxLevel}: ${def.levels[def.levels.length - 1]}`, 11.5 * u, '#f3e6c4');
-        if (def.synergy) para(`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`, 11 * u, '#7affc0');
+        para(F`Level 1: ${def.levels[0]}`, 11.5 * u, '#f3e6c4');
+        if (def.branch) para(F`At level ${def.branch.at}, choose a path:\n${def.branch.options.map((o) => F`• ${o.name}: ${o.levels[0]}`).join('\n')}`, 11 * u, '#e8c66a');
+        else para(F`Level ${def.maxLevel}: ${def.levels[def.levels.length - 1]}`, 11.5 * u, '#f3e6c4');
+        if (def.synergy) para(F`Born from ${def.requires!.map((r) => EVOLUTION_MAP[r].name).join(' + ')}`, 11 * u, '#7affc0');
         const syn = (SYNERGIES_OF[def.id] ?? []).map((sd) => {
           const partner = sd.requires!.find((r) => r !== def.id)!;
-          return `+ ${disc.has(partner) ? EVOLUTION_MAP[partner].name : '???'} → ${disc.has(sd.id) ? sd.name : '???'}`;
+          return F`+ ${disc.has(partner) ? EVOLUTION_MAP[partner].name : '???'} → ${disc.has(sd.id) ? sd.name : '???'}`;
         });
-        if (syn.length) para(`Combines into:\n${syn.join('\n')}`, 11 * u, '#7affc0');
+        if (syn.length) para(F`Combines into:\n${syn.join('\n')}`, 11 * u, '#7affc0');
       } else {
         para(this.howToFind(def), 12.5 * u, EvolutionSystem.unlocked(def.id) ? '#cbbfd8' : '#ffb22a');
       }
@@ -266,7 +267,7 @@ export class CodexScene extends Phaser.Scene {
         L.add(g);
         L.add(this.add.image(cx, cy, d.icon).setDisplaySize(s * 0.6, s * 0.6).setTint(k2 ? AFFINITY_COLORS[d.affinity] : 0x2a2236));
         const nm = k2 ? d.name : '???';
-        L.add(text(this, cx, y + 64 * u, nm.length > 14 ? nm.split(' ').slice(-1)[0] : nm, 10 * u, k2 ? (k === 2 ? '#7affc0' : '#cbbfd8') : '#5a4a6a', { bold: true }));
+        L.add(text(this, cx, y + 64 * u, tr(nm).length > 14 ? (LANG === 'fr' ? done(tr(nm).split(' ')[0]) : nm.split(' ').slice(-1)[0]) : nm, 10 * u, k2 ? (k === 2 ? '#7affc0' : '#cbbfd8') : '#5a4a6a', { bold: true }));
         this.hits.push({ x: cx - s / 2, y: cy - s / 2, w: s, h: s, on: () => this.evoSheet(d, disc) });
       });
       L.add(text(this, (xs[0] + xs[1]) / 2, y + 30 * u, '+', 22 * u, '#8a7f98', { title: true }));
@@ -290,10 +291,10 @@ export class CodexScene extends Phaser.Scene {
       g.lineStyle(2 * u, known ? Phaser.Display.Color.HexStringToColor(b.title).color : 0x2e2440, 1).strokeRoundedRect((W - cw) / 2, y, cw, bandH, 10 * u);
       L.add(g);
       L.add(text(this, (W - cw) / 2 + 16 * u, y + 22 * u, known ? b.name : '???', 16 * u, known ? b.title : '#5a4a6a', { title: true, origin: [0, 0.5], stroke: known }));
-      L.add(text(this, (W - cw) / 2 + 16 * u, y + 44 * u, `DEPTH ${b.depth + 1}`, 10 * u, known ? '#f3e6c4' : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
+      L.add(text(this, (W - cw) / 2 + 16 * u, y + 44 * u, F`DEPTH ${b.depth + 1}`, 10 * u, known ? '#f3e6c4' : '#5a4a6a', { bold: true, origin: [0, 0.5] }));
       const lair = ENEMY_MAP[b.lair];
       const beaten = (SaveManager.data.meta.bosses[b.lair] ?? 0) > 0;
-      L.add(text(this, (W + cw) / 2 - 16 * u, y + bandH / 2, beaten ? `★ ${lair.name.replace('The ', '')}` : known ? lair.name.replace('The ', '') : '', 11 * u, beaten ? '#ffd27a' : '#cbbfd8', { bold: true, origin: [1, 0.5], stroke: true }));
+      L.add(text(this, (W + cw) / 2 - 16 * u, y + bandH / 2, beaten ? F`★ ${stripThe(lair.name)}` : known ? stripThe(lair.name) : '', 11 * u, beaten ? '#ffd27a' : '#cbbfd8', { bold: true, origin: [1, 0.5], stroke: true }));
       this.hits.push({ x: (W - cw) / 2, y, w: cw, h: bandH, on: () => this.biomeSheet(b, known) });
       y += bandH + 6 * u;
     };
@@ -315,12 +316,12 @@ export class CodexScene extends Phaser.Scene {
       const x0 = -w / 2 + 18 * u;
       let y = 22 * u;
       c.add(text(this, x0, y + 8 * u, known ? b.name : '???', 20 * u, known ? b.title : '#6a5a80', { title: true, origin: [0, 0.5] }));
-      c.add(text(this, x0, y + 32 * u, `${b.realm.toUpperCase()} · DEPTH ${b.depth + 1}`, 10.5 * u, b.realm === 'heaven' ? '#e8c66a' : '#ff8a6a', { bold: true, origin: [0, 0.5] }));
+      c.add(text(this, x0, y + 32 * u, F`${b.realm.toUpperCase()} · DEPTH ${b.depth + 1}`, 10.5 * u, b.realm === 'heaven' ? '#e8c66a' : '#ff8a6a', { bold: true, origin: [0, 0.5] }));
       y += 52 * u;
       const lines = known ? [
-        `Feature: ${PER_BIOME[b.id] ? FEATURE_HINT[PER_BIOME[b.id].kind] : b.id === 'marsh' ? FEATURE_HINT.blood : FEATURE_HINT.lava}`,
-        `Hazards: ${b.hazards.join(', ')}${b.ambient ? ` · ${b.ambient.label.toLowerCase()}` : ''}`,
-        `Lair: ${ENEMY_MAP[b.lair].boss?.title ?? ENEMY_MAP[b.lair].name}${(SaveManager.data.meta.bosses[b.lair] ?? 0) > 0 ? '  ★ defeated' : ''}`,
+        F`Feature: ${PER_BIOME[b.id] ? FEATURE_HINT[PER_BIOME[b.id].kind] : b.id === 'marsh' ? FEATURE_HINT.blood : FEATURE_HINT.lava}`,
+        F`Hazards: ${b.hazards.map((z) => tr(z)).join(', ')}${b.ambient ? F` · ${b.ambient.label.toLowerCase()}` : ''}`,
+        F`Lair: ${ENEMY_MAP[b.lair].boss?.title ?? ENEMY_MAP[b.lair].name}${(SaveManager.data.meta.bosses[b.lair] ?? 0) > 0 ? '  ★ defeated' : ''}`,
       ] : ['Not yet explored. Break the seal above it by slaying the guardian of the band before.'];
       const t = text(this, x0, y, lines.join('\n\n'), 12 * u, '#cbbfd8', { origin: [0, 0], align: 'left', wrap: w - 36 * u });
       c.add(t);
@@ -344,7 +345,7 @@ export class CodexScene extends Phaser.Scene {
       L.add(glow);
       L.add(text(this, x + cardW / 2, cy + 40 * u, known ? e.title : e.secret ? 'SECRET' : '???', 15 * u, known ? hex(e.color) : '#6a5a80', { title: true, stroke: true, wrap: cardW - 16 * u }));
       L.add(text(this, x + cardW / 2, cy + 74 * u, known ? e.line : e.hint, 10 * u, known ? '#cbbfd8' : '#8a7f98', { origin: [0.5, 0], wrap: cardW - 20 * u }));
-      L.add(text(this, x + cardW / 2, cy + cardH - 14 * u, known ? `reached ×${seen[e.id]}` : `first time +${e.reward}`, 9.5 * u, known ? '#9a8fa8' : '#c9a2ff', { bold: true }));
+      L.add(text(this, x + cardW / 2, cy + cardH - 14 * u, known ? F`reached ×${seen[e.id]}` : F`first time +${e.reward}`, 9.5 * u, known ? '#9a8fa8' : '#c9a2ff', { bold: true }));
     });
     y += Math.ceil(ENDINGS.length / 2) * (cardH + gap);
     return y - top;

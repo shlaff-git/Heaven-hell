@@ -1,3 +1,4 @@
+import { installTextPatch } from './core/i18n';
 import { EvolutionSystem } from './systems/EvolutionSystem';
 import { DEEDS } from './data/unlocks';
 import { BOUNDS } from './world/Bounds';
@@ -40,6 +41,8 @@ function measure() {
   const dpr = Math.min(window.devicePixelRatio || 1, Quality.dprCap);
   return { w, h, dpr };
 }
+
+installTextPatch();
 
 const container = document.getElementById('game')!;
 let { w, h, dpr } = measure();
